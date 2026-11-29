@@ -227,6 +227,8 @@ export default function AttendanceDashboard() {
   const [limit, setLimit] = useState("10");
   const [anomaliesLimit, setAnomaliesLimit] = useState("10");
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const todayYmd = useMemo(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0], []);
+  const isSelectedDateFuture = Boolean(selectedDate && selectedDate > todayYmd);
   const [selectedMonth, setSelectedMonth] = useState((new Date().getMonth() + 1).toString());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
   const [selectedBranchFilter, setSelectedBranchFilter] = useState("all");
@@ -1043,7 +1045,10 @@ export default function AttendanceDashboard() {
         const tempCompanyLeave = activeTemporary.filter(emp => !isEmpPresent(emp) && getEffectiveDisplayStatus(emp) === 'Company Leave').length;
         const tempOutstation = activeTemporary.filter(emp => emp.status === 'Outstation' || emp.status_clock_in === 'Outstation').length;
 
-        const isWeekend = activePermanent.length > 0
+        const isUpcoming = isSelectedDateFuture;
+        const isWeekend = isUpcoming
+          ? false
+          : activePermanent.length > 0
           ? activePermanent.every(r => {
               const eff = getEffectiveDisplayStatus(r);
               return eff === "Weekend" || eff === "Rest Day" || (Boolean(r.is_rest_day) && eff !== "Approved Leave" && eff !== "Company Leave" && eff !== "Outstation");
@@ -1065,11 +1070,13 @@ export default function AttendanceDashboard() {
             })();
 
         const totalRecorded = presentOnTime + presentLate + onLeave + companyLeave + outstation + tempPresent + tempLate + tempOnLeave + tempCompanyLeave + tempOutstation;
-        const absent = isWeekend ? 0 : Math.max(0, expectedWorkforce - totalRecorded);
+        const absent = (isUpcoming || isWeekend) ? 0 : Math.max(0, expectedWorkforce - totalRecorded);
         
         let rate = 0;
-        const expectedExcludingLeave = isWeekend ? 0 : (expectedWorkforce - onLeave - companyLeave - tempOnLeave - tempCompanyLeave);
-        if (isWeekend) {
+        const expectedExcludingLeave = (isUpcoming || isWeekend) ? 0 : (expectedWorkforce - onLeave - companyLeave - tempOnLeave - tempCompanyLeave);
+        if (isUpcoming) {
+          rate = 0;
+        } else if (isWeekend) {
           rate = 100;
         } else if (expectedExcludingLeave > 0) {
           rate = Math.round(((presentOnTime + presentLate + outstation + tempPresent + tempLate + tempOutstation) / expectedExcludingLeave) * 100);
@@ -1083,15 +1090,16 @@ export default function AttendanceDashboard() {
           permanentStaffCount,
           temporaryOut,
           temporaryIn,
-          presentOnTime,
-          presentLate,
-          tempPresent,
-          tempLate,
-          outstation: outstation + tempOutstation,
-          onLeave: onLeave + tempOnLeave,
-          companyLeave: companyLeave + tempCompanyLeave,
+          presentOnTime: isUpcoming ? 0 : presentOnTime,
+          presentLate: isUpcoming ? 0 : presentLate,
+          tempPresent: isUpcoming ? 0 : tempPresent,
+          tempLate: isUpcoming ? 0 : tempLate,
+          outstation: isUpcoming ? 0 : (outstation + tempOutstation),
+          onLeave: isUpcoming ? 0 : (onLeave + tempOnLeave),
+          companyLeave: isUpcoming ? 0 : (companyLeave + tempCompanyLeave),
           absent,
-          isWeekend
+          isWeekend,
+          isUpcoming
         };
       })
       .filter(b => liveRegion === "all" || b.region.toLowerCase().includes(liveRegion.toLowerCase()))
@@ -1099,9 +1107,9 @@ export default function AttendanceDashboard() {
       .sort((a, b) => b.rate - a.rate)
       .map(d => ({
          ...d,
-         fill: d.isWeekend ? '#94A3B8' : d.rate >= 90 ? '#16A34A' : d.rate >= 75 ? '#EAB308' : '#DC2626'
+         fill: d.isUpcoming ? '#CBD5E1' : d.isWeekend ? '#94A3B8' : d.rate >= 90 ? '#16A34A' : d.rate >= 75 ? '#EAB308' : '#DC2626'
       }));
-  }, [branchComparison, branches, dailyAttendance, absentEmployees, selectedDate, liveRegion, activeAssignments, getEffectiveDisplayStatus]);
+  }, [branchComparison, branches, dailyAttendance, absentEmployees, selectedDate, isSelectedDateFuture, liveRegion, activeAssignments, getEffectiveDisplayStatus]);
 
   // Calculate live values
   const activeRateAvg = branchComparison.length > 0
@@ -2213,7 +2221,9 @@ export default function AttendanceDashboard() {
                             )}
                           </div>
                         </div>
-                        {branch.isWeekend ? (
+                        {branch.isUpcoming ? (
+                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Upcoming</span>
+                        ) : branch.isWeekend ? (
                           <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700">Weekend</span>
                         ) : (
                           <span className={`text-[10px] font-black ${branch.rate >= 90 ? 'text-emerald-500' : branch.rate >= 75 ? 'text-amber-500' : 'text-red-500'}`}>{branch.rate}%</span>
@@ -2222,7 +2232,9 @@ export default function AttendanceDashboard() {
                       <UITooltip delayDuration={100}>
                         <TooltipTrigger asChild>
                       <div className="cursor-pointer w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 flex overflow-hidden">
-                            {branch.isWeekend ? (
+                            {branch.isUpcoming ? (
+                              <div className="h-full w-full bg-slate-200 dark:bg-slate-700 rounded-full"></div>
+                            ) : branch.isWeekend ? (
                               <div className="h-full w-full bg-slate-300 dark:bg-slate-600 rounded-full"></div>
                             ) : branch.totalEmployees > 0 ? (
                               <>
@@ -2254,7 +2266,12 @@ export default function AttendanceDashboard() {
                             <p className="flex justify-between items-center gap-4 font-black mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.totalEmployees}</span></p>
                           </div>
                           <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300">
-                            {branch.isWeekend ? (
+                            {branch.isUpcoming ? (
+                              <p className="flex items-center gap-1.5 font-semibold text-slate-500 dark:text-slate-400">
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+                                Upcoming
+                              </p>
+                            ) : branch.isWeekend ? (
                               <>
                                 <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-slate-400"></div>Weekend / Rest Day:</span> <span className="font-bold text-slate-700 dark:text-slate-300">{branch.totalEmployees}</span></p>
                                 <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>Absent:</span> <span className="font-bold text-slate-700 dark:text-slate-300">0</span></p>
@@ -2340,7 +2357,7 @@ export default function AttendanceDashboard() {
             <div className="flex flex-col gap-6">
 
               {/* Weekend Banner */}
-              {(liveStats.weekend || 0) > 0 && (
+              {!isSelectedDateFuture && (liveStats.weekend || 0) > 0 && (
                 <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5">
                   <span className="w-2 h-2 rounded-full bg-slate-400 flex-shrink-0"></span>
                   <p className="text-[11px] font-semibold text-slate-600 dark:text-foreground">
@@ -2348,18 +2365,30 @@ export default function AttendanceDashboard() {
                   </p>
                 </div>
               )}
+
+              {/* Upcoming Banner */}
+              {isSelectedDateFuture && (
+                <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5">
+                  <span className="w-2 h-2 rounded-full bg-slate-400 flex-shrink-0"></span>
+                  <p className="text-[11px] font-semibold text-slate-600 dark:text-foreground">
+                    <span className="font-black text-slate-800 dark:text-slate-200">Upcoming</span> — Attendance statistics are not recorded for future dates.
+                  </p>
+                </div>
+              )}
               
               {/* Top: Donut Chart & Breakdown */}
               {(() => {
-                const donutData = [
-                  { name: 'Present (On Time)', value: Math.max(0, (liveStats.present || 0) - (liveStats.late || 0)), color: '#16A34A' },
-                  { name: 'Present (Late)', value: liveStats.late || 0, color: '#EAB308' },
-                  { name: 'Outstation', value: liveStats.outstation || 0, color: '#f746b9' },
-                  { name: 'Approved Leave', value: liveStats.onLeave || 0, color: '#3B82F6' },
-                  { name: 'Company Leave', value: liveStats.companyLeave || 0, color: '#8B5CF6' },
-                  ...(liveStats.weekend ? [{ name: 'Weekend / Rest Day', value: liveStats.weekend, color: '#64748B' }] : []),
-                  { name: 'Absent', value: liveStats.absent || 0, color: '#DC2626' },
-                ];
+                const donutData = isSelectedDateFuture
+                  ? [{ name: 'Upcoming', value: liveStats.total || 1, color: '#CBD5E1' }]
+                  : [
+                      { name: 'Present (On Time)', value: Math.max(0, (liveStats.present || 0) - (liveStats.late || 0)), color: '#16A34A' },
+                      { name: 'Present (Late)', value: liveStats.late || 0, color: '#EAB308' },
+                      { name: 'Outstation', value: liveStats.outstation || 0, color: '#f746b9' },
+                      { name: 'Approved Leave', value: liveStats.onLeave || 0, color: '#3B82F6' },
+                      { name: 'Company Leave', value: liveStats.companyLeave || 0, color: '#8B5CF6' },
+                      ...(liveStats.weekend ? [{ name: 'Weekend / Rest Day', value: liveStats.weekend, color: '#64748B' }] : []),
+                      { name: 'Absent', value: liveStats.absent || 0, color: '#DC2626' },
+                    ];
                 return (
                   <div className="flex flex-row items-center gap-8">
                     <div className="relative h-[160px] w-[160px] shrink-0">
@@ -2410,10 +2439,10 @@ export default function AttendanceDashboard() {
                       </ResponsiveContainer>
                       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                         <span className="text-[28px] font-black text-gray-900 dark:text-gray-100 leading-none">
-                          {hoveredSlice ? hoveredSlice.value : Math.max(0, (liveStats.present || 0) - (liveStats.late || 0))}
+                          {isSelectedDateFuture ? "—" : hoveredSlice ? hoveredSlice.value : Math.max(0, (liveStats.present || 0) - (liveStats.late || 0))}
                         </span>
                         <span className="text-[9px] font-bold uppercase tracking-wider text-foreground mt-1 text-center max-w-[110px] truncate">
-                          {hoveredSlice ? hoveredSlice.name : "PRESENT (ON TIME)"}
+                          {isSelectedDateFuture ? "UPCOMING" : hoveredSlice ? hoveredSlice.name : "PRESENT (ON TIME)"}
                         </span>
                       </div>
                     </div>
@@ -2447,7 +2476,7 @@ export default function AttendanceDashboard() {
               })()}
 
               {/* Anomaly Insight Section */}
-              {((liveStats.absent || 0) / (liveStats.total || 1)) > 0.2 && (
+              {!isSelectedDateFuture && ((liveStats.absent || 0) / (liveStats.total || 1)) > 0.2 && (
                 <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/40 rounded-lg p-4 flex flex-col gap-2">
                   <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
                     <AlertCircle className="w-4 h-4 shrink-0" />

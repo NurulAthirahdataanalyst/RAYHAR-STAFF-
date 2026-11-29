@@ -3426,6 +3426,8 @@ async function getLiveAttendanceStats(queryDate, role, branch, department, compa
 
     const branchZoneMap = await getBranchZoneMap();
     const dateObj = new Date(dateStr);
+    const todayStrKLLive = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const isFutureDate = dateStr > todayStrKLLive;
 
     // Temp Assignment Mapping for today
     const [activeAssignments] = await pool.query(
@@ -3527,11 +3529,15 @@ async function getLiveAttendanceStats(queryDate, role, branch, department, compa
       else if (rejectedOrExpiredIds.has(uid)) {
         absentList.push({ user_id: uid, full_name: p.full_name, branch: p.branch || 'HQ', department: p.department || '—', clock_in: null, clock_out: null, status: 'absent' });
       }
-      // 5. Weekend (zone-aware rest day)
+      // 5. Future date -> do not mark as Weekend or Absent
+      else if (isFutureDate) {
+        // Upcoming date: no weekend or absent status
+      }
+      // 6. Weekend (zone-aware rest day)
       else if (checkIsWeekend(branchZoneMap.get(p.branch) || 'ZONE_B', dateObj)) {
         weekendList.push({ user_id: uid, full_name: p.full_name, branch: p.branch || 'HQ', department: p.department || '—', clock_in: null, clock_out: null, status: 'weekend' });
       }
-      // 6. Absent
+      // 7. Absent
       else {
         absentList.push({ user_id: uid, full_name: p.full_name, branch: p.branch || 'HQ', department: p.department || '—', clock_in: null, clock_out: null, status: 'absent' });
       }
@@ -3558,7 +3564,8 @@ async function getLiveAttendanceStats(queryDate, role, branch, department, compa
         weekend: weekendList.length,
         total,
         expectedWorking,
-        hasCompanyLeave
+        hasCompanyLeave,
+        isFuture: isFutureDate
       },
       employees: [
         ...presentList,
@@ -13076,6 +13083,10 @@ app.get("/api/reports/absent-employees", async (req, res) => {
   let branch = safeString(req.query.branch);
   let department = safeString(req.query.department);
   const queryDate = date || new Date().toISOString().split('T')[0];
+  const todayStrKL = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().split('T')[0];
+  if (queryDate > todayStrKL) {
+    return res.json({ success: true, data: [], isFuture: true });
+  }
 
   try {
     const [leaveCandRows] = await pool.query(
@@ -13741,6 +13752,10 @@ app.get("/api/reports/daily-attendance", async (req, res) => {
   let department = safeString(req.query.department);
   let userId = safeString(req.query.userId || req.query.user_id || req.query.requesterId);
   const queryDate = date || new Date().toISOString().split('T')[0];
+  const todayStrKL = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().split('T')[0];
+  if (queryDate > todayStrKL) {
+    return res.json({ success: true, data: [], isFuture: true });
+  }
 
   try {
     const resolvedScope = await resolveUserScope(req, userId, role);
