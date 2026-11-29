@@ -493,9 +493,9 @@ export default function LeaveReports() {
                 </Table>
               </div>
             ) : (
-              <div className="rounded-md border">
-                <Table ref={tableRef}>
-                  <TableHeader>
+              <div className="rounded-md border overflow-hidden">
+                <Table ref={tableRef} wrapperClassName="max-h-[380px] custom-scrollbar">
+                  <TableHeader className="bg-card sticky top-0 z-10">
                     <TableRow>
                       <TableHead className="w-[120px]">Date Submitted</TableHead>
                       <TableHead>Employee</TableHead>

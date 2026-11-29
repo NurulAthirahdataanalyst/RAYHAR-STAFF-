@@ -1370,7 +1370,7 @@ export default function AttendanceDashboard() {
                     bg: "bg-indigo-50 dark:bg-indigo-950/50",
                     borderLeft: "border-l-indigo-500 dark:border-l-indigo-500",
                     barBg: "bg-indigo-600 dark:bg-indigo-500",
-                    hoverClass: "hover:border-indigo-500 dark:hover:border-indigo-500 hover:ring-1 hover:ring-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-900/20",
+                    hoverClass: "hover:border-indigo-500/35 dark:hover:border-indigo-500/55 hover:border-l-indigo-500 dark:hover:border-l-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-900/20",
                     icon: <Building2 className="w-5 h-5"/>,
                     trend: "—",
                   }
@@ -1382,7 +1382,7 @@ export default function AttendanceDashboard() {
                     bg: "bg-slate-100 dark:bg-slate-800",
                     borderLeft: "border-l-slate-700 dark:border-l-slate-400",
                     barBg: "bg-foreground",
-                    hoverClass: "hover:border-slate-500 dark:hover:border-slate-400 hover:ring-1 hover:ring-slate-500 dark:hover:ring-slate-400 hover:bg-slate-50/50 dark:hover:bg-slate-800/50",
+                    hoverClass: "hover:border-slate-500/35 dark:hover:border-slate-400/55 hover:border-l-slate-700 dark:hover:border-l-slate-400 hover:bg-slate-50/50 dark:hover:bg-slate-800/50",
                     icon: <CalendarDays className="w-5 h-5"/>,
                     trend: "—",
                   };
@@ -1395,7 +1395,7 @@ export default function AttendanceDashboard() {
                   bg: "bg-[#942392]/10 dark:bg-[#942392]/25",
                   borderLeft: "border-l-[#942392] dark:border-l-[#942392]",
                   barBg: "bg-[#942392]",
-                  hoverClass: "hover:border-[#942392] dark:hover:border-[#942392] hover:ring-1 hover:ring-[#942392] hover:bg-[#942392]/10",
+                  hoverClass: "hover:border-[#942392]/35 dark:hover:border-[#942392]/55 hover:border-l-[#942392] dark:hover:border-l-[#942392] hover:bg-[#942392]/10",
                   icon: <CheckCircle2 className="w-5 h-5"/>,
                   trend: "↑ 5% vs Yesterday",
                 },
@@ -1407,7 +1407,7 @@ export default function AttendanceDashboard() {
                   bg: "bg-emerald-50 dark:bg-emerald-950/50",
                   borderLeft: "border-l-emerald-500 dark:border-l-emerald-500",
                   barBg: "bg-emerald-600 dark:bg-emerald-500",
-                  hoverClass: "hover:border-emerald-500 dark:hover:border-emerald-500 hover:ring-1 hover:ring-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/20",
+                  hoverClass: "hover:border-emerald-500/35 dark:hover:border-emerald-500/55 hover:border-l-emerald-500 dark:hover:border-l-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/20",
                   icon: <Clock className="w-5 h-5"/>,
                   trend: "—",
                 },
@@ -1419,7 +1419,7 @@ export default function AttendanceDashboard() {
                   bg: "bg-amber-50 dark:bg-amber-950/50",
                   borderLeft: "border-l-amber-500 dark:border-l-amber-500",
                   barBg: "bg-amber-500",
-                  hoverClass: "hover:border-amber-500 dark:hover:border-amber-500 hover:ring-1 hover:ring-amber-500 hover:bg-amber-50/50 dark:hover:bg-amber-900/20",
+                  hoverClass: "hover:border-amber-500/35 dark:hover:border-amber-500/55 hover:border-l-amber-500 dark:hover:border-l-amber-500 hover:bg-amber-50/50 dark:hover:bg-amber-900/20",
                   icon: <AlertCircle className="w-5 h-5"/>,
                   trend: "—",
                 },
@@ -1431,7 +1431,7 @@ export default function AttendanceDashboard() {
                   bg: "bg-rose-50 dark:bg-rose-950/50",
                   borderLeft: "border-l-rose-500 dark:border-l-rose-500",
                   barBg: "bg-rose-600 dark:bg-rose-500",
-                  hoverClass: "hover:border-rose-500 dark:hover:border-rose-500 hover:ring-1 hover:ring-rose-500 hover:bg-rose-50/50 dark:hover:bg-rose-900/20",
+                  hoverClass: "hover:border-rose-500/35 dark:hover:border-rose-500/55 hover:border-l-rose-500 dark:hover:border-l-rose-500 hover:bg-rose-50/50 dark:hover:bg-rose-900/20",
                   icon: <ShieldAlert className="w-5 h-5"/>, 
                   trend: "—",
                 },
@@ -1443,7 +1443,7 @@ export default function AttendanceDashboard() {
                   bg: "bg-blue-50 dark:bg-blue-950/50",
                   borderLeft: "border-l-blue-500 dark:border-l-blue-500",
                   barBg: "bg-blue-600 dark:bg-blue-500",
-                  hoverClass: "hover:border-blue-500 dark:hover:border-blue-500 hover:ring-1 hover:ring-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-900/20",
+                  hoverClass: "hover:border-blue-500/35 dark:hover:border-blue-500/55 hover:border-l-blue-500 dark:hover:border-l-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-900/20",
                   icon: <CalendarIcon className="w-5 h-5"/>,
                   trend: "—",
                 },
@@ -1456,7 +1456,7 @@ export default function AttendanceDashboard() {
                   bg: "bg-pink-50 dark:bg-pink-950/50",
                   borderLeft: "border-l-pink-500 dark:border-l-pink-500",
                   barBg: "bg-pink-600 dark:bg-pink-500",
-                  hoverClass: "hover:border-pink-500 dark:hover:border-pink-500 hover:ring-1 hover:ring-pink-500 hover:bg-pink-50/50 dark:hover:bg-pink-900/20",
+                  hoverClass: "hover:border-pink-500/35 dark:hover:border-pink-500/55 hover:border-l-pink-500 dark:hover:border-l-pink-500 hover:bg-pink-50/50 dark:hover:bg-pink-900/20",
                   icon: <MapPin className="w-5 h-5"/>,
                   trend: "—",
                 },
@@ -1685,9 +1685,9 @@ export default function AttendanceDashboard() {
               ))}
             </div>
           ) : (
-            <div className="relative overflow-x-auto">
+            <div className="relative overflow-x-auto max-h-[360px] overflow-y-auto custom-scrollbar">
               <table className="w-full text-sm text-left">
-                <thead className="bg-gray-50/80 dark:bg-slate-900 text-foreground uppercase text-[9px] font-bold tracking-wider border-b border-gray-200 dark:border-slate-800">
+                <thead className="bg-gray-50 dark:bg-slate-900 text-foreground uppercase text-[9px] font-bold tracking-wider border-b border-gray-200 dark:border-slate-800 sticky top-0 z-10">
                   <tr>
                     <th className="pl-6 pr-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Employee</th>
                     <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Status</th>
@@ -1966,9 +1966,9 @@ export default function AttendanceDashboard() {
             </div>
           ) : (
             <>
-              <div className="relative overflow-x-auto">
+              <div className="relative overflow-x-auto max-h-[320px] overflow-y-auto custom-scrollbar">
                 <table className="w-full text-sm text-left">
-                  <thead className="bg-gray-50/80 dark:bg-slate-900 text-foreground uppercase text-[9px] font-bold tracking-wider border-b border-gray-100 dark:border-slate-800">
+                  <thead className="bg-gray-50 dark:bg-slate-900 text-foreground uppercase text-[9px] font-bold tracking-wider border-b border-gray-100 dark:border-slate-800 sticky top-0 z-10">
                     <tr>
                       <th className="px-4 py-2 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Employee</th>
                       <th className="px-4 py-2 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Branch</th>

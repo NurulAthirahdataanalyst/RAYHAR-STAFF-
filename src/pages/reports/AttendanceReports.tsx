@@ -1116,9 +1116,9 @@ export default function AttendanceReports() {
                 </Table>
               </div>
             ) : (
-              <div className="rounded-md border overflow-x-auto">
-                <Table ref={tableRef} className="text-xs">
-                  <TableHeader>
+              <div className="rounded-md border overflow-hidden">
+                <Table ref={tableRef} className="text-xs" wrapperClassName="max-h-[380px] custom-scrollbar">
+                  <TableHeader className="bg-card sticky top-0 z-10">
                     <TableRow>
                       {viewType !== "day" && <TableHead className="w-[100px] whitespace-nowrap">Date</TableHead>}
                       <TableHead className="w-[100px] whitespace-nowrap">Employee ID</TableHead>

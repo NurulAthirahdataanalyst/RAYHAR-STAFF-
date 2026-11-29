@@ -1385,9 +1385,9 @@ export default function Employees() {
           ) : (
             <>
               {/* Desktop Table View */}
-              <div className="hidden md:block overflow-x-auto">
-                <Table ref={tableRef}>
-                  <TableHeader className="bg-muted/30">
+              <div className="hidden md:block">
+                <Table ref={tableRef} wrapperClassName="max-h-[380px] custom-scrollbar">
+                  <TableHeader className="bg-slate-50 dark:bg-slate-900 sticky top-0 z-10">
                     <TableRow>
                       <TableHead className="py-4 px-6">Staff Member</TableHead>
                       <TableHead className="py-4 px-6">Position</TableHead>
@@ -1496,7 +1496,7 @@ export default function Employees() {
               </div>
 
               {/* Mobile Card View */}
-              <div className="md:hidden divide-y divide-border/50">
+              <div className="md:hidden divide-y divide-border/50 max-h-[380px] overflow-y-auto custom-scrollbar">
                 {currentItems.length > 0 ? (
                   (Array.isArray(currentItems) ? currentItems : []).map((emp) => (
                     <div 

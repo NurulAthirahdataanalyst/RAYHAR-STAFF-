@@ -354,9 +354,9 @@ export default function DepartmentReports() {
                   ))}
                 </div>
               ) : (
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
+                <div className="rounded-md border overflow-hidden">
+                  <Table wrapperClassName="max-h-[340px] custom-scrollbar">
+                    <TableHeader className="bg-card sticky top-0 z-10">
                       <TableRow>
                         <TableHead>Department</TableHead>
                         <TableHead>Total Headcount</TableHead>
@@ -402,9 +402,9 @@ export default function DepartmentReports() {
                   ))}
                 </div>
               ) : (
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
+                <div className="rounded-md border overflow-hidden">
+                  <Table wrapperClassName="max-h-[340px] custom-scrollbar">
+                    <TableHeader className="bg-card sticky top-0 z-10">
                       <TableRow>
                         <TableHead>Branch</TableHead>
                         <TableHead>Total Headcount</TableHead>

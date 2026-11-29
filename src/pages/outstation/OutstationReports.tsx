@@ -652,9 +652,9 @@ export default function OutstationReports() {
               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">No records found</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-[380px] overflow-y-auto custom-scrollbar">
               <table ref={tableRef} className="w-full text-[12px]">
-                <thead>
+                <thead className="sticky top-0 z-10 bg-card">
                   <tr className="border-b border-gray-100 dark:border-slate-800 bg-card">
                     {selectedEventName ? (
                       ["Employee","Department","Branch","Destination","Start","End","Days","Status","Assigned By"].map(h => (
