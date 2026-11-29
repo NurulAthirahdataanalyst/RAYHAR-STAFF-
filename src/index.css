@@ -524,6 +524,23 @@
     /* border removed to fix overriding tailwind classes */
   }
 
+  /* Bottom-focused soft elevation shadow on hover for KPI cards */
+  .kpi-card-bottom-shadow:hover {
+    box-shadow:
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
+      0 14px 22px -8px rgba(15, 23, 42, 0.18),
+      0 6px 10px -6px rgba(15, 23, 42, 0.1) !important;
+  }
+
+  .dark .kpi-card-bottom-shadow:hover {
+    box-shadow:
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
+      0 16px 26px -8px rgba(0, 0, 0, 0.55),
+      0 6px 12px -6px rgba(0, 0, 0, 0.35) !important;
+  }
+
   /* Ensure cards with backdrop blur filter look high-res and clean */
   .glass-card,
   [class*="backdrop-blur"] {

@@ -1462,7 +1462,7 @@ export default function AttendanceDashboard() {
                 },
               ];
             })().map((k, i) => (
-                <div key={i} className={`relative overflow-hidden border border-gray-200 dark:border-slate-800/80 shadow-sm border-l-4 ${k.borderLeft} bg-card rounded-md p-4 flex flex-col justify-between h-[150px] transition-all duration-300 cursor-pointer hover:shadow-lg hover:-translate-y-1 ${k.hoverClass}`}>
+                <div key={i} className={`kpi-card-bottom-shadow relative overflow-hidden border border-gray-200 dark:border-slate-800/80 shadow-sm border-l-4 ${k.borderLeft} bg-card rounded-md p-4 flex flex-col justify-between h-[150px] transition-all duration-300 cursor-pointer hover:-translate-y-1 ${k.hoverClass}`}>
                 <div className="flex items-start justify-between">
                   <div className={`p-2 rounded-lg ${k.bg} ${k.color}`}>
                     {k.icon}
