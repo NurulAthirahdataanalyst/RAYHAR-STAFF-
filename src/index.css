@@ -190,6 +190,11 @@
     font-family: var(--font-mono) !important;
   }
 
+  /* Prevent TableRow border-b from stacking or darkening the first row inside divide-y tbody */
+  tbody.divide-y > tr {
+    border-bottom-width: 0px;
+  }
+
   /* Global Button Animation */
   button:not([role="tab"]):not([role="combobox"]), 
   [role="button"]:not([role="tab"]):not([role="combobox"]), 
