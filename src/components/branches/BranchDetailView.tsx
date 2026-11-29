@@ -295,10 +295,10 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({
               <div className="flex flex-wrap items-center gap-1.5 ml-1">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   onClick={() => onOpenMap(branch)}
-                  className="h-8 px-2.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-[#942392]/10 hover:text-[#942392] cursor-pointer"
+                  className="h-8 px-3 rounded-full text-xs font-bold hover:bg-[#942392]/10 hover:text-[#942392] hover:border-[#942392]/35 dark:hover:bg-[#942392]/20 dark:hover:text-purple-300 dark:hover:border-[#942392]/50 cursor-pointer"
                   title="Open map & edit coordinates"
                 >
                   <MapPin className="w-3.5 h-3.5 mr-1 text-[#942392]" />
@@ -306,10 +306,10 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   onClick={() => onOpenModes(branch)}
-                  className="h-8 px-2.5 rounded-full text-xs font-bold text-[#942392] hover:bg-[#942392]/10 cursor-pointer"
+                  className="h-8 px-3 rounded-full text-xs font-bold hover:bg-[#942392]/10 hover:text-[#942392] hover:border-[#942392]/35 dark:hover:bg-[#942392]/20 dark:hover:text-purple-300 dark:hover:border-[#942392]/50 cursor-pointer"
                   title="Multi-mode radius (Night shift, Emergency)"
                 >
                   Modes
