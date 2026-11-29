@@ -525,8 +525,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {/* ═══════ MOBILE TOP BAR ═══════ */}
         <div 
           ref={mobileTopBarRef}
-          className="lg:hidden shrink-0 relative z-30 px-2.5 pb-2 pt-3.5 bg-background/95 backdrop-blur-md transition-colors duration-300"
-          style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)' }}
+          className="lg:hidden shrink-0 relative z-30 px-2.5 pb-2 pt-2 bg-background/95 backdrop-blur-md transition-colors duration-300"
+          style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
         >
           <div className="bg-[#942392] rounded-[16px] p-1.5 px-2.5 flex items-center justify-between shadow-lg border border-[#942392]/15 top-nav-bar">
             <div className="flex items-center gap-3">

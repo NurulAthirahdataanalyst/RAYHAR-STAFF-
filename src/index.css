@@ -301,12 +301,7 @@
   animation: drawer-slide-out 0.2s ease-in forwards;
 }
 
-/* PWA standalone mode adjustments */
-@media all and (display-mode: standalone) {
-  body {
-    padding-top: env(safe-area-inset-top, 0px);
-  }
-}
+/* PWA standalone mode adjustments: safe-area-inset-top is handled per-component via .safe-area-top / AppLayout */
 
 /* Print Styles for Professional Documents */
 @media print {
