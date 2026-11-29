@@ -74,17 +74,19 @@ const cardHoverEffect = cardHoverEffects.purple;
 
 const KPI_INTERACTIVE_STYLES = `
   .kpi-tilt-scene {
+    position: relative;
+  }
+  .kpi-tilt-scene.is-tilting {
     perspective: 1000px;
   }
   .kpi-tilt-carrier {
     position: relative;
-    transform-style: preserve-3d;
-    will-change: transform;
     border-radius: var(--card-radius, 24px);
-    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform 200ms ease;
   }
   .kpi-tilt-carrier.is-live {
+    will-change: transform;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform 90ms ease-out;
   }
   .kpi-tilt-carrier::before {
@@ -124,6 +126,7 @@ const KPI_INTERACTIVE_STYLES = `
     .kpi-tilt-carrier.is-live {
       transition: none;
       transform: none;
+      will-change: auto;
     }
   }
 `;
@@ -132,18 +135,22 @@ function TiltKpiCard({
   children,
   kpiRgb = "148, 35, 146",
   fillHeight = true,
+  disableTilt = false,
   className = "",
 }: {
   children: ReactNode;
   kpiRgb?: string;
   fillHeight?: boolean;
+  disableTilt?: boolean;
   className?: string;
 }) {
+  const sceneRef = useRef<HTMLDivElement | null>(null);
   const carrierRef = useRef<HTMLDivElement | null>(null);
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const carrier = carrierRef.current;
-    if (!carrier) return;
+    const scene = sceneRef.current;
+    if (!carrier || !scene) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
@@ -159,7 +166,11 @@ function TiltKpiCard({
     const spotSize = Math.max(130, Math.min(280, Math.round(maxDim * 0.35)));
     carrier.style.setProperty("--spot-size", `${spotSize}px`);
 
+    // Skip 3D perspective tilt on large chart/table/panel cards to prevent GPU texture text blur
     if (
+      disableTilt ||
+      r.width > 300 ||
+      r.height > 220 ||
       !window.matchMedia("(hover: hover) and (pointer: fine)").matches ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
@@ -170,19 +181,23 @@ function TiltKpiCard({
     const maxDeg = Math.min(7, 980 / maxDim);
     carrier.style.setProperty("--rx", `${((0.5 - py) * maxDeg).toFixed(2)}deg`);
     carrier.style.setProperty("--ry", `${((px - 0.5) * maxDeg).toFixed(2)}deg`);
+    scene.classList.add("is-tilting");
     carrier.classList.add("is-live");
   };
 
   const handlePointerLeave = () => {
     const carrier = carrierRef.current;
-    if (!carrier) return;
+    const scene = sceneRef.current;
+    if (!carrier || !scene) return;
     carrier.classList.remove("is-live");
+    scene.classList.remove("is-tilting");
     carrier.style.setProperty("--rx", "0deg");
     carrier.style.setProperty("--ry", "0deg");
   };
 
   return (
     <div
+      ref={sceneRef}
       className={`kpi-tilt-scene ${fillHeight ? "h-full" : "h-fit"} ${className}`}
       style={{ ["--kpi-rgb" as string]: kpiRgb }}
       onPointerMove={handlePointerMove}
@@ -878,7 +893,7 @@ export default function WorkforceInsights() {
 
         {/* Redesigned Top Section: Responsive Compact KPI Grid */}
         {viewMode === 'day' ? (
-          <>
+          <div key={`day-view-${year}-${month}-${day}`} className="page-transition-enter">
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-4 mb-5">
           
           {/* 7 Compact KPI Cards */}
@@ -2503,7 +2518,7 @@ export default function WorkforceInsights() {
           </div>
           </>
         )}
-        </>
+        </div>
         ) : (
           <MonthViewDashboard data={data} branches={branches} clockInOut={clockInOut} absentList={absentList} tempAssignments={tempAssignments} outstationAssignments={outstationAssignments} upcomingOutstationList={upcomingOutstationList} outstationSummary={outstationSummary} feedConnected={feedConnected} liveMonthlyComp={liveMonthlyComp} liveHrAlerts={liveHrAlerts} liveLeaveTrend={liveLeaveTrend} month={month} year={year} day={day} liveWeeklyAttendanceTrend={liveWeeklyAttendanceTrend} trendLoading={trendLoading} trendWeekStart={trendWeekStart} setTrendWeekStart={setTrendWeekStart} onEmployeeClick={(id: string) => setSelectedStaffId(id)} viewMode={viewMode} />
         )}
@@ -2840,16 +2855,16 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
 
   const trendChartWrapRef = useRef<HTMLDivElement | null>(null);
   const [trendAnimKey, setTrendAnimKey] = useState(0);
-  const prevTrendWeekRef = useRef<string>(format(trendWeekStart, "yyyy-MM-dd"));
+  const prevTrendFilterRef = useRef<string>(`${year}-${month}-${format(trendWeekStart, "yyyy-MM-dd")}`);
   const prevTrendLoadingRef = useRef<boolean>(Boolean(trendLoading));
 
   useEffect(() => {
-    const wk = format(trendWeekStart, "yyyy-MM-dd");
+    const filterKey = `${year}-${month}-${format(trendWeekStart, "yyyy-MM-dd")}`;
     const wasLoading = prevTrendLoadingRef.current;
     prevTrendLoadingRef.current = Boolean(trendLoading);
 
-    if (prevTrendWeekRef.current !== wk) {
-      prevTrendWeekRef.current = wk;
+    if (prevTrendFilterRef.current !== filterKey) {
+      prevTrendFilterRef.current = filterKey;
       trendChartWrapRef.current?.removeAttribute("data-hovered-day");
       if (!trendLoading) {
         setTrendAnimKey((k) => k + 1);
@@ -2861,23 +2876,36 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
       trendChartWrapRef.current?.removeAttribute("data-hovered-day");
       setTrendAnimKey((k) => k + 1);
     }
-  }, [trendWeekStart, trendLoading, liveWeeklyAttendanceTrend]);
+  }, [year, month, trendWeekStart, trendLoading, liveWeeklyAttendanceTrend]);
 
   const trendBarShapes = useMemo(() => {
     const makeShape = (segKey: string) => (props: any) => {
-      const { index, fill, x, y, width, height } = props;
+      const { index, fill, x, y, width, height, background } = props;
       if (!height || height <= 0) return null;
       const isTop = topSegmentPerDay[index] === segKey;
+      const baselineY =
+        background && typeof background.y === "number" && typeof background.height === "number"
+          ? background.y + background.height
+          : y + height;
       return (
-        <Rectangle
-          x={x}
-          y={y}
-          width={width}
-          height={height}
-          fill={fill}
-          radius={isTop ? [4, 4, 0, 0] : [0, 0, 0, 0]}
-          className={`trend-bar-seg trend-bar-seg-${index}`}
-        />
+        <g transform={`translate(0, ${baselineY})`}>
+          <g
+            className="trend-bar-col-anim"
+            style={{ animationDelay: `${(index || 0) * 32}ms` }}
+          >
+            <g transform={`translate(0, ${-baselineY})`}>
+              <Rectangle
+                x={x}
+                y={y}
+                width={width}
+                height={height}
+                fill={fill}
+                radius={isTop ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+                className={`trend-bar-seg trend-bar-seg-${index}`}
+              />
+            </g>
+          </g>
+        </g>
       );
     };
     return {
@@ -2950,7 +2978,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
   };
 
   return (
-    <div className="space-y-6">
+    <div key={`month-view-${year}-${month}`} className="space-y-6 page-transition-enter">
        {/* PRIMARY SECTION — Compact 1x6 Monthly KPI Grid */}
        <div>
          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
@@ -3109,7 +3137,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
 
          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6 items-start">
            <div className="lg:col-span-2 flex flex-col gap-6">
-            <TiltKpiCard fillHeight={false}>
+            <TiltKpiCard fillHeight={false} disableTilt>
             <Card className="kpi-interactive-card p-5 bg-card border border-slate-100 dark:border-slate-700 flex flex-col relative overflow-hidden rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div className="flex flex-col">
@@ -3224,6 +3252,28 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                   ) : (
                   <>
                   <style>{`
+                    @keyframes trendBarStackRise {
+                      0% {
+                        opacity: 0;
+                        transform: scaleY(0);
+                      }
+                      35% {
+                        opacity: 1;
+                      }
+                      100% {
+                        opacity: 1;
+                        transform: scaleY(1);
+                      }
+                    }
+                    .attendance-trend-chart .trend-bar-col-anim {
+                      transform-origin: 0 0;
+                      animation: trendBarStackRise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                    }
+                    @media (prefers-reduced-motion: reduce) {
+                      .attendance-trend-chart .trend-bar-col-anim {
+                        animation: none;
+                      }
+                    }
                     .attendance-trend-chart .trend-bar-seg {
                       opacity: 1;
                       transition: opacity 220ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -3359,11 +3409,11 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                         }}
                       />
 
-                      <Bar dataKey="present" name="Present (On Time)" stackId="a" fill="#2D9B2B" shape={trendBarShapes.present} isAnimationActive={true} animationBegin={0} animationDuration={520} animationEasing="ease-out" />
-                      <Bar dataKey="late" name="Present (Late)" stackId="a" fill="#FFD700" shape={trendBarShapes.late} isAnimationActive={true} animationBegin={40} animationDuration={520} animationEasing="ease-out" />
-                      <Bar dataKey="absent" name="Absent" stackId="a" fill="#E12C2C" shape={trendBarShapes.absent} isAnimationActive={true} animationBegin={80} animationDuration={520} animationEasing="ease-out" />
-                      <Bar dataKey="leave" name="Leave" stackId="a" fill="#3B82F6" shape={trendBarShapes.leave} isAnimationActive={true} animationBegin={110} animationDuration={520} animationEasing="ease-out" />
-                      <Bar dataKey="weekend" name="Weekend" stackId="a" fill="#9ca3af" shape={trendBarShapes.weekend} isAnimationActive={true} animationBegin={0} animationDuration={520} animationEasing="ease-out" />
+                      <Bar dataKey="present" name="Present (On Time)" stackId="a" fill="#2D9B2B" shape={trendBarShapes.present} isAnimationActive={false} />
+                      <Bar dataKey="late" name="Present (Late)" stackId="a" fill="#FFD700" shape={trendBarShapes.late} isAnimationActive={false} />
+                      <Bar dataKey="absent" name="Absent" stackId="a" fill="#E12C2C" shape={trendBarShapes.absent} isAnimationActive={false} />
+                      <Bar dataKey="leave" name="Leave" stackId="a" fill="#3B82F6" shape={trendBarShapes.leave} isAnimationActive={false} />
+                      <Bar dataKey="weekend" name="Weekend" stackId="a" fill="#9ca3af" shape={trendBarShapes.weekend} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                   </>

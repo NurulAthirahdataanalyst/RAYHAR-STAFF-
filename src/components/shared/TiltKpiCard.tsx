@@ -2,17 +2,19 @@ import { useRef, type PointerEvent, type ReactNode } from "react";
 
 export const KPI_INTERACTIVE_STYLES = `
   .kpi-tilt-scene {
+    position: relative;
+  }
+  .kpi-tilt-scene.is-tilting {
     perspective: 1000px;
   }
   .kpi-tilt-carrier {
     position: relative;
-    transform-style: preserve-3d;
-    will-change: transform;
     border-radius: var(--card-radius, 24px);
-    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform 200ms ease;
   }
   .kpi-tilt-carrier.is-live {
+    will-change: transform;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform 90ms ease-out;
   }
   .kpi-tilt-carrier::before {
@@ -52,6 +54,7 @@ export const KPI_INTERACTIVE_STYLES = `
     .kpi-tilt-carrier.is-live {
       transition: none;
       transform: none;
+      will-change: auto;
     }
   }
 `;
@@ -60,18 +63,22 @@ export function TiltKpiCard({
   children,
   kpiRgb = "148, 35, 146",
   fillHeight = true,
+  disableTilt = false,
   className = "",
 }: {
   children: ReactNode;
   kpiRgb?: string;
   fillHeight?: boolean;
+  disableTilt?: boolean;
   className?: string;
 }) {
+  const sceneRef = useRef<HTMLDivElement | null>(null);
   const carrierRef = useRef<HTMLDivElement | null>(null);
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const carrier = carrierRef.current;
-    if (!carrier) return;
+    const scene = sceneRef.current;
+    if (!carrier || !scene) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
@@ -87,7 +94,11 @@ export function TiltKpiCard({
     const spotSize = Math.max(130, Math.min(280, Math.round(maxDim * 0.35)));
     carrier.style.setProperty("--spot-size", `${spotSize}px`);
 
+    // Skip 3D perspective tilt on large chart/table/panel cards to prevent GPU texture text blur
     if (
+      disableTilt ||
+      r.width > 300 ||
+      r.height > 220 ||
       !window.matchMedia("(hover: hover) and (pointer: fine)").matches ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
@@ -98,19 +109,23 @@ export function TiltKpiCard({
     const maxDeg = Math.min(7, 980 / maxDim);
     carrier.style.setProperty("--rx", `${((0.5 - py) * maxDeg).toFixed(2)}deg`);
     carrier.style.setProperty("--ry", `${((px - 0.5) * maxDeg).toFixed(2)}deg`);
+    scene.classList.add("is-tilting");
     carrier.classList.add("is-live");
   };
 
   const handlePointerLeave = () => {
     const carrier = carrierRef.current;
-    if (!carrier) return;
+    const scene = sceneRef.current;
+    if (!carrier || !scene) return;
     carrier.classList.remove("is-live");
+    scene.classList.remove("is-tilting");
     carrier.style.setProperty("--rx", "0deg");
     carrier.style.setProperty("--ry", "0deg");
   };
 
   return (
     <div
+      ref={sceneRef}
       className={`kpi-tilt-scene ${fillHeight ? "h-full" : "h-fit"} ${className}`}
       style={{ ["--kpi-rgb" as string]: kpiRgb }}
       onPointerMove={handlePointerMove}
