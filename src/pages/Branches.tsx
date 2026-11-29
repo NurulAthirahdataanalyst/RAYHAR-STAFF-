@@ -1827,7 +1827,7 @@ export default function Branches() {
                 return (
                   <Card
                     key={branch.code}
-                    className="cursor-pointer hover:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.18)] hover:-translate-y-1.5 transition-all duration-300 border border-slate-100 dark:border-slate-800/80 shadow-[0_16px_40px_rgba(0,0,0,0.07),0_4px_12px_rgba(0,0,0,0.03)] dark:shadow-[0_20px_45px_rgba(0,0,0,0.45)] bg-card overflow-visible group rounded-[32px] relative flex flex-col justify-between h-full"
+                    className="isolate cursor-pointer hover:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.18)] hover:-translate-y-1.5 transition-all duration-300 border border-slate-100 dark:border-slate-800/80 shadow-[0_16px_40px_rgba(0,0,0,0.07),0_4px_12px_rgba(0,0,0,0.03)] dark:shadow-[0_20px_45px_rgba(0,0,0,0.45)] bg-card overflow-visible group rounded-[32px] relative flex flex-col justify-between h-full"
                     onClick={() =>
                       handleSelectBranch({
                         ...branch,
@@ -1840,14 +1840,14 @@ export default function Branches() {
                     }
                   >
                     {/* Floating Icon Circle */}
-                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-[80px] h-[80px] rounded-full bg-card p-1 shadow-[0_8px_25px_rgba(0,0,0,0.12)] border-[3px] border-white dark:border-slate-800 flex items-center justify-center z-20 group-hover:scale-105 transition-transform duration-300">
+                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-[80px] h-[80px] rounded-full bg-card p-1 shadow-[0_8px_25px_rgba(0,0,0,0.12)] border-[3px] border-white dark:border-slate-800 flex items-center justify-center z-10 group-hover:scale-105 transition-transform duration-300">
                       <div className="w-full h-full rounded-full bg-[#EDE4F0] dark:bg-purple-950/60 flex items-center justify-center">
                         <Building2 className="w-8 h-8 text-[#942392]" strokeWidth={2.2} />
                       </div>
                     </div>
 
                     {/* Top Left Zone Badge */}
-                    <div className="absolute top-4 left-4 flex items-center gap-1.5 z-20">
+                    <div className="absolute top-4 left-4 flex items-center gap-1.5 z-10">
                       <div className={`font-extrabold text-[9px] print:text-[13px] h-7 px-2.5 shadow-sm rounded-xl flex items-center justify-center border ${
                         normalizeZoneCode(branch.operating_zone) === "ZONE_A"
                           ? "bg-amber-50/95 dark:bg-amber-950/60 border-amber-200/80 dark:border-amber-800 text-amber-700 dark:text-amber-300"
@@ -1858,7 +1858,7 @@ export default function Branches() {
                     </div>
 
                     {/* Top Right Badges */}
-                    <div className="absolute top-4 right-4 flex items-center gap-1.5 z-20">
+                    <div className="absolute top-4 right-4 flex items-center gap-1.5 z-10">
                       <div className="font-extrabold text-[9px] print:text-[13px] h-7 px-2.5 bg-white/95 dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-sm rounded-xl flex items-center justify-center">
                         {branch.code}
                       </div>
