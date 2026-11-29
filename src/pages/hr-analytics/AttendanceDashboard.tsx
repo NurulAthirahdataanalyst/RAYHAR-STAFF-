@@ -1362,27 +1362,107 @@ export default function AttendanceDashboard() {
                 ? liveStats.expectedWorking
                 : (liveStats.total || 1);
               const card6 = liveStats.hasCompanyLeave
-                ? { label: "Company Leave", val: `${liveStats.total > 0 ? Math.round(((liveStats.companyLeave || 0) / liveStats.total) * 100) : 0}%`, sub: `${liveStats.companyLeave || 0} / ${liveStats.total} Employees`, color: "text-indigo-600", bg: "bg-indigo-50 dark:bg-indigo-950/50", icon: <Building2 className="w-5 h-5"/>, trend: "—" }
-                : { label: "Weekend / Rest Day", val: `${liveStats.total > 0 ? Math.round(((liveStats.weekend || 0) / liveStats.total) * 100) : 0}%`, sub: `${liveStats.weekend || 0} / ${liveStats.total} Employees`, color: "text-foreground", bg: "bg-slate-100 dark:bg-slate-800", icon: <CalendarDays className="w-5 h-5"/>, trend: "—" };
+                ? {
+                    label: "Company Leave",
+                    val: `${liveStats.total > 0 ? Math.round(((liveStats.companyLeave || 0) / liveStats.total) * 100) : 0}%`,
+                    sub: `${liveStats.companyLeave || 0} / ${liveStats.total} Employees`,
+                    color: "text-indigo-600 dark:text-indigo-400",
+                    bg: "bg-indigo-50 dark:bg-indigo-950/50",
+                    borderLeft: "border-l-indigo-500 dark:border-l-indigo-500",
+                    barBg: "bg-indigo-600 dark:bg-indigo-500",
+                    hoverClass: "hover:border-indigo-500 dark:hover:border-indigo-500 hover:ring-1 hover:ring-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-900/20",
+                    icon: <Building2 className="w-5 h-5"/>,
+                    trend: "—",
+                  }
+                : {
+                    label: "Weekend / Rest Day",
+                    val: `${liveStats.total > 0 ? Math.round(((liveStats.weekend || 0) / liveStats.total) * 100) : 0}%`,
+                    sub: `${liveStats.weekend || 0} / ${liveStats.total} Employees`,
+                    color: "text-foreground",
+                    bg: "bg-slate-100 dark:bg-slate-800",
+                    borderLeft: "border-l-slate-700 dark:border-l-slate-400",
+                    barBg: "bg-foreground",
+                    hoverClass: "hover:border-slate-500 dark:hover:border-slate-400 hover:ring-1 hover:ring-slate-500 dark:hover:ring-slate-400 hover:bg-slate-50/50 dark:hover:bg-slate-800/50",
+                    icon: <CalendarDays className="w-5 h-5"/>,
+                    trend: "—",
+                  };
               return [
-                { label: "Present Today", val: `${denom > 0 ? Math.round((liveStats.present / denom) * 100) : 0}%`, sub: `${liveStats.present} / ${denom} Employees`, color: "text-[#942392]", bg: "bg-[#942392]/10 dark:bg-[#942392]/25", icon: <CheckCircle2 className="w-5 h-5"/>, trend: "↑ 5% vs Yesterday" },
-                { label: "On Time", val: `${denom > 0 ? Math.round(((liveStats.present - liveStats.late) / denom) * 100) : 0}%`, sub: `${Math.max(0, liveStats.present - liveStats.late)} / ${denom} Employees`, color: "text-emerald-600", bg: "bg-emerald-50 dark:bg-emerald-950/50", icon: <Clock className="w-5 h-5"/>, trend: "—" },
-                { label: "Late", val: `${denom > 0 ? Math.round((liveStats.late / denom) * 100) : 0}%`, sub: `${liveStats.late} / ${denom} Employees`, color: "text-amber-600", bg: "bg-amber-50 dark:bg-amber-950/50", icon: <AlertCircle className="w-5 h-5"/>, trend: "—" },
+                {
+                  label: "Present Today",
+                  val: `${denom > 0 ? Math.round((liveStats.present / denom) * 100) : 0}%`,
+                  sub: `${liveStats.present} / ${denom} Employees`,
+                  color: "text-[#942392]",
+                  bg: "bg-[#942392]/10 dark:bg-[#942392]/25",
+                  borderLeft: "border-l-[#942392] dark:border-l-[#942392]",
+                  barBg: "bg-[#942392]",
+                  hoverClass: "hover:border-[#942392] dark:hover:border-[#942392] hover:ring-1 hover:ring-[#942392] hover:bg-[#942392]/10",
+                  icon: <CheckCircle2 className="w-5 h-5"/>,
+                  trend: "↑ 5% vs Yesterday",
+                },
+                {
+                  label: "On Time",
+                  val: `${denom > 0 ? Math.round(((liveStats.present - liveStats.late) / denom) * 100) : 0}%`,
+                  sub: `${Math.max(0, liveStats.present - liveStats.late)} / ${denom} Employees`,
+                  color: "text-emerald-600 dark:text-emerald-400",
+                  bg: "bg-emerald-50 dark:bg-emerald-950/50",
+                  borderLeft: "border-l-emerald-500 dark:border-l-emerald-500",
+                  barBg: "bg-emerald-600 dark:bg-emerald-500",
+                  hoverClass: "hover:border-emerald-500 dark:hover:border-emerald-500 hover:ring-1 hover:ring-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/20",
+                  icon: <Clock className="w-5 h-5"/>,
+                  trend: "—",
+                },
+                {
+                  label: "Late",
+                  val: `${denom > 0 ? Math.round((liveStats.late / denom) * 100) : 0}%`,
+                  sub: `${liveStats.late} / ${denom} Employees`,
+                  color: "text-amber-600 dark:text-amber-400",
+                  bg: "bg-amber-50 dark:bg-amber-950/50",
+                  borderLeft: "border-l-amber-500 dark:border-l-amber-500",
+                  barBg: "bg-amber-500",
+                  hoverClass: "hover:border-amber-500 dark:hover:border-amber-500 hover:ring-1 hover:ring-amber-500 hover:bg-amber-50/50 dark:hover:bg-amber-900/20",
+                  icon: <AlertCircle className="w-5 h-5"/>,
+                  trend: "—",
+                },
                 { 
                   label: "Absent", 
                   val: `${denom > 0 ? Math.round((liveStats.absent / denom) * 100) : 0}%`, 
                   sub: `${liveStats.absent} / ${denom} Employees`, 
-                  color: "text-rose-600", 
-                  bg: "bg-rose-50 dark:bg-rose-950/50", 
+                  color: "text-rose-600 dark:text-rose-400", 
+                  bg: "bg-rose-50 dark:bg-rose-950/50",
+                  borderLeft: "border-l-rose-500 dark:border-l-rose-500",
+                  barBg: "bg-rose-600 dark:bg-rose-500",
+                  hoverClass: "hover:border-rose-500 dark:hover:border-rose-500 hover:ring-1 hover:ring-rose-500 hover:bg-rose-50/50 dark:hover:bg-rose-900/20",
                   icon: <ShieldAlert className="w-5 h-5"/>, 
-                  trend: "—"
+                  trend: "—",
                 },
-                { label: "Leave", val: `${denom > 0 ? Math.round((liveStats.onLeave / denom) * 100) : 0}%`, sub: `${liveStats.onLeave} / ${denom} Employees`, color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-950/50", icon: <CalendarIcon className="w-5 h-5"/>, trend: "—" },
+                {
+                  label: "Leave",
+                  val: `${denom > 0 ? Math.round((liveStats.onLeave / denom) * 100) : 0}%`,
+                  sub: `${liveStats.onLeave} / ${denom} Employees`,
+                  color: "text-blue-600 dark:text-blue-400",
+                  bg: "bg-blue-50 dark:bg-blue-950/50",
+                  borderLeft: "border-l-blue-500 dark:border-l-blue-500",
+                  barBg: "bg-blue-600 dark:bg-blue-500",
+                  hoverClass: "hover:border-blue-500 dark:hover:border-blue-500 hover:ring-1 hover:ring-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-900/20",
+                  icon: <CalendarIcon className="w-5 h-5"/>,
+                  trend: "—",
+                },
                 card6,
-                { label: "Outstation", val: `${liveStats.total > 0 ? Math.round(((liveStats.outstation || 0) / liveStats.total) * 100) : 0}%`, sub: `${liveStats.outstation || 0} / ${liveStats.total} Employees`, color: "text-pink-600", bg: "bg-pink-50 dark:bg-pink-950/50", icon: <MapPin className="w-5 h-5"/>, trend: "—" },
+                {
+                  label: "Outstation",
+                  val: `${liveStats.total > 0 ? Math.round(((liveStats.outstation || 0) / liveStats.total) * 100) : 0}%`,
+                  sub: `${liveStats.outstation || 0} / ${liveStats.total} Employees`,
+                  color: "text-pink-600 dark:text-pink-400",
+                  bg: "bg-pink-50 dark:bg-pink-950/50",
+                  borderLeft: "border-l-pink-500 dark:border-l-pink-500",
+                  barBg: "bg-pink-600 dark:bg-pink-500",
+                  hoverClass: "hover:border-pink-500 dark:hover:border-pink-500 hover:ring-1 hover:ring-pink-500 hover:bg-pink-50/50 dark:hover:bg-pink-900/20",
+                  icon: <MapPin className="w-5 h-5"/>,
+                  trend: "—",
+                },
               ];
             })().map((k, i) => (
-                <div key={i} className={`relative overflow-hidden border border-gray-200 dark:border-slate-800/80 shadow-sm border-l-4 ${k.color.replace('text-', 'border-l-')} bg-card rounded-md p-4 flex flex-col justify-between h-[150px] transition-all duration-300 cursor-pointer hover:shadow-lg hover:-translate-y-1 ${k.color.includes('emerald') ? 'hover:border-emerald-500 hover:ring-1 hover:ring-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/20' : k.color.includes('amber') ? 'hover:border-amber-500 hover:ring-1 hover:ring-amber-500 hover:bg-amber-50/50 dark:hover:bg-amber-900/20' : k.color.includes('rose') ? 'hover:border-rose-500 hover:ring-1 hover:ring-rose-500 hover:bg-rose-50/50 dark:hover:bg-rose-900/20' : k.color.includes('blue') ? 'hover:border-blue-500 hover:ring-1 hover:ring-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-900/20' : k.color.includes('indigo') ? 'hover:border-indigo-500 hover:ring-1 hover:ring-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-900/20' : k.color.includes('pink') ? 'hover:border-pink-500 hover:ring-1 hover:ring-pink-500 hover:bg-pink-50/50 dark:hover:bg-pink-900/20' : k.color.includes('foreground') ? 'hover:border-slate-400 hover:ring-1 hover:ring-slate-400 hover:bg-slate-50/50 dark:hover:bg-slate-800/50' : 'hover:border-[#942392] hover:ring-1 hover:ring-[#942392] hover:bg-[#942392]/10'}`}>
+                <div key={i} className={`relative overflow-hidden border border-gray-200 dark:border-slate-800/80 shadow-sm border-l-4 ${k.borderLeft} bg-card rounded-md p-4 flex flex-col justify-between h-[150px] transition-all duration-300 cursor-pointer hover:shadow-lg hover:-translate-y-1 ${k.hoverClass}`}>
                 <div className="flex items-start justify-between">
                   <div className={`p-2 rounded-lg ${k.bg} ${k.color}`}>
                     {k.icon}
@@ -1398,11 +1478,10 @@ export default function AttendanceDashboard() {
                   {/* Pill-shaped Progress Bar */}
                   <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden flex items-center">
                     <div 
-                      className={`h-full ${k.color.replace('text-', 'bg-')} transition-all duration-500`} 
+                      className={`h-full ${k.barBg} transition-all duration-500`} 
                       style={{ width: k.val }}
                     />
                   </div>
-                  {k.footer}
                 </div>
               </div>
             ))}
