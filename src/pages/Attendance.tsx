@@ -2297,7 +2297,7 @@ export default function Attendance() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             
             {/* Stat Card 1: Total Hours Today */}
-            <div className="border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] hover:border-purple-300 dark:hover:border-purple-700 transition-colors p-4 flex flex-col items-center justify-center relative overflow-hidden group">
+            <div className="kpi-card-bottom-shadow border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] transition-shadow duration-300 p-4 flex flex-col items-center justify-center relative overflow-hidden group">
               <div className="absolute top-0 right-0 p-2 opacity-10">
                 <Clock className="w-10 h-10 text-[#942392]" />
               </div>
@@ -2317,7 +2317,7 @@ export default function Attendance() {
             </div>
 
             {/* Stat Card 2: Today Rest */}
-            <div className="border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] hover:border-purple-300 dark:hover:border-purple-700 transition-colors p-4 flex flex-col items-center justify-center relative overflow-hidden group">
+            <div className="kpi-card-bottom-shadow border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] transition-shadow duration-300 p-4 flex flex-col items-center justify-center relative overflow-hidden group">
               <div className="absolute top-0 right-0 p-2 opacity-10">
                 <Coffee className="w-10 h-10 text-[#942392]" />
               </div>
@@ -2337,7 +2337,7 @@ export default function Attendance() {
             </div>
 
             {/* Stat Card 3: Total Hours Month */}
-            <div className="border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] hover:border-purple-300 dark:hover:border-purple-700 transition-colors p-4 flex flex-col items-center justify-center relative overflow-hidden group">
+            <div className="kpi-card-bottom-shadow border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] transition-shadow duration-300 p-4 flex flex-col items-center justify-center relative overflow-hidden group">
               <div className="absolute top-0 right-0 p-2 opacity-10">
                 <FileText className="w-10 h-10 text-[#942392]" />
               </div>
@@ -2357,7 +2357,7 @@ export default function Attendance() {
             </div>
 
             {/* Stat Card 4: Overtime This Month */}
-            <div className="border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] hover:border-purple-300 dark:hover:border-purple-700 transition-colors p-4 flex flex-col items-center justify-center relative overflow-hidden group">
+            <div className="kpi-card-bottom-shadow border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] transition-shadow duration-300 p-4 flex flex-col items-center justify-center relative overflow-hidden group">
               <div className="absolute top-0 right-0 p-2 opacity-10">
                 <Fingerprint className="w-10 h-10 text-[#942392]" />
               </div>
