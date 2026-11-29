@@ -1209,7 +1209,7 @@ export default function LeaveAdmin() {
           {loading ? (
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-muted/20 border-b border-border/40">
+                <TableHeader className="bg-muted/20 border-b border-border/40 [&_tr]:border-border/40">
                   <TableRow>
                     <TableHead className="px-3 py-4 text-[10px]">Date Submitted</TableHead>
                     <TableHead className="px-3 py-4 text-[10px]">Employee</TableHead>
@@ -1252,7 +1252,7 @@ export default function LeaveAdmin() {
           ) : (
             <div className="overflow-x-auto">
               <Table ref={tableRef}>
-                <TableHeader className="bg-muted/20 border-b border-border/40">
+                <TableHeader className="bg-muted/20 border-b border-border/40 [&_tr]:border-border/40">
                   <TableRow>
                     <TableHead className="px-3 py-4 text-[10px]">Date Submitted</TableHead>
                     <TableHead className="px-3 py-4 text-[10px]">Employee</TableHead>
