@@ -1282,7 +1282,13 @@ export default function WorkforceInsights() {
                                   )}
                                 </div>
                               </TooltipTrigger>
-                              <TooltipContent side="top" align="center" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl p-3 z-50 w-max whitespace-nowrap text-left min-w-[200px]">
+                              <TooltipContent
+                                side="bottom"
+                                align="center"
+                                sideOffset={8}
+                                collisionPadding={{ top: 150, bottom: 16, left: 16, right: 16 }}
+                                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl p-3 z-40 w-max whitespace-nowrap text-left min-w-[200px]"
+                              >
                                 <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 mb-2 border-b border-slate-100 dark:border-slate-800 pb-1">{branch.name}</p>
                                 <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300 mb-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                                   <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Permanent Staff:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.permanentStaffCount}</span></p>
@@ -3744,7 +3750,13 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                             )}
                           </div>
                         </TooltipTrigger>
-                        <TooltipContent side="top" align="center" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl p-3 z-50 w-max whitespace-nowrap text-left min-w-[200px]">
+                        <TooltipContent
+                          side="bottom"
+                          align="center"
+                          sideOffset={8}
+                          collisionPadding={{ top: 150, bottom: 16, left: 16, right: 16 }}
+                          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl p-3 z-40 w-max whitespace-nowrap text-left min-w-[200px]"
+                        >
                           <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 mb-2 border-b border-slate-100 dark:border-slate-800 pb-1">{getBranchDisplayName(branch.branch)}</p>
                           <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300 mb-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                             <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Permanent Staff:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.permanentStaffCount}</span></p>

@@ -1910,7 +1910,12 @@ export default function LeaveAnalytics() {
                               </div>
                             </div>
                           </TooltipTrigger>
-                          <TooltipContent side="top" className="bg-slate-900/95 dark:bg-slate-800/95 text-white p-0 rounded-lg shadow-xl border border-slate-700/60 backdrop-blur-sm text-xs z-[100] border-none overflow-hidden">
+                          <TooltipContent
+                            side="bottom"
+                            sideOffset={6}
+                            collisionPadding={{ top: 150, bottom: 16, left: 16, right: 16 }}
+                            className="bg-slate-900/95 dark:bg-slate-800/95 text-white p-0 rounded-lg shadow-xl border border-slate-700/60 backdrop-blur-sm text-xs z-40 border-none overflow-hidden"
+                          >
                             <div className="px-2.5 py-1.5">
                               <div className="flex items-center gap-1.5 mb-0.5">
                                 <span className={`w-2 h-2 rounded-full shrink-0 ${colorClass}`} />

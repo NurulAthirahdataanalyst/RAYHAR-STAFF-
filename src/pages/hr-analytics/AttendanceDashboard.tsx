@@ -2239,7 +2239,13 @@ export default function AttendanceDashboard() {
                             )}
                           </div>
                         </TooltipTrigger>
-                        <TooltipContent side="top" align="center" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl p-3 z-50 w-max whitespace-nowrap text-left min-w-[200px]">
+                        <TooltipContent
+                          side="bottom"
+                          align="center"
+                          sideOffset={8}
+                          collisionPadding={{ top: 150, bottom: 16, left: 16, right: 16 }}
+                          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl p-3 z-40 w-max whitespace-nowrap text-left min-w-[200px]"
+                        >
                           <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 mb-2 border-b border-slate-100 dark:border-slate-800 pb-1">{FULL_BRANCH_NAMES[branch.branch] || (branches.find(b => b.code === branch.branch)?.name ? `${branch.branch} - ${toProperCase(branches.find(b => b.code === branch.branch)?.name)}` : branch.branch)}</p>
                           <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300 mb-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                             <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Permanent Staff:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.permanentStaffCount}</span></p>
@@ -2257,7 +2263,7 @@ export default function AttendanceDashboard() {
                               <>
                                 <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#10b981]"></div>Present (On Time):</span> <span className="font-bold text-emerald-600 dark:text-emerald-400">{branch.presentOnTime}</span></p>
                                 {branch.tempPresent > 0 && <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#8b4513]"></div>Temporary Present:</span> <span className="font-bold text-[#8b4513]">{branch.tempPresent}</span></p>}
-                                <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></div>Late {branch.tempLate > 0 && <span className="text-[8px] font-medium opacity-60">({branch.tempLate} Temp)</span>}:</span> <span className="font-bold text-amber-500 dark:text-amber-400">{branch.presentLate + branch.tempLate}</span></p>
+                                <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></div>Late{branch.tempLate > 0 && <span className="text-[8px] font-medium opacity-60">({branch.tempLate} Temp)</span>}:</span> <span className="font-bold text-amber-500 dark:text-amber-400">{branch.presentLate + branch.tempLate}</span></p>
                                 <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-pink-500"></div>Outstation:</span> <span className="font-bold text-pink-500 dark:text-pink-400">{branch.outstation}</span></p>
                                 <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>On Leave:</span> <span className="font-bold text-blue-500 dark:text-blue-400">{branch.onLeave}</span></p>
                                 <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-purple-500"></div>Company Leave:</span> <span className="font-bold text-purple-500 dark:text-purple-400">{branch.companyLeave}</span></p>
