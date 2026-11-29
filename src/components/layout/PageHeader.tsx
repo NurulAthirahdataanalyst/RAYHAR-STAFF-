@@ -196,7 +196,7 @@ export function PageHeader({
       data-sticky-page-header="true"
       data-scrolled={effectiveScrolled ? "true" : "false"}
       className={cn(
-        sticky && "sticky top-[var(--app-topbar-height,0px)] z-20 bg-background -mx-4 px-4 sm:-mx-4 sm:px-4 lg:-mx-5 lg:px-5 pt-4 sm:pt-4 lg:pt-5",
+        sticky && "sticky top-0 z-20 bg-background -mx-4 px-4 sm:-mx-4 sm:px-4 lg:-mx-5 lg:px-5 pt-4 sm:pt-4 lg:pt-5",
         !sticky && "pt-1",
         "mb-4 sm:mb-5 transition-shadow duration-200 print:static print:shadow-none",
         sticky && effectiveScrolled && "shadow-[0_6px_16px_-6px_rgba(15,23,42,0.09)] dark:shadow-[0_8px_20px_-6px_rgba(0,0,0,0.5)]",

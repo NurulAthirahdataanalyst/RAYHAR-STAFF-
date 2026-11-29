@@ -414,14 +414,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <PageHeaderProvider>
-    <div className="flex h-[100dvh] bg-background transition-colors duration-300 max-w-full overflow-hidden">
+    <div className="flex h-[100dvh] bg-background transition-colors duration-300 max-w-full overflow-hidden overscroll-none">
       <AppSidebar mobileOpen={mobileMenuOpen} onMobileClose={() => setMobileMenuOpen(false)} />
       
-      <main ref={mainRef} className="flex-1 h-[100dvh] overflow-y-auto overflow-x-hidden relative min-w-0 scroll-smooth">
-
-        
+      <div className="flex-1 flex flex-col h-[100dvh] min-w-0 overflow-hidden">
         {/* ═══════ DESKTOP TOP BAR ═══════ */}
-        <header ref={desktopTopBarRef} className="hidden lg:flex sticky top-0 z-30 w-full bg-[#942392] py-2.5 px-3 items-center justify-between shadow-md border-b border-[#942392]/15">
+        <header ref={desktopTopBarRef} className="hidden lg:flex shrink-0 relative z-30 w-full bg-[#942392] py-2.5 px-3 items-center justify-between shadow-md border-b border-[#942392]/15">
           <div className="absolute inset-0 bg-white/[0.02] pointer-events-none" />
           
           <div className="flex items-center justify-between relative z-10 w-full">
@@ -527,7 +525,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {/* ═══════ MOBILE TOP BAR ═══════ */}
         <div 
           ref={mobileTopBarRef}
-          className="lg:hidden sticky top-0 z-30 px-2.5 pb-2 pt-3.5 bg-background/95 backdrop-blur-md transition-colors duration-300"
+          className="lg:hidden shrink-0 relative z-30 px-2.5 pb-2 pt-3.5 bg-background/95 backdrop-blur-md transition-colors duration-300"
           style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)' }}
         >
           <div className="bg-[#942392] rounded-[16px] p-1.5 px-2.5 flex items-center justify-between shadow-lg border border-[#942392]/15 top-nav-bar">
@@ -600,6 +598,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
+        <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-none relative min-w-0 scroll-smooth">
         {/* ═══════ SUBTLE WORKSPACE CONTEXT INDICATOR (Only when switched away from Home Company) ═══════ */}
         {isSwitchedWorkspace && activeCompany && homeCompany && (
           <div className="w-full px-3 sm:px-5 py-2 bg-amber-50/95 dark:bg-amber-950/35 border-b border-amber-300/70 dark:border-amber-700/40 backdrop-blur-xs flex flex-wrap items-center justify-between gap-2 transition-all animate-in fade-in slide-in-from-top-1 duration-200">
@@ -660,7 +659,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             {/* Panel Sisi (Collapsible Sidebar - 30% or slim) */}
             {hasRightSidebar && (
               <aside 
-                className={`hidden lg:flex flex-col shrink-0 transition-all duration-500 ease-in-out py-1 sticky top-[calc(var(--app-topbar-height,48px)+16px)] max-h-[calc(100dvh-var(--app-topbar-height,48px)-32px)] overflow-visible ${
+                className={`hidden lg:flex flex-col shrink-0 transition-all duration-500 ease-in-out py-1 sticky top-4 max-h-[calc(100dvh-var(--app-topbar-height,48px)-32px)] overflow-visible ${
                   useStickyPageHeader ? "mt-4 lg:mt-5" : ""
                 } ${
                   sidebarCollapsed 
@@ -680,7 +679,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               </button>
 
               {/* Scrollable Panel content */}
-              <div className="flex-1 w-full overflow-y-auto scrollbar-none flex flex-col gap-4 py-2 px-3">
+              <div className="flex-1 w-full overflow-y-auto overscroll-y-none scrollbar-none flex flex-col gap-4 py-2 px-3">
                 {!sidebarCollapsed ? (
                   <>
                     {/* ═══════ PENDING APPROVALS ═══════ */}
@@ -750,7 +749,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </div>
-      </main>
+        </main>
+      </div>
       <GlobalScrollTopButton />
     </div>
     </PageHeaderProvider>

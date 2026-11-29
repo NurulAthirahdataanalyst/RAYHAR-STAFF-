@@ -125,7 +125,7 @@ export const SettingsLayout: React.FC = () => {
       {/* 2-COLUMN ENTERPRISE LAYOUT: ASIDE TABS ON LEFT, ACTIVE CARD ON RIGHT */}
       <div className="flex flex-col lg:flex-row gap-6 items-start w-full">
         {/* ASIDE NAVIGATION TABS (Collapsible, Rayhar Purple Gradient, Yellow Active Accent) */}
-        <aside className={`w-full shrink-0 lg:sticky lg:top-[calc(var(--app-topbar-height,48px)+var(--page-header-height,88px)+16px)] lg:self-start z-10 transition-all duration-300 ${
+        <aside className={`w-full shrink-0 lg:sticky lg:top-[calc(var(--page-header-height,88px)+16px)] lg:self-start z-10 transition-all duration-300 ${
           isCollapsed ? 'lg:w-20' : 'lg:w-64 xl:w-72'
         }`}>
           <div className="bg-gradient-to-b from-[#800A7A] via-[#942392] to-[#3d0052] p-2.5 sm:p-3 rounded-2xl shadow-lg border border-[#942392]/20 flex flex-row lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible scrollbar-none">

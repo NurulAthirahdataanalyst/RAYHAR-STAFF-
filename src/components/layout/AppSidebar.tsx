@@ -757,11 +757,11 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
       </div>
 
       {/* MENU */}
-      <div className={`flex-1 overflow-y-auto scrollbar-none pt-6 pb-4 border-r border-sidebar-border`}>
-        <nav className={`space-y-1 mt-2 ${effectiveCollapsed && !isMobile ? "px-2" : "px-0 sm:px-0"}`}>
+      <div className={`flex-1 overflow-y-auto overscroll-y-none scrollbar-none pt-6 pb-4 border-r border-sidebar-border`}>
+        <nav className={`mt-2 ${effectiveCollapsed && !isMobile ? "flex flex-col items-center gap-1.5 px-0" : "space-y-1 px-0 sm:px-0"}`}>
           {filteredItems.map((item, index) => {
             if (item.isSection) {
-              if (effectiveCollapsed && !isMobile) return <div key={item.title} className="h-4"></div>;
+              if (effectiveCollapsed && !isMobile) return <div key={item.title} className="h-3" />;
               return (
                 <div key={item.title} className={`px-5 mb-1.5 ${index > 0 ? "mt-6" : ""}`}>
                   <span className="text-[10px] font-black uppercase tracking-wider text-sidebar-foreground/60">
@@ -788,7 +788,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
 
             return (
               <HoverCard key={menuKey} openDelay={0} closeDelay={100} open={effectiveCollapsed && !isMobile ? undefined : false}>
-                <div className="relative group/menu-item space-y-1">
+                <div className={effectiveCollapsed && !isMobile ? "relative group/menu-item flex w-full justify-center" : "relative group/menu-item space-y-1"}>
                   <HoverCardTrigger asChild>
                     <Link
                       to={item.path || visibleChildren[0]?.path || "#"}
@@ -812,10 +812,10 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
                           onMobileClose();
                         }
                       }}
-                      className={`group relative flex items-center gap-2.5 transition-all duration-300 touch-target ${
+                      className={`group relative flex items-center transition-all duration-300 ${
                         effectiveCollapsed && !isMobile 
-                          ? "justify-center px-0 w-11 h-11 mx-auto rounded-xl" 
-                          : "px-3.5 py-2 rounded-r-2xl mr-4"
+                          ? "justify-center p-0 w-10 h-10 rounded-xl shrink-0" 
+                          : "gap-2.5 px-3.5 py-2 rounded-r-2xl mr-4 touch-target"
                       } ${
                         isActive
                           ? effectiveCollapsed && !isMobile
@@ -895,7 +895,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
 
                   {/* HoverCardContent for Collapsed State */}
                   {effectiveCollapsed && !isMobile && (
-                    <HoverCardContent side="right" align="start" sideOffset={12} className="w-auto p-0 border-none bg-transparent shadow-none !z-[100] animate-in fade-in zoom-in-95 duration-200">
+                    <HoverCardContent side="right" align={hasChildren ? "start" : "center"} sideOffset={16} className="w-auto p-0 border-none bg-transparent shadow-none !z-[100] animate-in fade-in zoom-in-95 duration-200">
                       {hasChildren ? (
                         <div className="min-w-[200px] bg-sidebar border border-sidebar-border rounded-[18px] p-2 shadow-[0_8px_30px_rgba(123,0,153,0.08)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
                           {/* Category Header */}
@@ -939,13 +939,21 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
       </div>
 
       {/* FOOTER */}
-      <div className="shrink-0 border-t border-sidebar-border border-r border-sidebar-border p-2.5 space-y-2 safe-area-bottom">
+      <div
+        className={`shrink-0 border-t border-sidebar-border border-r border-sidebar-border safe-area-bottom ${
+          effectiveCollapsed && !isMobile
+            ? "py-2.5 px-0 flex flex-col items-center gap-2"
+            : "p-2.5 space-y-2"
+        }`}
+      >
         <Button
           variant="ghost"
           onClick={toggleTheme}
           title={effectiveCollapsed && !isMobile ? `Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode` : ""}
-          className={`group flex w-full justify-start items-center gap-2.5 rounded-[16px] px-2.5 sm:px-2.5 py-2.5 text-sidebar-foreground/85 transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground touch-target ${
-            effectiveCollapsed && !isMobile ? "justify-center px-0 w-11 h-11 mx-auto" : ""
+          className={`group flex items-center text-sidebar-foreground/85 transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ${
+            effectiveCollapsed && !isMobile
+              ? "justify-center p-0 w-10 h-10 rounded-xl shrink-0"
+              : "w-full justify-start gap-2.5 rounded-[16px] px-2.5 sm:px-2.5 py-2.5 touch-target"
           }`}
         >
           {theme === "light" ? (
@@ -973,11 +981,13 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           variant="ghost"
           onClick={() => signOut()}
           title={effectiveCollapsed && !isMobile ? "Sign Out" : ""}
-          className={`group flex w-full justify-start gap-3 rounded-[16px] px-3 sm:px-3 py-3 text-sidebar-foreground/85 transition-all hover:bg-red-500/10 dark:hover:bg-red-950/20 hover:text-red-600 dark:hover:text-red-400 touch-target ${
-            effectiveCollapsed && !isMobile ? "justify-center px-0 w-11 h-11 mx-auto" : ""
+          className={`group flex items-center text-sidebar-foreground/85 transition-all hover:bg-red-500/10 dark:hover:bg-red-950/20 hover:text-red-600 dark:hover:text-red-400 ${
+            effectiveCollapsed && !isMobile
+              ? "justify-center p-0 w-10 h-10 rounded-xl shrink-0"
+              : "w-full justify-start gap-3 rounded-[16px] px-3 sm:px-3 py-3 touch-target"
           }`}
         >
-          <LogOut className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-1" />
+          <LogOut className={`h-4 w-4 shrink-0 transition-transform ${effectiveCollapsed && !isMobile ? "" : "group-hover:-translate-x-1"}`} />
           {(!effectiveCollapsed || isMobile) && <span className="text-xs font-bold whitespace-nowrap animate-in fade-in duration-300">Sign Out</span>}
         </Button>
       </div>
