@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Card } from '@/components/ui/card';
+import { useSearchParams } from 'react-router-dom';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,8 +9,34 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { MapPin, Plus, Edit, Navigation, Sliders, Check, AlertCircle, Loader2, Moon, AlertTriangle, Search, Building2, Trash2 } from 'lucide-react';
+import {
+  MapPin,
+  Plus,
+  Edit,
+  Navigation,
+  Sliders,
+  Check,
+  AlertCircle,
+  Loader2,
+  Moon,
+  AlertTriangle,
+  Search,
+  Building2,
+  Trash2,
+  LayoutGrid,
+  List,
+  Users,
+  TrendingUp,
+  UserCheck,
+  Leaf,
+  Briefcase,
+  UserX,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
+import { API_BASE_URL } from '@/config/api';
+import { TablePagination } from '@/components/common/TablePagination';
+import { BranchDetailView } from '@/components/branches/BranchDetailView';
 import { useCompany } from '../../../contexts/CompanyContext';
 import { multiCompanyApi } from '../../../services/multiCompanyApi';
 import { CompanyBranch, WorkSchedule } from '../../../types/multiCompany.types';
@@ -117,13 +145,60 @@ function Tab4LocationPickerMap({
   );
 }
 
+const STATIC_BRANCH_LOCATIONS: Record<string, string> = {
+  HQ: 'Kemaman,Terengganu',
+  KMM: 'Kemaman,Terengganu',
+  CNH: 'Kemaman,Terengganu',
+  KBG: 'Hulu Terengganu,Terengganu',
+  TGG: 'Kuala Terengganu,Terengganu',
+  DGN: 'Dungun,Terengganu',
+  JTH: 'Besut,Terengganu',
+  KBR: 'Kota Bharu,Kelantan',
+  RMP: 'Rompin,Pahang',
+  MZM: 'Muadzam Shah,Pahang',
+  SHA: 'Shah Alam,Selangor',
+  BBB: 'Bandar Baru Bangi,Selangor',
+  KUL: 'Kuala Lumpur,Wilayah Persekutuan',
+  IPH: 'Ipoh,Perak',
+  MJG: 'Manjung,Perak',
+  KKS: 'Kuala Kangsar,Perak',
+  MLK: 'Melaka,Melaka',
+  AOR: 'Alor Setar,Kedah',
+  BTM: 'Bertam,Pulau Pinang',
+  SNS: 'Seremban,Negeri Sembilan',
+  BTP: 'Batu Pahat,Johor',
+  JB: 'Johor Bharu,Johor',
+  TWU: 'Tawau,Sabah',
+};
+
+const getBranchLeaderInfo = (branch: CompanyBranch) => {
+  const isHQ = (branch?.code || '').toUpperCase() === 'HQ';
+  const roleLabel = isHQ ? 'MANAGING DIRECTOR:' : 'BRANCH LEADER:';
+  const tableRoleLabel = isHQ ? 'Managing Director' : 'Branch Leader';
+  const name = (branch?.leader_name || '').trim() || '-';
+  return { isHQ, roleLabel, tableRoleLabel, name };
+};
+
 export const Tab4_BranchLocationMgmt: React.FC = () => {
   const { companies, activeCompany } = useCompany();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const branchParam = searchParams.get('branch');
+
   const [selectedCompanyId, setSelectedCompanyId] = useState<number>(activeCompany?.id || 1);
   const [branches, setBranches] = useState<CompanyBranch[]>([]);
+  const [branchStats, setBranchStats] = useState<any[]>([]);
   const [workSchedules, setWorkSchedules] = useState<WorkSchedule[]>([]);
   const [zoneFilter, setZoneFilter] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    const saved = localStorage.getItem('organizationBranchesViewMode');
+    return saved === 'list' || saved === 'grid' ? saved : 'grid';
+  });
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem('organizationBranchesViewMode', viewMode);
+  }, [viewMode]);
 
   // Modal states
   const [modalOpen, setModalOpen] = useState(false);
@@ -146,6 +221,10 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
   const [deletingBranch, setDeletingBranch] = useState(false);
 
   const handleOpenDeleteModal = (b: CompanyBranch) => {
+    if ((b?.code || '').toUpperCase() === 'HQ') {
+      toast.error('Cannot delete default Rayhar HQ branch');
+      return;
+    }
     setBranchToDelete(b);
     setDeleteModalOpen(true);
   };
@@ -154,10 +233,14 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
     if (!branchToDelete) return;
     try {
       setDeletingBranch(true);
-      await multiCompanyApi.deleteBranch(branchToDelete.code);
-      toast.success(`Branch ${branchToDelete.code} deleted successfully`);
+      const deletedCode = branchToDelete.code;
+      await multiCompanyApi.deleteBranch(deletedCode);
+      toast.success(`Branch ${deletedCode} deleted successfully`);
       setDeleteModalOpen(false);
       setBranchToDelete(null);
+      if (branchParam && branchParam.toUpperCase() === deletedCode.toUpperCase()) {
+        setSearchParams({});
+      }
       await fetchBranches(selectedCompanyId);
     } catch (err: any) {
       toast.error(err.message || 'Failed to delete branch');
@@ -215,16 +298,60 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
   };
 
   const filteredBranches = useMemo(() => {
-    if (zoneFilter === 'ALL') return branches;
+    const q = searchQuery.trim().toLowerCase();
     return branches.filter((b) => {
       const bZone = b.operating_zone || 'STANDARD';
-      return (
+      const matchesZone =
+        zoneFilter === 'ALL' ||
         bZone === zoneFilter ||
         normalizeZoneCode(b.operating_zone) === normalizeZoneCode(zoneFilter) ||
-        (!b.operating_zone && zoneFilter === 'STANDARD')
+        (!b.operating_zone && zoneFilter === 'STANDARD');
+
+      if (!matchesZone) return false;
+      if (!q) return true;
+
+      return (
+        (b.name || '').toLowerCase().includes(q) ||
+        (b.branch || '').toLowerCase().includes(q) ||
+        (b.code || '').toLowerCase().includes(q) ||
+        (b.location || '').toLowerCase().includes(q)
       );
     });
-  }, [branches, zoneFilter]);
+  }, [branches, zoneFilter, searchQuery]);
+
+  const gridBranches = useMemo(() => {
+    return [...filteredBranches].sort((a, b) => {
+      const aHQ = (a.code || '').toUpperCase() === 'HQ' ? 0 : 1;
+      const bHQ = (b.code || '').toUpperCase() === 'HQ' ? 0 : 1;
+      if (aHQ !== bHQ) return aHQ - bHQ;
+      return (a.name || a.code || '').localeCompare(b.name || b.code || '');
+    });
+  }, [filteredBranches]);
+
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const tableRef = useRef<HTMLTableElement | null>(null);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [zoneFilter, searchQuery, selectedCompanyId]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredBranches.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const paginatedBranches = useMemo(() => {
+    const start = (safeCurrentPage - 1) * pageSize;
+    return filteredBranches.slice(start, start + pageSize);
+  }, [filteredBranches, safeCurrentPage, pageSize]);
+
+  const selectedBranch = useMemo(() => {
+    if (!branchParam) return null;
+    return (
+      branches.find(
+        (b) => (b.code || '').toUpperCase() === branchParam.toUpperCase()
+      ) || null
+    );
+  }, [branches, branchParam]);
 
   // Map Picker Modal states
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
@@ -257,16 +384,52 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
     return () => window.removeEventListener('rayhar_company_switched', handler);
   }, []);
 
+  const fetchBranchStats = async (cId: number) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/branches-stats?company_id=${cId}`);
+      const data = await response.json();
+      if (data?.success && Array.isArray(data.stats)) {
+        setBranchStats(data.stats);
+      }
+    } catch (err) {
+      console.error('Error fetching branch stats:', err);
+    }
+  };
+
   const fetchBranches = async (cId: number) => {
     try {
       setLoading(true);
-      const [res, scheds] = await Promise.all([
+      const [res, scheds, branchesMetaRes, statsRes] = await Promise.all([
         multiCompanyApi.getCompanyBranches(cId),
         multiCompanyApi.getCompanyWorkSchedules(cId).catch(() => []),
+        fetch(`${API_BASE_URL}/api/branches?company_id=${cId}`)
+          .then((r) => r.json())
+          .catch(() => ({})),
+        fetch(`${API_BASE_URL}/api/branches-stats?company_id=${cId}`)
+          .then((r) => r.json())
+          .catch(() => ({})),
       ]);
-      setBranches(res);
+
+      const leaderMap: Record<string, string> = {};
+      if (branchesMetaRes?.success && Array.isArray(branchesMetaRes.branches)) {
+        branchesMetaRes.branches.forEach((bm: any) => {
+          if (bm?.code && bm?.leader_name) {
+            leaderMap[String(bm.code).toUpperCase()] = bm.leader_name;
+          }
+        });
+      }
+
+      const mergedBranches = (res || []).map((b) => ({
+        ...b,
+        leader_name: b.leader_name || leaderMap[(b.code || '').toUpperCase()] || null,
+      }));
+
+      setBranches(mergedBranches);
       setWorkSchedules(scheds);
-      setSchedulesCache(prev => ({ ...prev, [cId]: scheds }));
+      setSchedulesCache((prev) => ({ ...prev, [cId]: scheds }));
+      if (statsRes?.success && Array.isArray(statsRes.stats)) {
+        setBranchStats(statsRes.stats);
+      }
     } catch (err) {
       console.error('Failed to load branches:', err);
     } finally {
@@ -276,6 +439,18 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
 
   useEffect(() => {
     void fetchBranches(selectedCompanyId);
+    const interval = setInterval(() => {
+      void fetchBranchStats(selectedCompanyId);
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [selectedCompanyId]);
+
+  useEffect(() => {
+    const handleAppRefresh = () => {
+      void fetchBranches(selectedCompanyId);
+    };
+    window.addEventListener('app:refresh', handleAppRefresh);
+    return () => window.removeEventListener('app:refresh', handleAppRefresh);
   }, [selectedCompanyId]);
 
   const handleOpenAddModal = () => {
@@ -454,9 +629,17 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
         company_id: modalCompanyId
       };
 
+      const cleanNewCode = branchCode.trim().toUpperCase();
       if (editingBranch) {
         await multiCompanyApi.updateBranch(editingBranch.code, payload);
         toast.success(`Updated branch ${branchName} successfully!`);
+        if (
+          branchParam &&
+          branchParam.toUpperCase() === editingBranch.code.toUpperCase() &&
+          cleanNewCode !== editingBranch.code.toUpperCase()
+        ) {
+          setSearchParams({ branch: cleanNewCode });
+        }
       } else {
         await multiCompanyApi.createCompanyBranch(modalCompanyId, payload);
         const compName = companies.find(c => c.id === modalCompanyId)?.company_name || 'company';
@@ -471,7 +654,7 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
       }
       setModalOpen(false);
       window.dispatchEvent(new CustomEvent('app:refresh'));
-      window.dispatchEvent(new CustomEvent('rayhar_branches_updated', { detail: { oldCode: editingBranch?.code, newCode: branchCode.trim().toUpperCase(), name: payload.name } }));
+      window.dispatchEvent(new CustomEvent('rayhar_branches_updated', { detail: { oldCode: editingBranch?.code, newCode: cleanNewCode, name: payload.name } }));
     } catch (err: any) {
       toast.error(err.message || 'Error saving branch');
     } finally {
@@ -517,162 +700,453 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <PageActions>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Select value={zoneFilter} onValueChange={setZoneFilter}>
-            <SelectTrigger className="w-56 h-9 px-3 rounded-xl border-border dark:border-neutral-800 bg-background dark:bg-neutral-900 text-xs font-bold shrink-0 shadow-xs">
-              <SelectValue placeholder="All Operating Zones" />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-              <SelectItem value="ALL" className="text-xs font-bold">All Operating Zones</SelectItem>
-              {zoneOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value} className="text-xs font-bold">
-                  {opt.shortLabel} — {opt.scheduleName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      {selectedBranch ? (
+        <BranchDetailView
+          branch={selectedBranch}
+          workSchedules={workSchedules}
+          onBack={() => setSearchParams({})}
+          onEdit={handleOpenEditModal}
+          onDelete={handleOpenDeleteModal}
+          onOpenMap={handleQuickMapOpen}
+          onOpenModes={handleOpenGeofenceModes}
+        />
+      ) : (
+        <>
+          <PageActions>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Select value={zoneFilter} onValueChange={setZoneFilter}>
+                <SelectTrigger className="w-52 h-9 px-3 rounded-xl border-border dark:border-neutral-800 bg-background dark:bg-neutral-900 text-xs font-bold shrink-0 shadow-xs">
+                  <SelectValue placeholder="All Operating Zones" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  <SelectItem value="ALL" className="text-xs font-bold">All Operating Zones</SelectItem>
+                  {zoneOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value} className="text-xs font-bold">
+                      {opt.shortLabel} — {opt.scheduleName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
-          <Button
-            onClick={handleOpenAddModal}
-            className="bg-[#942392] hover:bg-[#800A7A] text-white font-black text-xs uppercase tracking-wider shadow-sm h-9 px-4 rounded-xl cursor-pointer"
-          >
-            Register Branch
-          </Button>
-        </div>
-      </PageActions>
-
-      {/* Active Company Context Badge */}
-      <div className="flex items-center">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#942392]/10 dark:bg-purple-950/40 border border-[#942392]/20 text-xs font-bold text-foreground">
-          <Building2 className="w-3.5 h-3.5 text-[#942392] dark:text-purple-300 shrink-0" />
-          <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Active Company:</span>
-          <span className="font-black text-[#942392] dark:text-purple-200 uppercase tracking-wide">
-            {companies.find(c => c.id === selectedCompanyId)?.company_name || activeCompany?.company_name || 'Rayhar Travels'}
-          </span>
-        </div>
-      </div>
-
-      {/* Branches Table */}
-      <Card className="border border-border dark:border-neutral-800 shadow-xs bg-white/70 dark:bg-card/70 backdrop-blur-md rounded-2xl overflow-hidden">
-        {loading ? (
-          <div className="p-6 space-y-3">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex items-center justify-between gap-4 py-3 border-b border-border/40 last:border-0">
-                <Skeleton className="h-4 w-16 rounded" />
-                <Skeleton className={`h-4 ${i % 2 === 0 ? 'w-40' : 'w-32'} rounded`} />
-                <Skeleton className="h-4 w-28 rounded hidden sm:block" />
-                <Skeleton className="h-5 w-20 rounded-full" />
+              {/* Grid | List View Toggle (matching Branch Overview) */}
+              <div className="flex items-center h-9 gap-1 bg-muted/40 dark:bg-neutral-900/70 p-1 rounded-xl border border-border dark:border-neutral-800 shrink-0">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setViewMode('grid')}
+                  className={`rounded-lg px-2.5 h-full gap-1.5 text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer ${
+                    viewMode === 'grid'
+                      ? 'bg-[#942392] text-white hover:bg-[#942392]/90 hover:text-white shadow-md'
+                      : 'text-foreground hover:bg-muted/50 hover:text-foreground'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span>Grid</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setViewMode('list')}
+                  className={`rounded-lg px-2.5 h-full gap-1.5 text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer ${
+                    viewMode === 'list'
+                      ? 'bg-[#942392] text-white hover:bg-[#942392]/90 hover:text-white shadow-md'
+                      : 'text-foreground hover:bg-muted/50 hover:text-foreground'
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span>List</span>
+                </Button>
               </div>
-            ))}
+
+              <Button
+                onClick={handleOpenAddModal}
+                className="bg-[#942392] hover:bg-[#800A7A] text-white font-black text-xs uppercase tracking-wider shadow-sm h-9 px-4 rounded-xl cursor-pointer"
+              >
+                Register Branch
+              </Button>
+            </div>
+          </PageActions>
+
+          {/* Active Company Context Badge + Total Count + Search */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#942392]/10 dark:bg-purple-950/40 border border-[#942392]/20 text-xs font-bold text-foreground">
+                <Building2 className="w-3.5 h-3.5 text-[#942392] dark:text-purple-300 shrink-0" />
+                <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Active Company:</span>
+                <span className="font-black text-[#942392] dark:text-purple-200 uppercase tracking-wide">
+                  {companies.find(c => c.id === selectedCompanyId)?.company_name || activeCompany?.company_name || 'Rayhar Travels'}
+                </span>
+              </div>
+
+              <Badge
+                variant="outline"
+                className="px-2.5 py-1.5 text-xs font-bold bg-muted/30 border-border/60 flex items-center justify-center rounded-xl h-8 shrink-0"
+              >
+                Total{' '}
+                <span className="ml-1.5 flex items-center justify-center bg-[#942392] text-white rounded-md h-5 min-w-[20px] px-1.5 text-[9px] font-black leading-none shrink-0">
+                  {filteredBranches.length}
+                </span>
+              </Badge>
+            </div>
+
+            <div className="relative w-full sm:w-60">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+              <Input
+                placeholder="Search branches..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8 pr-8 h-9 rounded-xl border-border dark:border-neutral-800 bg-background dark:bg-neutral-900 focus-visible:ring-[#942392]/30 text-xs font-medium"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
-        ) : branches.length === 0 ? (
-          <div className="p-10 text-center space-y-2">
-            <MapPin className="w-8 h-8 mx-auto text-muted-foreground/30" />
-            <p className="text-xs text-muted-foreground font-medium">
-              No branches registered yet for {companies.find(c => c.id === selectedCompanyId)?.company_name}.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto max-h-[420px] overflow-y-auto custom-scrollbar">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 dark:bg-neutral-800 border-b border-border dark:border-neutral-800 text-[11px] font-black uppercase tracking-wider text-black dark:text-white sticky top-0 z-10">
-                <tr>
-                  <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Code</th>
-                  <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Branch Name</th>
-                  <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">District / City</th>
-                  <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Zone</th>
-                  <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">GPS Coordinates</th>
-                  <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Normal Radius</th>
-                  <th className="px-4 py-3.5 text-right text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40 dark:divide-neutral-800/40">
-                {filteredBranches.map((b) => (
-                  <tr key={b.code} className="hover:bg-muted/40 dark:hover:bg-neutral-800/40 transition-colors">
-                    <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
-                        {b.code}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-sm font-bold text-black dark:text-white">
-                      {formatBranchDisplayName(b) || toProperCase(b.name || b.branch)}
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-muted-foreground">
-                      {b.location || '—'}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                        {formatZoneDisplayName(b.operating_zone || 'ZONE_B')}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 font-mono text-xs">
-                      <button
-                        type="button"
-                        onClick={() => handleQuickMapOpen(b)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#942392]/10 text-[#942392] hover:bg-[#942392]/20 font-bold font-mono transition-all border border-[#942392]/25 cursor-pointer shadow-2xs hover:scale-[1.02]"
-                        title="Click to view or edit location coordinates on map"
-                      >
-                        <MapPin className="w-3.5 h-3.5 text-[#942392] shrink-0" />
-                        <span>{Number(b.latitude || 5.3297).toFixed(4)}°, {Number(b.longitude || 103.1370).toFixed(4)}°</span>
-                      </button>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-[#942392]/30 bg-[#942392]/10 text-[#942392] dark:text-[#f885d5]">
-                        {b.radius || 50} meters
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleQuickMapOpen(b)}
-                          className="h-8 px-2.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-[#942392]/10 hover:text-[#942392]"
-                          title="Open map & edit coordinates"
-                        >
-                          <MapPin className="w-3.5 h-3.5 mr-1 text-[#942392]" />
-                          Map
-                        </Button>
 
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleOpenGeofenceModes(b)}
-                          className="h-8 px-2.5 rounded-full text-xs font-bold text-[#942392] hover:bg-[#942392]/10"
-                          title="Multi-mode radius (Night shift, Emergency)"
-                        >
-                          Modes
-                        </Button>
-
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleOpenEditModal(b)}
-                          className="h-8 px-3 rounded-full text-xs font-bold border-border/80 hover:bg-muted"
-                        >
-                          Edit
-                        </Button>
-
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleOpenDeleteModal(b)}
-                          className="h-8 w-8 p-0 rounded-full text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 border border-red-200 dark:border-red-900/40 flex items-center justify-center shrink-0 cursor-pointer"
-                          title={`Delete branch ${b.code}`}
-                          aria-label={`Delete branch ${b.code}`}
-                        >
-                          <Trash2 className="w-4 h-4 text-red-500" />
-                        </Button>
+          {/* Grid View vs List View */}
+          {loading ? (
+            viewMode === 'grid' ? (
+              <div className="pt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-card/60 backdrop-blur-md rounded-[28px] border border-border/50 p-6 space-y-5"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-2">
+                        <Skeleton className={`h-5 ${idx % 2 === 0 ? 'w-40' : 'w-32'} rounded-lg`} />
+                        <Skeleton className="h-3 w-24 rounded" />
                       </div>
-                    </td>
-                  </tr>
+                      <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
+                    </div>
+                    <div className="grid grid-cols-4 gap-2 pt-2">
+                      <Skeleton className="h-14 rounded-xl" />
+                      <Skeleton className="h-14 rounded-xl" />
+                      <Skeleton className="h-14 rounded-xl" />
+                      <Skeleton className="h-14 rounded-xl" />
+                    </div>
+                    <div className="flex justify-between pt-2">
+                      <Skeleton className="h-3 w-24 rounded" />
+                      <Skeleton className="h-3 w-20 rounded" />
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+              </div>
+            ) : (
+              <Card className="border border-border dark:border-neutral-800 shadow-xs bg-white/70 dark:bg-card/70 backdrop-blur-md rounded-2xl overflow-hidden">
+                <div className="p-6 space-y-3">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="flex items-center justify-between gap-4 py-3 border-b border-border/40 last:border-0">
+                      <Skeleton className="h-4 w-16 rounded" />
+                      <Skeleton className={`h-4 ${i % 2 === 0 ? 'w-40' : 'w-32'} rounded`} />
+                      <Skeleton className="h-4 w-28 rounded hidden sm:block" />
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )
+          ) : filteredBranches.length === 0 ? (
+            <Card className="border border-border dark:border-neutral-800 shadow-xs bg-white/70 dark:bg-card/70 backdrop-blur-md rounded-2xl overflow-hidden">
+              <div className="p-10 text-center space-y-2">
+                <MapPin className="w-8 h-8 mx-auto text-muted-foreground/30" />
+                <p className="text-xs text-muted-foreground font-medium">
+                  {branches.length === 0
+                    ? `No branches registered yet for ${companies.find(c => c.id === selectedCompanyId)?.company_name || 'this company'}.`
+                    : 'No branches match your current filter or search.'}
+                </p>
+              </div>
+            </Card>
+          ) : viewMode === 'grid' ? (
+            <div className="pt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 gap-y-12 sm:gap-y-14">
+              {gridBranches.map((b) => {
+                const stat = branchStats.find(
+                  (s) => (s.branch || '').toUpperCase() === (b.code || '').toUpperCase()
+                );
+                const totalEmployees = stat ? stat.total_employees : 0;
+                const presentToday = stat ? stat.present_today : 0;
+                const onLeave = stat ? stat.on_leave : 0;
+                const outstation = stat ? stat.outstation || 0 : 0;
+                const absent = Math.max(
+                  0,
+                  totalEmployees - presentToday - onLeave - outstation
+                );
+                const attendanceRate =
+                  totalEmployees > 0
+                    ? Math.round((presentToday / totalEmployees) * 100)
+                    : 0;
+                const location =
+                  b.location &&
+                  b.location !== 'Rayhar Branch' &&
+                  b.location !== 'RAYHAR BRANCH' &&
+                  b.location !== ''
+                    ? b.location
+                    : STATIC_BRANCH_LOCATIONS[(b.code || '').toUpperCase()] || 'Rayhar Branch';
+                const leaderInfo = getBranchLeaderInfo(b);
+                const leader = leaderInfo.name;
+
+                return (
+                  <Card
+                    key={b.code}
+                    className="cursor-pointer hover:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.18)] hover:-translate-y-1.5 transition-all duration-300 border border-slate-100 dark:border-slate-800/80 shadow-[0_16px_40px_rgba(0,0,0,0.07),0_4px_12px_rgba(0,0,0,0.03)] dark:shadow-[0_20px_45px_rgba(0,0,0,0.45)] bg-card overflow-visible group rounded-[32px] relative flex flex-col justify-between h-full"
+                    onClick={() => setSearchParams({ branch: b.code })}
+                  >
+                    {/* Floating Icon Circle */}
+                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-[80px] h-[80px] rounded-full bg-card p-1 shadow-[0_8px_25px_rgba(0,0,0,0.12)] border-[3px] border-white dark:border-slate-800 flex items-center justify-center z-20 group-hover:scale-105 transition-transform duration-300">
+                      <div className="w-full h-full rounded-full bg-[#EDE4F0] dark:bg-purple-950/60 flex items-center justify-center">
+                        <Building2 className="w-8 h-8 text-[#942392]" strokeWidth={2.2} />
+                      </div>
+                    </div>
+
+                    {/* Top Left Zone Badge */}
+                    <div className="absolute top-4 left-4 flex items-center gap-1.5 z-20">
+                      <div
+                        className={`font-extrabold text-[9px] print:text-[13px] h-7 px-2.5 shadow-sm rounded-xl flex items-center justify-center border ${
+                          normalizeZoneCode(b.operating_zone) === 'ZONE_A'
+                            ? 'bg-amber-50/95 dark:bg-amber-950/60 border-amber-200/80 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+                            : 'bg-purple-50/95 dark:bg-purple-950/60 border-purple-200/80 dark:border-purple-800 text-[#942392] dark:text-purple-300'
+                        }`}
+                      >
+                        {formatZoneDisplayName(b.operating_zone || 'ZONE_B')}
+                      </div>
+                    </div>
+
+                    {/* Top Right Badges */}
+                    <div className="absolute top-4 right-4 flex items-center gap-1.5 z-20">
+                      <div className="font-extrabold text-[9px] print:text-[13px] h-7 px-2.5 bg-white/95 dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-sm rounded-xl flex items-center justify-center">
+                        {b.code}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="w-7 h-7 bg-white/95 dark:bg-slate-800/95 text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl shadow-sm border border-slate-200/80 dark:border-slate-700 flex items-center justify-center cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenDeleteModal(b);
+                        }}
+                        title={`Delete branch ${b.code}`}
+                        aria-label={`Delete branch ${b.code}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+
+                    <CardContent className="p-0 pt-12 sm:pt-14 relative flex-1 flex flex-col justify-between">
+                      {/* Branch Info */}
+                      <div className="flex flex-col items-center px-4 pt-1 pb-4">
+                        <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-lg leading-tight text-center">
+                          {formatBranchDisplayName(b) || toProperCase(b.name || b.branch)}
+                        </h3>
+                        <div className="flex items-center justify-center gap-1.5 mt-2 px-2 max-w-full">
+                          <MapPin className="w-3.5 h-3.5 text-[#942392] shrink-0" />
+                          <span className="text-[8px] print:text-[13px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-tight text-center line-clamp-1">
+                            {location}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* 4 Stats */}
+                      <div className="flex items-center justify-between border-t border-b border-slate-100 dark:border-slate-800/80 py-4 mx-4">
+                        {/* Present */}
+                        <div className="flex-1 flex flex-col items-center border-r border-slate-100 dark:border-slate-800 last:border-0">
+                          <UserCheck className="w-5 h-5 text-[#942392] mb-1.5" strokeWidth={2.2} />
+                          <p className="text-xl font-black text-[#942392] leading-none">{presentToday}</p>
+                          <p className="text-[9px] print:text-[13px] font-black text-[#942392] uppercase mt-1 tracking-widest">
+                            Present
+                          </p>
+                        </div>
+                        {/* Leave */}
+                        <div className="flex-1 flex flex-col items-center border-r border-slate-100 dark:border-slate-800 last:border-0">
+                          <Leaf className="w-5 h-5 text-amber-500 mb-1.5" strokeWidth={2.2} />
+                          <p className="text-xl font-black text-amber-500 leading-none">{onLeave}</p>
+                          <p className="text-[9px] print:text-[13px] font-black text-amber-500 uppercase mt-1 tracking-widest">
+                            Leave
+                          </p>
+                        </div>
+                        {/* Outstation */}
+                        <div className="flex-1 flex flex-col items-center border-r border-slate-100 dark:border-slate-800 last:border-0">
+                          <Briefcase className="w-5 h-5 text-[#942392] mb-1.5" strokeWidth={2.2} />
+                          <p className="text-xl font-black text-[#942392] leading-none">{outstation}</p>
+                          <p className="text-[9px] print:text-[13px] font-black text-[#942392] uppercase mt-1 tracking-widest">
+                            Outstation
+                          </p>
+                        </div>
+                        {/* Absent */}
+                        <div className="flex-1 flex flex-col items-center">
+                          <UserX className="w-5 h-5 text-amber-500 mb-1.5" strokeWidth={2.2} />
+                          <p className="text-xl font-black text-amber-500 leading-none">{absent}</p>
+                          <p className="text-[9px] print:text-[13px] font-black text-amber-500 uppercase mt-1 tracking-widest">
+                            Absent
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Bottom Footer */}
+                      <div className="px-6 py-4 flex items-center justify-between gap-2 min-h-[58px]">
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="flex items-center gap-1.5">
+                            <Users className="w-4 h-4 text-[#942392]" strokeWidth={2.2} />
+                            <span className="text-sm font-black text-slate-800 dark:text-slate-200">
+                              {totalEmployees}
+                            </span>
+                          </div>
+                          <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
+                          <div className="flex items-center gap-1.5">
+                            <TrendingUp className="w-4 h-4 text-amber-500" strokeWidth={2.2} />
+                            <span className="text-sm font-black text-slate-800 dark:text-slate-200">
+                              {attendanceRate}%
+                            </span>
+                          </div>
+                        </div>
+                        <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+                        <div className="text-right min-w-0 flex-1 max-w-[185px]">
+                          <p className="text-[9px] print:text-[13px] font-black text-black dark:text-white uppercase tracking-widest leading-none">
+                            {leaderInfo.roleLabel}
+                          </p>
+                          <p
+                            className="text-[10px] print:text-[13px] font-black text-black dark:text-white mt-0.5 uppercase line-clamp-2 leading-tight break-words"
+                            title={leader}
+                          >
+                            {leader}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          ) : (
+            <Card className="border border-border dark:border-neutral-800 shadow-xs bg-white/70 dark:bg-card/70 backdrop-blur-md rounded-2xl overflow-hidden">
+              <div className="overflow-x-auto max-h-[420px] overflow-y-auto custom-scrollbar">
+                <table ref={tableRef} className="w-full text-left text-xs">
+                  <thead className="bg-slate-100 dark:bg-neutral-800 border-b border-border dark:border-neutral-800 text-[11px] font-black uppercase tracking-wider text-black dark:text-white sticky top-0 z-10">
+                    <tr>
+                      <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Code</th>
+                      <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Branch Name</th>
+                      <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">District / City</th>
+                      <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Zone</th>
+                      <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">GPS Coordinates</th>
+                      <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Normal Radius</th>
+                      <th className="px-4 py-3.5 text-right text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/40 dark:divide-neutral-800/40">
+                    {paginatedBranches.map((b) => (
+                      <tr
+                        key={b.code}
+                        onClick={() => setSearchParams({ branch: b.code })}
+                        className="cursor-pointer hover:bg-muted/40 dark:hover:bg-neutral-800/40 transition-colors"
+                      >
+                        <td className="px-4 py-3.5">
+                          <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                            {b.code}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-sm font-bold text-black dark:text-white hover:text-[#942392] dark:hover:text-purple-300 transition-colors">
+                          {formatBranchDisplayName(b) || toProperCase(b.name || b.branch)}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                          {b.location || '—'}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                            {formatZoneDisplayName(b.operating_zone || 'ZONE_B')}
+                          </span>
+                        </td>
+                        <td
+                          className="px-4 py-3.5 font-mono text-xs"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleQuickMapOpen(b)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#942392]/10 text-[#942392] hover:bg-[#942392]/20 font-bold font-mono transition-all border border-[#942392]/25 cursor-pointer shadow-2xs hover:scale-[1.02]"
+                            title="Click to view or edit location coordinates on map"
+                          >
+                            <MapPin className="w-3.5 h-3.5 text-[#942392] shrink-0" />
+                            <span>{Number(b.latitude || 5.3297).toFixed(4)}°, {Number(b.longitude || 103.1370).toFixed(4)}°</span>
+                          </button>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-[#942392]/30 bg-[#942392]/10 text-[#942392] dark:text-[#f885d5]">
+                            {b.radius || 50} meters
+                          </span>
+                        </td>
+                        <td
+                          className="px-4 py-3.5 text-right"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleQuickMapOpen(b)}
+                              className="h-8 px-2.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-[#942392]/10 hover:text-[#942392] cursor-pointer"
+                              title="Open map & edit coordinates"
+                            >
+                              <MapPin className="w-3.5 h-3.5 mr-1 text-[#942392]" />
+                              Map
+                            </Button>
+
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleOpenGeofenceModes(b)}
+                              className="h-8 px-2.5 rounded-full text-xs font-bold text-[#942392] hover:bg-[#942392]/10 cursor-pointer"
+                              title="Multi-mode radius (Night shift, Emergency)"
+                            >
+                              Modes
+                            </Button>
+
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleOpenEditModal(b)}
+                              className="h-8 px-3 rounded-full text-xs font-bold border-border/80 hover:bg-muted cursor-pointer"
+                            >
+                              Edit
+                            </Button>
+
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleOpenDeleteModal(b)}
+                              className="h-8 w-8 p-0 rounded-full text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 border border-red-200 dark:border-red-900/40 flex items-center justify-center shrink-0 cursor-pointer"
+                              title={`Delete branch ${b.code}`}
+                              aria-label={`Delete branch ${b.code}`}
+                            >
+                              <Trash2 className="w-4 h-4 text-red-500" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <TablePagination
+                currentPage={safeCurrentPage}
+                totalItems={filteredBranches.length}
+                pageSize={pageSize}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setPageSize}
+                tableRef={tableRef}
+              />
+            </Card>
+          )}
+        </>
+      )}
 
       {/* Add / Edit Branch Dialog (Matching Screenshot 3 / Branches.tsx) */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
