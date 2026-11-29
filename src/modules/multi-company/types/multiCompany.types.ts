@@ -36,6 +36,7 @@ export interface CompanyBranch {
   radius: number;
   company_id: number;
   status?: string;
+  leader_name?: string | null;
   geofence_settings?: GeofenceSetting[];
 }
 

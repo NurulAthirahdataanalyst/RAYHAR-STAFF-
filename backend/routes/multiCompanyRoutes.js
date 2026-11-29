@@ -853,9 +853,27 @@ function createMultiCompanyRouter(pgPool) {
   // GET branches by company
   router.get('/companies/:companyId/branches', async (req, res) => {
     try {
-      const companyId = req.params.companyId;
+      const companyId = parseInt(req.params.companyId, 10) || 1;
       const branchesRes = await pgPool.query(`
         SELECT b.*,
+          (
+            SELECT p.full_name
+            FROM profiles p
+            LEFT JOIN user_role ur ON p.user_id = ur.user_id
+            LEFT JOIN roles r ON p.role_id = r.id
+            WHERE p.status = 'Active' AND (
+              (UPPER(b.code) = 'HQ' AND (
+                LOWER(COALESCE(ur.role, '')) IN ('managing_director', 'managing director', 'md')
+                OR LOWER(COALESCE(r.name, '')) IN ('managing_director', 'managing director', 'md')
+              ))
+              OR (UPPER(b.code) != 'HQ' AND UPPER(p.branch) = UPPER(b.code) AND (
+                LOWER(COALESCE(ur.role, '')) LIKE '%branch%leader%'
+                OR LOWER(COALESCE(r.name, '')) LIKE '%branch%leader%'
+                OR LOWER(COALESCE(p.role, '')) LIKE '%branch%leader%'
+              ))
+            )
+            LIMIT 1
+          ) AS leader_name,
           COALESCE(
             json_agg(
               json_build_object(
@@ -870,7 +888,7 @@ function createMultiCompanyRouter(pgPool) {
           ) AS geofence_settings
         FROM branches b
         LEFT JOIN branch_geofence_settings bgs ON b.code = bgs.branch_code
-        WHERE b.company_id = $1
+        WHERE (b.company_id = $1 OR ($1 = 1 AND b.company_id IS NULL))
         GROUP BY b.code, b.name, b.branch, b.location, b.operating_zone, b.latitude, b.longitude, b.radius, b.company_id
         ORDER BY b.name ASC;
       `, [companyId]);
