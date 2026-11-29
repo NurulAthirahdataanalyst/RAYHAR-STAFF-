@@ -499,7 +499,7 @@ export default function LeaveOverview() {
               
               <div className="flex flex-col flex-1 gap-2">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-xl sm:text-2xl font-black text-foreground group-hover:scale-105 transition-transform origin-left duration-500">{formatLeaveDays(item.used)}</span>
+                  <span className="text-xl sm:text-2xl font-black text-foreground">{formatLeaveDays(item.used)}</span>
                   <span className="text-[9px] sm:text-[10px] font-bold text-foreground uppercase">
                     {isNoEntitlement
                       ? "Days Taken"
