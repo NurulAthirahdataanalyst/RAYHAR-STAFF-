@@ -711,13 +711,13 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
 
   const sidebarContent = (isMobile: boolean) => (
     <>
-      <div className={`relative shrink-0 flex items-center justify-center border-b border-purple-950/20 dark:border-b-white/5 overflow-hidden transition-all bg-[#942392] ${
-        effectiveCollapsed && !isMobile ? "h-20" : "h-20 px-3"
+      <div className={`relative shrink-0 flex items-center justify-center border-b border-purple-950/20 dark:border-b-white/5 overflow-hidden transition-[padding] duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] bg-[#942392] ${
+        effectiveCollapsed && !isMobile ? "h-20 px-0" : "h-20 px-3"
       }`}>
         {/* Mobile or Expanded Desktop view: show logo (and toggle on right for desktop) */}
         {(!effectiveCollapsed || isMobile) ? (
-          <div className="flex items-center justify-between w-full h-full gap-2">
-            <Link to="/" className="flex items-center justify-start h-full animate-in fade-in duration-300 max-w-[210px] overflow-hidden" onClick={isMobile ? onMobileClose : undefined}>
+          <div className="flex items-center justify-between w-full h-full gap-2 min-w-0 overflow-hidden">
+            <Link to="/" className="flex items-center justify-start h-full min-w-0 animate-in fade-in duration-200 max-w-[210px] overflow-hidden whitespace-nowrap" onClick={isMobile ? onMobileClose : undefined}>
               <DynamicSidebarLogo isCollapsed={false} variant="sidebar" />
             </Link>
             
@@ -725,7 +725,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
             {!isMobile && (
               <button
                 onClick={() => setIsCollapsed(!isCollapsed)}
-                className="flex h-10 w-10 items-center justify-center text-white/85 hover:text-white hover:scale-110 active:scale-95 transition-all duration-300 shrink-0"
+                className="flex h-10 w-10 items-center justify-center text-white/85 hover:text-white hover:scale-110 active:scale-95 transition-transform duration-200 shrink-0"
                 aria-label={isCollapsed ? "Pin sidebar" : "Collapse sidebar"}
               >
                 {isCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
@@ -736,7 +736,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           /* Collapsed Desktop view: show only centered expand toggle button */
           <button
             onClick={() => setIsCollapsed(false)}
-            className="flex h-10 w-10 items-center justify-center text-white/85 hover:text-white hover:scale-110 active:scale-95 transition-all duration-300"
+            className="flex h-10 w-10 items-center justify-center text-white/85 hover:text-white hover:scale-110 active:scale-95 transition-transform duration-200 shrink-0"
             title="Expand sidebar"
             aria-label="Expand sidebar"
           >
@@ -748,7 +748,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
         {isMobile && (
           <button
             onClick={onMobileClose}
-            className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
+            className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors"
             aria-label="Close menu"
           >
             <X className="h-5 w-5" />
@@ -757,14 +757,14 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
       </div>
 
       {/* MENU */}
-      <div className={`flex-1 overflow-y-auto overscroll-y-none scrollbar-none pt-6 pb-4 border-r border-sidebar-border`}>
+      <div className={`flex-1 overflow-y-auto overflow-x-hidden overscroll-y-none scrollbar-none pt-6 pb-4 border-r border-sidebar-border`}>
         <nav className={`mt-2 ${effectiveCollapsed && !isMobile ? "flex flex-col items-center gap-1.5 px-0" : "space-y-1 px-0 sm:px-0"}`}>
           {filteredItems.map((item, index) => {
             if (item.isSection) {
               if (effectiveCollapsed && !isMobile) return <div key={item.title} className="h-3" />;
               return (
-                <div key={item.title} className={`px-5 mb-1.5 ${index > 0 ? "mt-6" : ""}`}>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-sidebar-foreground/60">
+                <div key={item.title} className={`px-5 mb-1.5 overflow-hidden whitespace-nowrap ${index > 0 ? "mt-6" : ""}`}>
+                  <span className="block truncate text-[10px] font-black uppercase tracking-wider text-sidebar-foreground/60">
                     {item.title}
                   </span>
                 </div>
@@ -812,18 +812,16 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
                           onMobileClose();
                         }
                       }}
-                      className={`group relative flex items-center transition-all duration-300 ${
+                      className={`group relative flex items-center border-0 border-transparent overflow-hidden transition-colors duration-200 ${
                         effectiveCollapsed && !isMobile 
                           ? "justify-center p-0 w-10 h-10 rounded-xl shrink-0" 
                           : "gap-2.5 px-3.5 py-2 rounded-r-2xl mr-4 touch-target"
                       } ${
                         isActive
-                          ? effectiveCollapsed && !isMobile
-                            ? "bg-[#FDE047]/10 text-white font-semibold shadow-[inset_3px_0_0_0_#FDE047]"
-                            : "bg-[#FDE047]/10 text-white font-semibold border-l-[3px] border-[#FDE047]"
+                          ? "bg-[#FDE047]/10 text-white font-semibold shadow-[inset_3px_0_0_0_#FDE047]"
                           : effectiveCollapsed && !isMobile
                             ? "text-sidebar-foreground/70 hover:bg-white/[0.06] hover:text-white"
-                            : "text-sidebar-foreground/70 hover:bg-white/[0.02] hover:text-white border-l-[3px] border-transparent"
+                            : "text-sidebar-foreground/70 hover:bg-white/[0.02] hover:text-white"
                       }`}
                     >
                       {ItemIcon && (
@@ -836,7 +834,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
                         />
                       )}
                       {(!effectiveCollapsed || isMobile) && (
-                        <span className={`text-[11px] tracking-wide whitespace-nowrap truncate animate-in fade-in slide-in-from-left-2 duration-300 ${
+                        <span className={`text-[11px] tracking-wide whitespace-nowrap truncate animate-in fade-in duration-200 ${
                           isActive 
                             ? "text-white font-semibold" 
                             : "text-sidebar-foreground/80 group-hover:text-white font-semibold"
@@ -856,7 +854,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
                               prev[menuKey] ? {} : { [menuKey]: true }
                             ));
                           }}
-                          className="ml-auto p-1 rounded-md text-white/70 hover:text-white hover:bg-white/10 transition-all"
+                          className="ml-auto p-1 rounded-md text-white/70 hover:text-white hover:bg-white/10 transition-colors shrink-0"
                           aria-label={isMenuExpanded ? "Collapse submenu" : "Expand submenu"}
                         >
                           {isMenuExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -867,7 +865,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
 
                   {/* Submenu for Expanded State (Desktop or Mobile) */}
                   {hasChildren && isMenuExpanded && (!effectiveCollapsed || isMobile) && (
-                    <div className="relative pl-[2.25rem] pr-6 py-1 space-y-1 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div className="relative pl-[2.25rem] pr-6 py-1 space-y-1 overflow-hidden animate-in fade-in duration-200">
                       <div className="absolute left-[1.1rem] top-0 bottom-4 w-px bg-sidebar-border"></div>
                       {visibleChildren.map((child: any) => {
                         const isChildActive = child.path && (location.pathname === child.path || (child.path !== item.path && location.pathname.startsWith(`${child.path}/`)));
@@ -879,7 +877,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
                               setExpandedMenus({ [menuKey]: true });
                               if (isMobile) onMobileClose();
                             }}
-                            className={`group relative flex items-center gap-3 rounded-[14px] px-4 py-2 text-[11px] transition-all duration-300 touch-target ${
+                            className={`group relative flex items-center gap-3 rounded-[14px] border-0 border-transparent px-4 py-2 text-[11px] transition-colors duration-200 touch-target ${
                               isChildActive
                                 ? "bg-[#FDE047]/10 font-semibold text-white"
                                 : "text-sidebar-foreground/60 hover:bg-white/5 hover:text-white"
@@ -940,7 +938,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
 
       {/* FOOTER */}
       <div
-        className={`shrink-0 border-t border-sidebar-border border-r border-sidebar-border safe-area-bottom ${
+        className={`shrink-0 border-t border-sidebar-border border-r border-sidebar-border overflow-hidden safe-area-bottom ${
           effectiveCollapsed && !isMobile
             ? "py-2.5 px-0 flex flex-col items-center gap-2"
             : "p-2.5 space-y-2"
@@ -950,7 +948,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           variant="ghost"
           onClick={toggleTheme}
           title={effectiveCollapsed && !isMobile ? `Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode` : ""}
-          className={`group flex items-center text-sidebar-foreground/85 transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ${
+          className={`group flex items-center border-0 border-transparent overflow-hidden text-sidebar-foreground/85 transition-colors duration-200 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ${
             effectiveCollapsed && !isMobile
               ? "justify-center p-0 w-10 h-10 rounded-xl shrink-0"
               : "w-full justify-start gap-2.5 rounded-[16px] px-2.5 sm:px-2.5 py-2.5 touch-target"
@@ -962,11 +960,11 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
             <Sun className="h-4 w-4 shrink-0 text-yellow-300" />
           )}
           {(!effectiveCollapsed || isMobile) && (
-            <div className="flex items-center justify-between flex-1 min-w-0">
-              <span className="text-xs font-bold whitespace-nowrap animate-in fade-in duration-300">
+            <div className="flex items-center justify-between flex-1 min-w-0 overflow-hidden">
+              <span className="text-xs font-bold whitespace-nowrap animate-in fade-in duration-200">
                 Dark Mode
               </span>
-              <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full transition-colors ${
+              <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full shrink-0 transition-colors ${
                 theme === "dark" 
                   ? "bg-[#942392] text-white shadow-xs" 
                   : "bg-white/10 text-white/50 border border-white/10"
@@ -981,14 +979,14 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           variant="ghost"
           onClick={() => signOut()}
           title={effectiveCollapsed && !isMobile ? "Sign Out" : ""}
-          className={`group flex items-center text-sidebar-foreground/85 transition-all hover:bg-red-500/10 dark:hover:bg-red-950/20 hover:text-red-600 dark:hover:text-red-400 ${
+          className={`group flex items-center border-0 border-transparent overflow-hidden text-sidebar-foreground/85 transition-colors duration-200 hover:bg-red-500/10 dark:hover:bg-red-950/20 hover:text-red-600 dark:hover:text-red-400 ${
             effectiveCollapsed && !isMobile
               ? "justify-center p-0 w-10 h-10 rounded-xl shrink-0"
               : "w-full justify-start gap-3 rounded-[16px] px-3 sm:px-3 py-3 touch-target"
           }`}
         >
           <LogOut className={`h-4 w-4 shrink-0 transition-transform ${effectiveCollapsed && !isMobile ? "" : "group-hover:-translate-x-1"}`} />
-          {(!effectiveCollapsed || isMobile) && <span className="text-xs font-bold whitespace-nowrap animate-in fade-in duration-300">Sign Out</span>}
+          {(!effectiveCollapsed || isMobile) && <span className="text-xs font-bold whitespace-nowrap animate-in fade-in duration-200">Sign Out</span>}
         </Button>
       </div>
     </>
@@ -997,13 +995,13 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
   return (
     <>
       {/* ═══════ DESKTOP SIDEBAR spacer ═══════ */}
-      <div className={`hidden lg:block shrink-0 transition-all duration-300 ease-in-out ${
+      <div className={`hidden lg:block shrink-0 bg-sidebar transition-[width] duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] will-change-[width] ${
         isCollapsed ? "w-16" : "w-[210px]"
       }`} />
 
       {/* ═══════ DESKTOP SIDEBAR (fixed on desktop) ═══════ */}
       <aside 
-        className={`hidden lg:flex fixed top-0 left-0 z-40 h-screen flex-col bg-sidebar transition-all duration-300 ease-in-out shadow-[4px_0_24px_rgba(0,0,0,0.15)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.4)] border-r border-sidebar-border/60 ${
+        className={`hidden lg:flex fixed top-0 left-0 z-40 h-screen flex-col bg-sidebar overflow-x-hidden transition-[width] duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] will-change-[width] shadow-[4px_0_24px_rgba(0,0,0,0.15)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.4)] border-r border-sidebar-border/60 ${
           effectiveCollapsed ? "w-16" : "w-[210px]"
         }`}
       >
