@@ -4420,26 +4420,34 @@ async function getWorkforceLiveFeed(dateStr, role, branch, department, targetMon
   );
 
   const weeklyMap = {
-    'Mon': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0 },
-    'Tue': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0 },
-    'Wed': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0 },
-    'Thu': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0 },
-    'Fri': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0 },
-    'Sat': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0 },
-    'Sun': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0 },
+    'Mon': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0, isFuture: false, dateStr: '' },
+    'Tue': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0, isFuture: false, dateStr: '' },
+    'Wed': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0, isFuture: false, dateStr: '' },
+    'Thu': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0, isFuture: false, dateStr: '' },
+    'Fri': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0, isFuture: false, dateStr: '' },
+    'Sat': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0, isFuture: false, dateStr: '' },
+    'Sun': { present: 0, late: 0, leave: 0, expected: 0, absent: 0, weekend: 0, isFuture: false, dateStr: '' },
   };
   
   const branchZoneMapLive = await getBranchZoneMap();
   const [allProfilesLive] = await pool.query(`SELECT user_id, branch FROM profiles WHERE status = 'Active' ${companyFilterPlain}`);
   
+  const nowKLLive = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kuala_Lumpur" }));
+  const todayStrKLLive = `${nowKLLive.getFullYear()}-${String(nowKLLive.getMonth() + 1).padStart(2, '0')}-${String(nowKLLive.getDate()).padStart(2, '0')}`;
   const dIterLive = new Date(weekStartDLive);
-  const dEndLive = new Date(dateStr);
-  dEndLive.setHours(23,59,59,999);
   
   while (dIterLive <= weekEndDLive) {
     const dayOfWeekNum = dIterLive.getDay();
     const dayName = dNames[dayOfWeekNum];
-    const isFuture = dIterLive > dEndLive;
+    const dIterLiveStr = `${dIterLive.getFullYear()}-${String(dIterLive.getMonth() + 1).padStart(2, '0')}-${String(dIterLive.getDate()).padStart(2, '0')}`;
+    const isFuture = dIterLiveStr > todayStrKLLive;
+    weeklyMap[dayName].dateStr = dIterLiveStr;
+    weeklyMap[dayName].isFuture = isFuture;
+
+    if (isFuture) {
+      dIterLive.setDate(dIterLive.getDate() + 1);
+      continue;
+    }
     
     const attSet = new Set();
     const lateSet = new Set();
@@ -4452,7 +4460,6 @@ async function getWorkforceLiveFeed(dateStr, role, branch, department, targetMon
     });
     
     const leaveSet = new Set();
-    const dIterLiveStr = `${dIterLive.getFullYear()}-${String(dIterLive.getMonth() + 1).padStart(2, '0')}-${String(dIterLive.getDate()).padStart(2, '0')}`;
     weeklyLeaveRows.forEach(lr => {
       if (lr.status === 'Approved' && isEmployeeOnLeaveOnDate(lr, dIterLiveStr)) {
         leaveSet.add(lr.user_id);
@@ -4491,7 +4498,6 @@ async function getWorkforceLiveFeed(dateStr, role, branch, department, targetMon
           status = hasClockedIn ? 'Present' : 'Weekend';
         } else {
           if (hasClockedIn) status = 'Present';
-          else if (isFuture) status = 'Future';
           else status = 'Absent';
         }
       }
@@ -4514,9 +4520,23 @@ async function getWorkforceLiveFeed(dateStr, role, branch, department, targetMon
   }
 
   const weeklyAttendanceTrend = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(day => {
+    const entry = weeklyMap[day];
+    if (entry.isFuture) {
+      return {
+        name: day,
+        dateStr: entry.dateStr,
+        present: 0,
+        late: 0,
+        absent: 0,
+        leave: 0,
+        weekend: 0,
+        isFuture: true,
+      };
+    }
     return {
       name: day,
-      ...weeklyMap[day]
+      ...entry,
+      isFuture: false,
     };
   });
 
@@ -14549,8 +14569,6 @@ app.get("/api/workforce-stats", async (req, res) => {
       ]);
 
       const dIter = new Date(weekStartD);
-      const dEnd = new Date(targetDateStr);
-      dEnd.setHours(23, 59, 59, 999);
       while (dIter <= weekEndD) {
         const dayOfWeekNum = dIter.getDay();
         const dayName = dayNames[dayOfWeekNum];
@@ -14571,7 +14589,8 @@ app.get("/api/workforce-stats", async (req, res) => {
         });
         weeklyMap[dayName].expected = expectedForDay;
         weeklyMap[dayName].totalEmployees = totalEmployeesForDay;
-        weeklyMap[dayName].isFuture = dIter > dEnd;
+        weeklyMap[dayName].dateStr = dIterStr;
+        weeklyMap[dayName].isFuture = dIterStr > todayStr;
         dIter.setDate(dIter.getDate() + 1);
       }
 
@@ -14645,15 +14664,29 @@ app.get("/api/workforce-stats", async (req, res) => {
       const weeklyOrder = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
       const weeklyAttendanceTrend = weeklyOrder.map(day => {
         const d = weeklyMap[day];
+        if (d.isFuture) {
+          return {
+            name: day,
+            dateStr: d.dateStr,
+            present: 0,
+            late: 0,
+            absent: 0,
+            leave: 0,
+            weekend: 0,
+            isFuture: true,
+          };
+        }
         const outstation = d.outstation || 0;
-        const absent = d.isFuture ? 0 : Math.max(0, d.expected - d.present - d.late - d.leave - outstation);
+        const absent = Math.max(0, d.expected - d.present - d.late - d.leave - outstation);
         return {
           name: day,
+          dateStr: d.dateStr,
           present: d.present,
           late: d.late,
           absent,
           leave: d.leave,
-          weekend: Math.max(0, d.totalEmployees - d.expected)
+          weekend: Math.max(0, d.totalEmployees - d.expected),
+          isFuture: false,
         };
       });
 
@@ -15124,8 +15157,6 @@ app.get("/api/workforce-stats", async (req, res) => {
     // Sum expected attendances per weekday up to the target date (within current week)
     const branchZoneMapW = await getBranchZoneMap();
     const dIter = new Date(weekStartD);
-    const dEnd = new Date(targetDateStr);
-    dEnd.setHours(23,59,59,999);
     while (dIter <= weekEndD) {
       const dayOfWeekNum = dIter.getDay();
       const dayName = dayNames[dayOfWeekNum];
@@ -15148,7 +15179,8 @@ app.get("/api/workforce-stats", async (req, res) => {
       });
       weeklyMap[dayName].expected = expectedForDay;
       weeklyMap[dayName].totalEmployees = totalEmployeesForDay;
-      weeklyMap[dayName].isFuture = dIter > dEnd;
+      weeklyMap[dayName].dateStr = dIterStr;
+      weeklyMap[dayName].isFuture = dIterStr > todayStr;
       dIter.setDate(dIter.getDate() + 1);
     }
 
@@ -15260,15 +15292,29 @@ app.get("/api/workforce-stats", async (req, res) => {
     const weeklyOrder = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
     const weeklyAttendanceTrend = weeklyOrder.map(day => {
       const data = weeklyMap[day];
+      if (data.isFuture) {
+        return {
+          name: day,
+          dateStr: data.dateStr,
+          present: 0,
+          late: 0,
+          absent: 0,
+          leave: 0,
+          weekend: 0,
+          isFuture: true,
+        };
+      }
       const outstation = data.outstation || 0;
-      const absent = data.isFuture ? 0 : Math.max(0, data.expected - data.present - data.late - data.leave - outstation);
+      const absent = Math.max(0, data.expected - data.present - data.late - data.leave - outstation);
       return {
         name: day,
+        dateStr: data.dateStr,
         present: data.present,
         late: data.late,
         absent: absent,
         leave: data.leave,
-        weekend: Math.max(0, data.totalEmployees - data.expected)
+        weekend: Math.max(0, data.totalEmployees - data.expected),
+        isFuture: false,
       };
     });
 
@@ -15324,10 +15370,12 @@ app.get("/api/workforce-stats", async (req, res) => {
     );
 
     const loopBranchZoneMap = await getBranchZoneMap();
+    const isFutureTargetDate = targetDateStr > todayStr;
     // 3. Day View computation (Single Pass via Priority)
     allProfiles.forEach(p => {
       const b = p.branch;
       if (b && branchStats[b]) {
+         if (isFutureTargetDate) return;
          const isOnLeave = leaveRows.some(lr => lr.user_id === p.user_id && lr.status === 'Approved' && isEmployeeOnLeaveOnDate(lr, targetDateStr));
          const isCompanyLeave = companyLeaveEmployees.has(p.user_id);
          
@@ -15358,6 +15406,7 @@ app.get("/api/workforce-stats", async (req, res) => {
       }
       const d = p.department;
       if (d && departmentStats[d]) {
+         if (isFutureTargetDate) return;
          const isOnLeave = leaveRows.some(lr => lr.user_id === p.user_id && lr.status === 'Approved' && isEmployeeOnLeaveOnDate(lr, targetDateStr));
          const isCompanyLeave = companyLeaveEmployees.has(p.user_id);
          const att = attRows.find(a => a.user_id === p.user_id && new Date(new Date(a.clock_in).getTime() + 8*3600*1000).toISOString().split('T')[0] === targetDateStr);
@@ -15497,28 +15546,30 @@ app.get("/api/workforce-stats", async (req, res) => {
     const dateObj = new Date(targetDateStr);
     
     let finalAbsentList = [];
-    allProfiles.forEach(p => {
-       const isOnLeave = leaveRows.some(lr => lr.user_id === p.user_id && lr.status === 'Approved' && isEmployeeOnLeaveOnDate(lr, targetDateStr));
-       const isCompanyLeave = companyLeaveEmployees.has(p.user_id);
-       const isOutstation = outstationTodayRows.some(o => o.user_id === p.user_id);
-       
-       const att = attRows.find(a => a.user_id === p.user_id && new Date(new Date(a.clock_in).getTime() + 8*3600*1000).toISOString().split('T')[0] === targetDateStr);
-       const isPresent = !!att;
+    if (!isFutureTargetDate) {
+      allProfiles.forEach(p => {
+         const isOnLeave = leaveRows.some(lr => lr.user_id === p.user_id && lr.status === 'Approved' && isEmployeeOnLeaveOnDate(lr, targetDateStr));
+         const isCompanyLeave = companyLeaveEmployees.has(p.user_id);
+         const isOutstation = outstationTodayRows.some(o => o.user_id === p.user_id);
+         
+         const att = attRows.find(a => a.user_id === p.user_id && new Date(new Date(a.clock_in).getTime() + 8*3600*1000).toISOString().split('T')[0] === targetDateStr);
+         const isPresent = !!att;
 
-       const userZone = branchZoneMap.get(p.branch) || 'ZONE_B';
-       const isWeekend = checkIsWeekend(userZone, dateObj);
-       const matchingHoliday = malaysiaHolidays.find(h => h.date === targetDateStr);
+         const userZone = branchZoneMap.get(p.branch) || 'ZONE_B';
+         const isWeekend = checkIsWeekend(userZone, dateObj);
+         const matchingHoliday = malaysiaHolidays.find(h => h.date === targetDateStr);
 
-       if (isOnLeave) {
-          finalAbsentList.push({ user_id: p.user_id, full_name: p.full_name, initials: p.full_name.split(' ').map(n=>n[0]).join('').substring(0,2), department: p.department || '—', branch: p.branch || '—', status: 'onLeave' });
-       } else if (isCompanyLeave) {
-          finalAbsentList.push({ user_id: p.user_id, full_name: p.full_name, initials: p.full_name.split(' ').map(n=>n[0]).join('').substring(0,2), department: p.department || '—', branch: p.branch || '—', status: 'companyLeave' });
-       } else if (isOutstation) {
-          finalAbsentList.push({ user_id: p.user_id, full_name: p.full_name, initials: p.full_name.split(' ').map(n=>n[0]).join('').substring(0,2), department: p.department || '—', branch: p.branch || '—', status: 'outstation' });
-       } else if (!isPresent && !isWeekend && !matchingHoliday) {
-          finalAbsentList.push({ user_id: p.user_id, full_name: p.full_name, initials: p.full_name.split(' ').map(n=>n[0]).join('').substring(0,2), department: p.department || '—', branch: p.branch || '—', status: 'absent' });
-       }
-    });
+         if (isOnLeave) {
+            finalAbsentList.push({ user_id: p.user_id, full_name: p.full_name, initials: p.full_name.split(' ').map(n=>n[0]).join('').substring(0,2), department: p.department || '—', branch: p.branch || '—', status: 'onLeave' });
+         } else if (isCompanyLeave) {
+            finalAbsentList.push({ user_id: p.user_id, full_name: p.full_name, initials: p.full_name.split(' ').map(n=>n[0]).join('').substring(0,2), department: p.department || '—', branch: p.branch || '—', status: 'companyLeave' });
+         } else if (isOutstation) {
+            finalAbsentList.push({ user_id: p.user_id, full_name: p.full_name, initials: p.full_name.split(' ').map(n=>n[0]).join('').substring(0,2), department: p.department || '—', branch: p.branch || '—', status: 'outstation' });
+         } else if (!isPresent && !isWeekend && !matchingHoliday) {
+            finalAbsentList.push({ user_id: p.user_id, full_name: p.full_name, initials: p.full_name.split(' ').map(n=>n[0]).join('').substring(0,2), department: p.department || '—', branch: p.branch || '—', status: 'absent' });
+         }
+      });
+    }
 
     if (isDayView) {
       let aggPresent = 0;

@@ -1208,9 +1208,18 @@ export default function WorkforceInsights() {
                       {(Array.isArray(filteredBranches) ? filteredBranches : []).map((branch: any, idx: number) => {
                         const branchEmployees = liveEmployees.filter(emp => emp.branch === branch.name);
 
+                        const isFutureDaySelected = format(selectedDate, "yyyy-MM-dd") > format(new Date(), "yyyy-MM-dd");
+
                         let outstation: number, presentOnTime: number, presentLate: number, onLeave: number, companyLeave: number, absent: number;
 
-                        if (['head_of_department', 'branch_leader'].includes(role)) {
+                        if (isFutureDaySelected) {
+                          outstation = 0;
+                          presentOnTime = 0;
+                          presentLate = 0;
+                          onLeave = 0;
+                          companyLeave = 0;
+                          absent = 0;
+                        } else if (['head_of_department', 'branch_leader'].includes(role)) {
                           // For HOD/BL: use the same server-side filtered data as the KPI cards
                           // to ensure Branch Distribution matches "Present Today" / "Absent Today" exactly
                           presentOnTime = Math.max(0, (data.teamAvailability?.present ?? 0) - (data.teamAvailability?.late ?? 0));
@@ -1248,13 +1257,15 @@ export default function WorkforceInsights() {
                         
                         const expectedWorkingDays = branch.count - onLeave - companyLeave;
                         let realRate = 0;
-                        if (expectedWorkingDays > 0) {
+                        if (isFutureDaySelected) {
+                          realRate = 0;
+                        } else if (expectedWorkingDays > 0) {
                           realRate = Math.round(((presentOnTime + presentLate + outstation) / expectedWorkingDays) * 100);
                         } else if (branch.count > 0 && expectedWorkingDays === 0) {
                           realRate = 100;
                         }
 
-                        return { ...branch, realRate, presentOnTime, presentLate, outstation, onLeave, companyLeave, absent, temporaryIn, temporaryOut, permanentStaffCount: branch.count - temporaryIn + temporaryOut };
+                        return { ...branch, isUpcoming: isFutureDaySelected, realRate, presentOnTime, presentLate, outstation, onLeave, companyLeave, absent, temporaryIn, temporaryOut, permanentStaffCount: branch.count - temporaryIn + temporaryOut };
                       }).sort((a:any, b:any) => b.realRate - a.realRate).map((branch: any, idx: number) => {
                         return (
                           <div key={idx} className="flex flex-col gap-1">
@@ -1263,12 +1274,18 @@ export default function WorkforceInsights() {
                                 <span className="text-[11px] font-bold text-[#1A1F36] dark:text-gray-200">{branch.name}</span>
                                 <span className="text-[9px] text-foreground">{branch.count} Employees</span>
                               </div>
-                              <span className={`text-[10px] font-black ${branch.realRate >= 95 ? 'text-emerald-500' : 'text-rose-500'}`}>{branch.realRate}%</span>
+                              {branch.isUpcoming ? (
+                                <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Upcoming</span>
+                              ) : (
+                                <span className={`text-[10px] font-black ${branch.realRate >= 95 ? 'text-emerald-500' : 'text-rose-500'}`}>{branch.realRate}%</span>
+                              )}
                             </div>
                             <UITooltip delayDuration={100}>
                               <TooltipTrigger asChild>
                                 <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 flex overflow-hidden cursor-pointer">
-                                  {branch.count > 0 ? (
+                                  {branch.isUpcoming ? (
+                                    <div className="h-full w-full bg-slate-200 dark:bg-slate-700 rounded-full"></div>
+                                  ) : branch.count > 0 ? (
                                     <>
                                       <div className="h-full bg-[#10b981]" style={{ width: `${(branch.presentOnTime / branch.count) * 100}%` }}></div>
                                       <div className="h-full bg-[#f59e0b]" style={{ width: `${(branch.presentLate / branch.count) * 100}%` }}></div>
@@ -1290,20 +1307,29 @@ export default function WorkforceInsights() {
                                 className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl p-3 z-40 w-max whitespace-nowrap text-left min-w-[200px]"
                               >
                                 <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 mb-2 border-b border-slate-100 dark:border-slate-800 pb-1">{branch.name}</p>
-                                <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300 mb-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                                  <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Permanent Staff:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.permanentStaffCount}</span></p>
-                                  <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary In:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryIn}</span></p>
-                                  <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary Out:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryOut}</span></p>
-                                  <p className="flex justify-between items-center gap-4 font-black mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.count}</span></p>
-                                </div>
-                                <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300">
-                                  <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#10b981]"></div>Present (On Time):</span> <span className="font-bold text-emerald-600 dark:text-emerald-400">{branch.presentOnTime}</span></p>
-                                  <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></div>Present (Late):</span> <span className="font-bold text-amber-500 dark:text-amber-400">{branch.presentLate}</span></p>
-                                  <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-pink-500"></div>Outstation:</span> <span className="font-bold text-pink-500 dark:text-pink-400">{branch.outstation}</span></p>
-                                  <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>On Leave:</span> <span className="font-bold text-blue-500 dark:text-blue-400">{branch.onLeave}</span></p>
-                                  <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-purple-500"></div>Company Leave:</span> <span className="font-bold text-purple-500 dark:text-purple-400">{branch.companyLeave}</span></p>
-                                  <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>Absent:</span> <span className="font-bold text-red-500 dark:text-red-400">{branch.absent}</span></p>
-                                </div>
+                                {branch.isUpcoming ? (
+                                  <p className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    Upcoming
+                                  </p>
+                                ) : (
+                                  <>
+                                    <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300 mb-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+                                      <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Permanent Staff:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.permanentStaffCount}</span></p>
+                                      <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary In:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryIn}</span></p>
+                                      <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary Out:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryOut}</span></p>
+                                      <p className="flex justify-between items-center gap-4 font-black mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.count}</span></p>
+                                    </div>
+                                    <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300">
+                                      <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#10b981]"></div>Present (On Time):</span> <span className="font-bold text-emerald-600 dark:text-emerald-400">{branch.presentOnTime}</span></p>
+                                      <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></div>Present (Late):</span> <span className="font-bold text-amber-500 dark:text-amber-400">{branch.presentLate}</span></p>
+                                      <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-pink-500"></div>Outstation:</span> <span className="font-bold text-pink-500 dark:text-pink-400">{branch.outstation}</span></p>
+                                      <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>On Leave:</span> <span className="font-bold text-blue-500 dark:text-blue-400">{branch.onLeave}</span></p>
+                                      <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-purple-500"></div>Company Leave:</span> <span className="font-bold text-purple-500 dark:text-purple-400">{branch.companyLeave}</span></p>
+                                      <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>Absent:</span> <span className="font-bold text-red-500 dark:text-red-400">{branch.absent}</span></p>
+                                    </div>
+                                  </>
+                                )}
                               </TooltipContent>
                             </UITooltip>
                           </div>
@@ -2734,25 +2760,40 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
         const tempCompanyLeave = activeTemporary.filter((emp:any) => !isEmpPresent(emp) && emp.status === 'Company Leave').length;
         const tempOutstation = activeTemporary.filter((emp:any) => emp.status === 'Outstation' || emp.status_clock_in === 'Outstation').length;
 
-        const isWeekend = activePermanent.length > 0
-          ? activePermanent.every((r:any) => r.status === "Weekend" || r.status === "Rest Day" || Boolean(r.is_rest_day))
-          : (function() {
-              const dateObj = new Date(year || new Date().getFullYear(), (month || new Date().getMonth() + 1) - 1, day || new Date().getDate());
-              const dayOfWeek = dateObj.getDay();
-              const isFirstWeek = (day || new Date().getDate()) <= 7;
-              const zone = (b as any).operating_zone || (b as any).zone || (['AOR', 'KBR', 'TGG', 'DGN', 'KMM', 'CNH', 'KBG', 'JTH', 'HQ'].includes(b.branch) ? 'ZONE_A' : 'ZONE_B');
-              if (zone === "ZONE_A") {
-                return dayOfWeek === 5 || (dayOfWeek === 6 && isFirstWeek);
-              } else {
-                return dayOfWeek === 0 || (dayOfWeek === 6 && isFirstWeek);
-              }
-            })();
+        const isFutureDateForBranch =
+          viewMode === 'day' &&
+          format(
+            new Date(
+              year ? parseInt(String(year), 10) : new Date().getFullYear(),
+              (month ? parseInt(String(month), 10) : new Date().getMonth() + 1) - 1,
+              day ? parseInt(String(day), 10) : new Date().getDate()
+            ),
+            "yyyy-MM-dd"
+          ) > format(new Date(), "yyyy-MM-dd");
+
+        const isWeekend = isFutureDateForBranch
+          ? false
+          : activePermanent.length > 0
+            ? activePermanent.every((r:any) => r.status === "Weekend" || r.status === "Rest Day" || Boolean(r.is_rest_day))
+            : (function() {
+                const dateObj = new Date(year || new Date().getFullYear(), (month || new Date().getMonth() + 1) - 1, day || new Date().getDate());
+                const dayOfWeek = dateObj.getDay();
+                const isFirstWeek = (day || new Date().getDate()) <= 7;
+                const zone = (b as any).operating_zone || (b as any).zone || (['AOR', 'KBR', 'TGG', 'DGN', 'KMM', 'CNH', 'KBG', 'JTH', 'HQ'].includes(b.branch) ? 'ZONE_A' : 'ZONE_B');
+                if (zone === "ZONE_A") {
+                  return dayOfWeek === 5 || (dayOfWeek === 6 && isFirstWeek);
+                } else {
+                  return dayOfWeek === 0 || (dayOfWeek === 6 && isFirstWeek);
+                }
+              })();
 
         const totalRecorded = presentOnTime + presentLate + onLeave + companyLeave + outstation + tempPresent + tempLate + tempOnLeave + tempCompanyLeave + tempOutstation;
-        const absent = isWeekend ? 0 : Math.max(0, expectedWorkforce - totalRecorded);
+        const absent = (isFutureDateForBranch || isWeekend) ? 0 : Math.max(0, expectedWorkforce - totalRecorded);
         
         let rate = 0;
-        if (viewMode === 'day') {
+        if (isFutureDateForBranch) {
+          rate = 0;
+        } else if (viewMode === 'day') {
           const expectedExcludingLeave = isWeekend ? 0 : expectedWorkforce;
           if (isWeekend) {
             rate = 100;
@@ -2772,18 +2813,19 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
           permanentStaffCount,
           temporaryOut,
           temporaryIn,
-          presentOnTime,
-          presentLate,
+          presentOnTime: isFutureDateForBranch ? 0 : presentOnTime,
+          presentLate: isFutureDateForBranch ? 0 : presentLate,
           absent,
-          onLeave,
-          companyLeave,
-          outstation,
-          tempPresent,
-          tempLate,
-          tempOnLeave,
-          tempCompanyLeave,
-          tempOutstation,
-          isWeekend
+          onLeave: isFutureDateForBranch ? 0 : onLeave,
+          companyLeave: isFutureDateForBranch ? 0 : companyLeave,
+          outstation: isFutureDateForBranch ? 0 : outstation,
+          tempPresent: isFutureDateForBranch ? 0 : tempPresent,
+          tempLate: isFutureDateForBranch ? 0 : tempLate,
+          tempOnLeave: isFutureDateForBranch ? 0 : tempOnLeave,
+          tempCompanyLeave: isFutureDateForBranch ? 0 : tempCompanyLeave,
+          tempOutstation: isFutureDateForBranch ? 0 : tempOutstation,
+          isWeekend,
+          isUpcoming: isFutureDateForBranch
         };
       })
       .filter((b:any) => selectedRegion === "All Regions" || b.region === selectedRegion || (b.branch === 'HQ' && selectedRegion === 'Central'))
@@ -2836,17 +2878,39 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
   const prevMonthSick = leaveTrendData.length > 1 ? (leaveTrendData[leaveTrendData.length - 2].Sick ?? leaveTrendData[leaveTrendData.length - 2].sick ?? 0) : 0;
   const sickLeaveSpike = currentMonthSick > 0 && currentMonthSick >= prevMonthSick * 1.5;
 
+  const todayYmd = format(new Date(), "yyyy-MM-dd");
+
   const baseTrendData = liveWeeklyAttendanceTrend || data?.attendanceOverview?.weeklyAttendanceTrend || [];
   const activeEmp = topKpi?.activeEmployees || data?.topKpi?.activeEmployees || 82;
   const trendDataWithWeekend = useMemo(() => {
-    return (Array.isArray(baseTrendData) ? baseTrendData : []).map((dayItem: any) => {
+    const dayOrderMap: Record<string, number> = {
+      Sat: 0, Sun: 1, Mon: 2, Tue: 3, Wed: 4, Thu: 5, Fri: 6,
+    };
+    return (Array.isArray(baseTrendData) ? baseTrendData : []).map((dayItem: any, idx: number) => {
+      const dayOffset = dayOrderMap[String(dayItem.name)] ?? idx;
+      const barDateStr = dayItem.dateStr || format(addDays(trendWeekStart, dayOffset), "yyyy-MM-dd");
+      const isFuture = Boolean(dayItem.isFuture) || barDateStr > todayYmd;
+      if (isFuture) {
+        return {
+          ...dayItem,
+          dateStr: barDateStr,
+          isFuture: true,
+          present: 0,
+          late: 0,
+          absent: 0,
+          leave: 0,
+          weekend: 0,
+        };
+      }
       const totalTracked = (dayItem.present || 0) + (dayItem.late || 0) + (dayItem.absent || 0) + (dayItem.leave || 0);
       return {
         ...dayItem,
-        weekend: dayItem.weekend !== undefined ? dayItem.weekend : Math.max(0, activeEmp - totalTracked)
+        dateStr: barDateStr,
+        isFuture: false,
+        weekend: dayItem.weekend !== undefined ? dayItem.weekend : Math.max(0, activeEmp - totalTracked),
       };
     });
-  }, [baseTrendData, activeEmp]);
+  }, [baseTrendData, activeEmp, trendWeekStart, todayYmd]);
 
   const topSegmentPerDay = useMemo(() => {
     return trendDataWithWeekend.map((d: any) => {
@@ -3184,7 +3248,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                       <Skeleton className="h-6 w-8 rounded-md" />
                     ) : (
                       <span className="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">
-                        {(liveWeeklyAttendanceTrend || data?.attendanceOverview?.weeklyAttendanceTrend)?.reduce((sum: number, item: any) => sum + item.present, 0) || 0}
+                        {trendDataWithWeekend.reduce((sum: number, item: any) => sum + (item.isFuture ? 0 : (item.present || 0)), 0)}
                       </span>
                     )}
                     <span className="text-xs font-bold text-slate-600 dark:text-slate-300">On Time</span>
@@ -3195,7 +3259,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                       <Skeleton className="h-6 w-7 rounded-md" />
                     ) : (
                       <span className="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">
-                        {(liveWeeklyAttendanceTrend || data?.attendanceOverview?.weeklyAttendanceTrend)?.reduce((sum: number, item: any) => sum + item.late, 0) || 0}
+                        {trendDataWithWeekend.reduce((sum: number, item: any) => sum + (item.isFuture ? 0 : (item.late || 0)), 0)}
                       </span>
                     )}
                     <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Late</span>
@@ -3206,7 +3270,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                       <Skeleton className="h-6 w-8 rounded-md" />
                     ) : (
                       <span className="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">
-                        {(liveWeeklyAttendanceTrend || data?.attendanceOverview?.weeklyAttendanceTrend)?.reduce((sum: number, item: any) => sum + item.absent, 0) || 0}
+                        {trendDataWithWeekend.reduce((sum: number, item: any) => sum + (item.isFuture ? 0 : (item.absent || 0)), 0)}
                       </span>
                     )}
                     <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Absent</span>
@@ -3217,7 +3281,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                       <Skeleton className="h-6 w-7 rounded-md" />
                     ) : (
                       <span className="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">
-                        {(liveWeeklyAttendanceTrend || data?.attendanceOverview?.weeklyAttendanceTrend)?.reduce((sum: number, item: any) => sum + (item.leave || 0), 0) || 0}
+                        {trendDataWithWeekend.reduce((sum: number, item: any) => sum + (item.isFuture ? 0 : (item.leave || 0)), 0)}
                       </span>
                     )}
                     <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Leave</span>
@@ -3364,7 +3428,27 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                             Sat: 0, Sun: 1, Mon: 2, Tue: 3, Wed: 4, Thu: 5, Fri: 6,
                           };
                           const dayOffset = daysMap[String(label)] ?? 0;
-                          const dateFormatted = format(addDays(trendWeekStart, dayOffset), "EEE, dd MMM yyyy");
+                          const barDate = addDays(trendWeekStart, dayOffset);
+                          const dateFormatted = format(barDate, "EEE, dd MMM yyyy");
+                          const barDateStr = row.dateStr || format(barDate, "yyyy-MM-dd");
+                          const isFutureDate = Boolean(row.isFuture) || barDateStr > todayYmd;
+
+                          if (isFutureDate) {
+                            return (
+                              <div className="bg-[#14161B] text-white rounded-xl px-3.5 py-2.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)] border border-white/10 min-w-[140px]">
+                                <p className="text-[10px] font-medium text-slate-400 leading-tight">
+                                  {dateFormatted}
+                                </p>
+                                <div className="flex items-center gap-1.5 mt-1.5">
+                                  <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
+                                  <span className="text-xs font-bold text-slate-200 leading-none">
+                                    Upcoming
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          }
+
                           const p = Number(row.present) || 0;
                           const l = Number(row.late) || 0;
                           const a = Number(row.absent) || 0;
@@ -3381,7 +3465,9 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                                 ...(a > 0 ? [{ label: "Absent", count: a, color: "#E12C2C" }] : []),
                                 ...(lv > 0 ? [{ label: "Leave", count: lv, color: "#3B82F6" }] : []),
                               ]
-                            : [{ label: "Weekend", count: wk, color: "#9ca3af" }];
+                            : wk > 0
+                              ? [{ label: "Weekend", count: wk, color: "#9ca3af" }]
+                              : [{ label: "No Records", count: 0, color: "#9ca3af" }];
 
                           return (
                             <div className="bg-[#14161B] text-white rounded-xl px-3.5 py-2.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)] border border-white/10 min-w-[160px]">
@@ -3405,7 +3491,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                                 {items.map((it) => (
                                   <span key={it.label} className="inline-flex items-center gap-1 text-[11px] font-bold text-white whitespace-nowrap tabular-nums">
                                     <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: it.color }} />
-                                    {it.count}
+                                    {it.count > 0 ? `${it.count} ` : ""}
                                     <span className="text-slate-400 font-medium">{it.label}</span>
                                   </span>
                                 ))}
@@ -3722,7 +3808,9 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                             )}
                           </div>
                         </div>
-                        {branch.isWeekend ? (
+                        {branch.isUpcoming ? (
+                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Upcoming</span>
+                        ) : branch.isWeekend ? (
                           <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700">Weekend</span>
                         ) : (
                           <span className={`text-[10px] font-black ${branch.rate >= 90 ? 'text-emerald-500' : branch.rate >= 75 ? 'text-amber-500' : 'text-red-500'}`}>{branch.rate}%</span>
@@ -3731,7 +3819,9 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                       <UITooltip delayDuration={100}>
                         <TooltipTrigger asChild>
                       <div className="cursor-pointer w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 flex overflow-hidden">
-                            {branch.isWeekend ? (
+                            {branch.isUpcoming ? (
+                              <div className="h-full w-full bg-slate-200 dark:bg-slate-700 rounded-full"></div>
+                            ) : branch.isWeekend ? (
                               <div className="h-full w-full bg-slate-300 dark:bg-slate-600 rounded-full"></div>
                             ) : viewMode !== 'day' ? (
                               <div className={`h-full ${branch.rate >= 90 ? 'bg-emerald-500' : branch.rate >= 75 ? 'bg-amber-500' : 'bg-[#ef4444]'}`} style={{ width: `${Math.max(0, Math.min(100, branch.rate))}%` }}></div>
@@ -3758,30 +3848,39 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                           className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl p-3 z-40 w-max whitespace-nowrap text-left min-w-[200px]"
                         >
                           <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 mb-2 border-b border-slate-100 dark:border-slate-800 pb-1">{getBranchDisplayName(branch.branch)}</p>
-                          <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300 mb-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                            <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Permanent Staff:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.permanentStaffCount}</span></p>
-                            <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary In:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryIn}</span></p>
-                            <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary Out:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryOut}</span></p>
-                            <p className="flex justify-between items-center gap-4 font-black mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.totalEmployees}</span></p>
-                          </div>
-                          <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300">
-                            {branch.isWeekend ? (
-                              <>
-                                <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-slate-400"></div>Weekend / Rest Day:</span> <span className="font-bold text-slate-700 dark:text-slate-300">{branch.totalEmployees}</span></p>
-                                <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>Absent:</span> <span className="font-bold text-slate-700 dark:text-slate-300">0</span></p>
-                              </>
-                            ) : (
-                              <>
-                                <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#10b981]"></div>Present (On Time):</span> <span className="font-bold text-emerald-600 dark:text-emerald-400">{branch.presentOnTime}</span></p>
-                                {branch.tempPresent > 0 && <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#8b4513]"></div>Temporary Present:</span> <span className="font-bold text-[#8b4513]">{branch.tempPresent}</span></p>}
-                                <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></div>Late {branch.tempLate > 0 && <span className="text-[8px] font-medium opacity-60">({branch.tempLate} Temp)</span>}:</span> <span className="font-bold text-amber-500 dark:text-amber-400">{branch.presentLate + branch.tempLate}</span></p>
-                                <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-pink-500"></div>Outstation:</span> <span className="font-bold text-pink-500 dark:text-pink-400">{branch.outstation}</span></p>
-                                <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>On Leave:</span> <span className="font-bold text-blue-500 dark:text-blue-400">{branch.onLeave}</span></p>
-                                <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-purple-500"></div>Company Leave:</span> <span className="font-bold text-purple-500 dark:text-purple-400">{branch.companyLeave}</span></p>
-                                <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>Absent:</span> <span className="font-bold text-red-500 dark:text-red-400">{branch.absent}</span></p>
-                              </>
-                            )}
-                          </div>
+                          {branch.isUpcoming ? (
+                            <p className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                              Upcoming
+                            </p>
+                          ) : (
+                            <>
+                              <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300 mb-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+                                <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Permanent Staff:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.permanentStaffCount}</span></p>
+                                <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary In:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryIn}</span></p>
+                                <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary Out:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryOut}</span></p>
+                                <p className="flex justify-between items-center gap-4 font-black mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.totalEmployees}</span></p>
+                              </div>
+                              <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300">
+                                {branch.isWeekend ? (
+                                  <>
+                                    <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-slate-400"></div>Weekend / Rest Day:</span> <span className="font-bold text-slate-700 dark:text-slate-300">{branch.totalEmployees}</span></p>
+                                    <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>Absent:</span> <span className="font-bold text-slate-700 dark:text-slate-300">0</span></p>
+                                  </>
+                                ) : (
+                                  <>
+                                    <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#10b981]"></div>Present (On Time):</span> <span className="font-bold text-emerald-600 dark:text-emerald-400">{branch.presentOnTime}</span></p>
+                                    {branch.tempPresent > 0 && <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#8b4513]"></div>Temporary Present:</span> <span className="font-bold text-[#8b4513]">{branch.tempPresent}</span></p>}
+                                    <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></div>Late {branch.tempLate > 0 && <span className="text-[8px] font-medium opacity-60">({branch.tempLate} Temp)</span>}:</span> <span className="font-bold text-amber-500 dark:text-amber-400">{branch.presentLate + branch.tempLate}</span></p>
+                                    <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-pink-500"></div>Outstation:</span> <span className="font-bold text-pink-500 dark:text-pink-400">{branch.outstation}</span></p>
+                                    <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>On Leave:</span> <span className="font-bold text-blue-500 dark:text-blue-400">{branch.onLeave}</span></p>
+                                    <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-purple-500"></div>Company Leave:</span> <span className="font-bold text-purple-500 dark:text-purple-400">{branch.companyLeave}</span></p>
+                                    <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>Absent:</span> <span className="font-bold text-red-500 dark:text-red-400">{branch.absent}</span></p>
+                                  </>
+                                )}
+                              </div>
+                            </>
+                          )}
                         </TooltipContent>
                       </UITooltip>
                     </div>
