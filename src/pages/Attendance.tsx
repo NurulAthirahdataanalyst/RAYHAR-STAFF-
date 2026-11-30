@@ -1641,7 +1641,9 @@ export default function Attendance() {
           ? (activeSession?.location || selectedLocation || user?.branch || 'HQ')
           : (attendanceMode === 'multi' ? (selectedLocation || allowedLocations[0]) : (selectedLocation || user?.branch || 'HQ'));
 
+        // Photo verification is only required on Clock-In; Clock-Out is automatically approved
         const requiresPhoto = Boolean(
+          !isClockOut &&
           verificationPolicy?.isSubsidiary &&
           (verificationPolicy.verification_rule === "geofence_photo" || verificationPolicy.verification_rule === "live_photo")
         );

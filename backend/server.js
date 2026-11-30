@@ -12270,10 +12270,9 @@ app.post("/api/clock-out", async (req, res) => {
     );
     const activeRow = activeRows?.[0] || null;
 
-    // Subsidiary-only photo verification policy check
+    // Subsidiary policy check (geofence still applies; photo verification is only required on clock-in)
     const policy = await attendanceVerificationService.getEffectiveCompanyPolicy(pgPool, user_id, req.companyId);
     const isOutstation = activeRow && String(activeRow.attendance_type || '').toUpperCase() === 'OUTSTATION';
-    const requiresPhoto = policy.isSubsidiary && !isOutstation && (policy.verification_rule === 'geofence_photo' || policy.verification_rule === 'live_photo');
 
     let verifiedDist = distance;
     if (policy.isSubsidiary && !isOutstation && policy.verification_rule === 'geofence_photo') {
@@ -12297,36 +12296,23 @@ app.post("/api/clock-out", async (req, res) => {
     if (accuracy !== undefined && accuracy !== null) { coordUpdates.push(`clock_out_accuracy = ?`); coordValues.push(accuracy); }
     if (verifiedDist !== undefined && verifiedDist !== null) { coordUpdates.push(`clock_out_distance_meters = ?`); coordValues.push(verifiedDist); }
 
+    // Clock-out is automatically approved (verification only applies to clock-in)
     let outPhotoUrl = null;
     const safeDeviceInfo = safeString(device_info || req.headers['user-agent'] || '').slice(0, 300) || null;
-    if (requiresPhoto) {
-      if (!photo_data) {
-        return res.status(400).json({
-          success: false,
-          code: 'PHOTO_REQUIRED',
-          error: 'Live camera verification photo is required for subsidiary clock-out.',
-        });
-      }
+    if (photo_data) {
       outPhotoUrl = await saveAndBackupAttendancePhoto(photo_data, user_id, 'out');
-      const expDate = await attendanceVerificationService.computeApprovalExpiryTimestamp(
-        pgPool,
-        policy.company_id,
-        policy.approval_expiry_mode,
-        policy.approval_expiry_days
-      );
       const retDate = attendanceVerificationService.computePhotoRetentionTimestamp(policy.photo_retention_days);
-      const approvalExpiresIso = expDate ? expDate.toISOString() : null;
       const photoRetentionIso = retDate ? retDate.toISOString() : null;
-
       coordUpdates.push(`clock_out_photo_url = ?`); coordValues.push(outPhotoUrl);
       coordUpdates.push(`clock_out_device_info = ?`); coordValues.push(safeDeviceInfo);
-      coordUpdates.push(`clock_out_verification_status = 'Pending Verification'`);
-      coordUpdates.push(`verification_status = CASE WHEN COALESCE(verification_status, 'Approved') IN ('Rejected', 'Expired') THEN verification_status ELSE 'Pending Verification' END`);
-      coordUpdates.push(`approval_expires_at = ?::timestamptz`); coordValues.push(approvalExpiresIso);
-      coordUpdates.push(`photo_retention_until = GREATEST(COALESCE(photo_retention_until, ?::timestamptz), ?::timestamptz)`); coordValues.push(photoRetentionIso, photoRetentionIso);
-    } else {
-      coordUpdates.push(`clock_out_verification_status = 'Approved'`);
+      if (photoRetentionIso) {
+        coordUpdates.push(`photo_retention_until = GREATEST(COALESCE(photo_retention_until, ?::timestamptz), ?::timestamptz)`);
+        coordValues.push(photoRetentionIso, photoRetentionIso);
+      }
+    } else if (safeDeviceInfo) {
+      coordUpdates.push(`clock_out_device_info = ?`); coordValues.push(safeDeviceInfo);
     }
+    coordUpdates.push(`clock_out_verification_status = 'Approved'`);
 
     const setClause = coordUpdates.length > 0
       ? `clock_out = NOW(), ${coordUpdates.join(", ")}`
@@ -12350,19 +12336,6 @@ app.post("/api/clock-out", async (req, res) => {
       `,
       [user_id]
     );
-
-    if (requiresPhoto && rows?.[0]?.attendance_id) {
-      await attendanceVerificationService.insertAuditLog(pgPool, {
-        attendanceId: rows[0].attendance_id,
-        employeeId: user_id,
-        companyId: policy.company_id,
-        action: 'Attendance Submitted',
-        actorId: user_id,
-        actorName: policy.full_name || user_id,
-        remarks: 'Clock-Out submitted with live photo. Pending HR verification.',
-        metadata: { punch: 'clock_out', device_info: safeDeviceInfo }
-      }).catch((e) => console.error('Clock-out audit log error:', e.message));
-    }
 
     // ==========================================
     // REPLACEMENT LEAVE AUTO-VALIDATION
