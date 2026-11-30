@@ -48,7 +48,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, calculateWorkExperience, parseLocalDate } from "@/utils/mykadUtils";
+import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, calculateWorkExperience, parseLocalDate, isFutureJoinDate } from "@/utils/mykadUtils";
 import { Calendar } from "@/components/ui/calendar";
 import { CalendarDays } from "lucide-react";
 import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
@@ -962,6 +962,10 @@ export default function Employees() {
     e.preventDefault();
     if (signupPassword.length < 6) {
       toast({ title: "Password too short", description: "Password must be at least 6 characters.", variant: "destructive" });
+      return;
+    }
+    if (signupJoinDate && isFutureJoinDate(signupJoinDate)) {
+      toast({ title: "Invalid Date of Join", description: "DATE OF JOIN must be today or earlier.", variant: "destructive" });
       return;
     }
     setIsSubmitting(true);
@@ -2674,6 +2678,14 @@ export default function Employees() {
                       selected={parseLocalDate(signupJoinDate)}
                       onSelect={(d) => {
                         if (d) {
+                          if (isFutureJoinDate(d)) {
+                            toast({
+                              title: "Invalid Date of Join",
+                              description: "DATE OF JOIN must be today or earlier.",
+                              variant: "destructive",
+                            });
+                            return;
+                          }
                           const localIso = new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
                           setSignupJoinDate(localIso);
                         } else {

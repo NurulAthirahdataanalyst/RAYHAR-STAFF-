@@ -51,7 +51,7 @@ import { toast } from 'sonner';
 import { useCompany } from '../../../contexts/CompanyContext';
 import { API_BASE_URL } from '@/config/api';
 import { toProperCase } from '@/utils/branchUtils';
-import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate } from '@/utils/mykadUtils';
+import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, isFutureJoinDate } from '@/utils/mykadUtils';
 
 interface PersonnelMember {
   user_id: string;
@@ -277,6 +277,10 @@ export const TabPersonnelEntity: React.FC = () => {
     }
     if (signupPassword.length < 6) {
       toast.error('Password must be at least 6 characters.');
+      return;
+    }
+    if (signupJoinDate && isFutureJoinDate(signupJoinDate)) {
+      toast.error('DATE OF JOIN must be today or earlier.');
       return;
     }
     setIsSubmitting(true);
@@ -1049,6 +1053,10 @@ export const TabPersonnelEntity: React.FC = () => {
                       selected={signupJoinDate ? new Date(signupJoinDate) : undefined}
                       onSelect={(d) => {
                         if (d) {
+                          if (isFutureJoinDate(d)) {
+                            toast.error('DATE OF JOIN must be today or earlier.');
+                            return;
+                          }
                           const localIso = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
                           setSignupJoinDate(localIso);
                         } else {

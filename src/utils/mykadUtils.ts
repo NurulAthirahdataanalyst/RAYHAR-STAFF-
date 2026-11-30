@@ -159,6 +159,14 @@ export function parseLocalDate(dateStr: string | null | undefined): Date | undef
   return isNaN(fallback.getTime()) ? undefined : fallback;
 }
 
+export function isFutureJoinDate(
+  dateVal: string | Date | null | undefined,
+  referenceDate?: Date
+): boolean {
+  if (!dateVal) return false;
+  return calculateWorkExperience(dateVal, referenceDate).isFuture;
+}
+
 export interface WorkExperienceResult {
   isValid: boolean;
   isFuture: boolean;

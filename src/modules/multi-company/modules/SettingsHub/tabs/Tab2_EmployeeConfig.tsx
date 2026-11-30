@@ -33,7 +33,7 @@ import { API_BASE_URL } from '@/config/api';
 import { CompanyBranch, CompanyDepartment, CompanyRole } from '../../../types/multiCompany.types';
 import { CompanyTransferWizard } from '../../../employee-assignment/CompanyTransferWizard';
 import { EmployeeCompanyHistory } from '../../../employee-assignment/EmployeeCompanyHistory';
-import { formatMyKad, parseMyKad, formatMalaysianPhone, calculateWorkExperience, parseLocalDate } from '@/utils/mykadUtils';
+import { formatMyKad, parseMyKad, formatMalaysianPhone, calculateWorkExperience, parseLocalDate, isFutureJoinDate } from '@/utils/mykadUtils';
 
 export const Tab2_EmployeeConfig: React.FC = () => {
   const navigate = useNavigate();
@@ -132,6 +132,11 @@ export const Tab2_EmployeeConfig: React.FC = () => {
 
     if (password.length < 6) {
       toast.error('Password must be at least 6 characters');
+      return;
+    }
+
+    if (joinDate && isFutureJoinDate(joinDate)) {
+      toast.error('DATE OF JOIN must be today or earlier.');
       return;
     }
 
@@ -307,6 +312,10 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                         selected={parseLocalDate(joinDate)}
                         onSelect={(d) => {
                           if (d) {
+                            if (isFutureJoinDate(d)) {
+                              toast.error('DATE OF JOIN must be today or earlier.');
+                              return;
+                            }
                             const localIso = new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
                             setJoinDate(localIso);
                           } else {

@@ -57,7 +57,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, parseLocalDate, calculateWorkExperience } from "@/utils/mykadUtils";
+import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, parseLocalDate, calculateWorkExperience, isFutureJoinDate } from "@/utils/mykadUtils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
@@ -566,6 +566,14 @@ export function StaffProfileDialog({
   const handleSavePersonalInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEmployee?.user_id) return;
+    if (editJoinDate && isFutureJoinDate(editJoinDate)) {
+      toast({
+        title: "Invalid Date of Join",
+        description: "DATE OF JOIN must be today or earlier.",
+        variant: "destructive",
+      });
+      return;
+    }
     setIsUpdatingPersonalInfo(true);
     try {
       const formattedIc = editIcNumber.trim() ? formatMyKad(editIcNumber) : null;
@@ -1249,6 +1257,10 @@ export function StaffProfileDialog({
       toast({ title: "Password too short", description: "Password must be at least 6 characters.", variant: "destructive" });
       return;
     }
+    if (signupJoinDate && isFutureJoinDate(signupJoinDate)) {
+      toast({ title: "Invalid Date of Join", description: "DATE OF JOIN must be today or earlier.", variant: "destructive" });
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -1673,16 +1685,16 @@ export function StaffProfileDialog({
                               {(() => {
                                 const empWorkExp = calculateWorkExperience(formatJoinDateIso(selectedEmployee.join_date));
                                 return (
-                                  <div className="p-4 bg-purple-50/60 dark:bg-purple-950/20 rounded-2xl border border-purple-200/70 dark:border-purple-800/50 flex items-start gap-3 sm:col-span-2">
+                                  <div className="p-4 bg-purple-50/60 dark:bg-purple-950/20 rounded-2xl border border-purple-200/70 dark:border-purple-800/50 flex items-start gap-3">
                                     <TrendingUp className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                     <div className="flex-1 min-w-0">
                                       <span className="text-[10px] font-black text-[#942392] uppercase tracking-widest block">Work Experience</span>
                                       {empWorkExp.isValid ? (
-                                        <div className="flex flex-wrap items-center gap-3 mt-1">
+                                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                           <span className="text-xs font-black text-[#942392]">
                                             Total Days: {empWorkExp.totalDaysLabel}
                                           </span>
-                                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-purple-900 border border-purple-200 text-[#942392] dark:text-purple-200">
+                                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-purple-900 border border-purple-200 text-[#942392] dark:text-purple-200">
                                             Duration: {empWorkExp.durationLabel}
                                           </span>
                                         </div>
@@ -1702,25 +1714,25 @@ export function StaffProfileDialog({
                               </span>
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 <div className="p-3 rounded-xl bg-background border border-border/70">
-                                  <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground block">Annual &amp; Emergency</span>
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Annual &amp; Emergency</span>
                                   <span className="text-sm font-black text-foreground mt-0.5 block">
                                     {selectedEmployee.annual_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
                                 <div className="p-3 rounded-xl bg-background border border-border/70">
-                                  <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground block">Medical</span>
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Medical</span>
                                   <span className="text-sm font-black text-foreground mt-0.5 block">
                                     {selectedEmployee.medical_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
                                 <div className="p-3 rounded-xl bg-background border border-border/70">
-                                  <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground block">Replacement</span>
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Replacement</span>
                                   <span className="text-sm font-black text-foreground mt-0.5 block">
                                     {selectedEmployee.replacement_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
                                 <div className="p-3 rounded-xl bg-background border border-border/70">
-                                  <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground block">Unpaid</span>
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Unpaid</span>
                                   <span className="text-sm font-black text-foreground mt-0.5 block">
                                     {selectedEmployee.unpaid_leave_entitlement ?? 0} Days
                                   </span>
@@ -3142,6 +3154,14 @@ export function StaffProfileDialog({
                       selected={signupJoinDate ? new Date(signupJoinDate) : undefined}
                       onSelect={(d) => {
                         if (d) {
+                          if (isFutureJoinDate(d)) {
+                            toast({
+                              title: "Invalid Date of Join",
+                              description: "DATE OF JOIN must be today or earlier.",
+                              variant: "destructive",
+                            });
+                            return;
+                          }
                           const localIso = new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
                           setSignupJoinDate(localIso);
                         } else {
@@ -3419,6 +3439,14 @@ export function StaffProfileDialog({
                       selected={parseLocalDate(editJoinDate)}
                       onSelect={(d) => {
                         if (d) {
+                          if (isFutureJoinDate(d)) {
+                            toast({
+                              title: "Invalid Date of Join",
+                              description: "DATE OF JOIN must be today or earlier.",
+                              variant: "destructive",
+                            });
+                            return;
+                          }
                           const localIso = new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
                           setEditJoinDate(localIso);
                         } else {
