@@ -343,11 +343,7 @@ export default function Employees() {
   const [signupPhone, setSignupPhone] = useState("");
   const [selectedEmployeeDetailId, setSelectedEmployeeDetailId] = useState<string | null>(null);
   const [signupCompanyId, setSignupCompanyId] = useState<number>(1);
-  const getTodayLocalIso = () => {
-    const now = new Date();
-    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split("T")[0];
-  };
-  const [signupJoinDate, setSignupJoinDate] = useState<string>(getTodayLocalIso);
+  const [signupJoinDate, setSignupJoinDate] = useState<string>("");
   const [signupAnnualLeave, setSignupAnnualLeave] = useState<string>("");
   const [signupMedicalLeave, setSignupMedicalLeave] = useState<string>("");
   const [signupReplacementLeave, setSignupReplacementLeave] = useState<string>("");
@@ -1014,7 +1010,7 @@ export default function Employees() {
         setSignupPassword("");
         setSignupIc("");
         setSignupPhone("");
-        setSignupJoinDate(getTodayLocalIso());
+        setSignupJoinDate("");
         setSignupAnnualLeave("");
         setSignupMedicalLeave("");
         setSignupReplacementLeave("");
@@ -1082,7 +1078,7 @@ export default function Employees() {
                   setSignupPassword("");
                   setSignupIc("");
                   setSignupPhone("");
-                  setSignupJoinDate(getTodayLocalIso());
+                  setSignupJoinDate("");
                   setSignupAnnualLeave("");
                   setSignupMedicalLeave("");
                   setSignupReplacementLeave("");
@@ -2672,7 +2668,7 @@ export default function Employees() {
                       <CalendarDays className="w-4 h-4 text-foreground/60" />
                     </button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden z-[80]" align="start">
+                  <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-y-auto z-[80]" align="start" collisionPadding={12}>
                     <Calendar
                       mode="single"
                       selected={parseLocalDate(signupJoinDate)}

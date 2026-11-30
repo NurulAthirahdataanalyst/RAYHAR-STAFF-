@@ -2862,7 +2862,8 @@ process.env.PGTZ = 'Asia/Kuala_Lumpur';
     await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS join_date DATE`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS custom_leave_allocation BOOLEAN DEFAULT FALSE`).catch(() => {});
-    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS unpaid_leave_entitlement NUMERIC(5,1) DEFAULT 30.0`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS unpaid_leave_entitlement NUMERIC(5,1) DEFAULT 0.0`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ALTER COLUMN unpaid_leave_entitlement SET DEFAULT 0.0`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ALTER COLUMN annual_leave_entitlement TYPE NUMERIC(5,1) USING annual_leave_entitlement::numeric(5,1)`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ALTER COLUMN annual_leave_entitlement SET DEFAULT 14.0`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ALTER COLUMN medical_leave_entitlement TYPE NUMERIC(5,1) USING medical_leave_entitlement::numeric(5,1)`).catch(() => {});
@@ -4848,7 +4849,8 @@ app.post(["/api/signup", "/api/employees"], async (req, res) => {
     const initialUnpaidEntitlement = customUnpaidDays !== null ? customUnpaidDays : 30.0;
 
     await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS custom_leave_allocation BOOLEAN DEFAULT FALSE`).catch(() => {});
-    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS unpaid_leave_entitlement NUMERIC(5,1) DEFAULT 30.0`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS unpaid_leave_entitlement NUMERIC(5,1) DEFAULT 0.0`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ALTER COLUMN unpaid_leave_entitlement SET DEFAULT 0.0`).catch(() => {});
 
     const safeDob = dob && /^\d{4}-\d{2}-\d{2}$/.test(dob) ? dob : null;
     const safeJoinDate = join_date && /^\d{4}-\d{2}-\d{2}$/.test(join_date) ? join_date : null;
@@ -9710,7 +9712,17 @@ app.get("/api/employees/:userId", async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT p.user_id, p.full_name as name, p.full_name, p.email, p.ic_number, p.phone, p.gender, p.dob, p.join_date,
-              p.branch, p.department, p.status, p.created_at, p.updated_at
+              p.branch, p.department, p.status, p.created_at, p.updated_at,
+              ${getEffectiveAnnualEntitlementSql("p")} AS annual_leave_entitlement,
+              ${getEffectiveMedicalEntitlementSql("p")} AS medical_leave_entitlement,
+              COALESCE(p.unpaid_leave_entitlement, 0)::float AS unpaid_leave_entitlement,
+              COALESCE(p.custom_leave_allocation, FALSE) AS custom_leave_allocation,
+              COALESCE((
+                SELECT SUM(adjustment_days)
+                FROM leave_balance_adjustments lba
+                WHERE LOWER(lba.employee_id) = LOWER(p.user_id)
+                  AND UPPER(lba.leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI')
+              ), 0)::float AS replacement_leave_entitlement
        FROM profiles p
        WHERE LOWER(p.user_id) = LOWER(?) OR LOWER(p.email) = LOWER(?)
        LIMIT 1`,
@@ -9743,19 +9755,32 @@ app.put("/api/employees/:userId/personal-info", async (req, res) => {
   const rawDept = safeString(body.department);
   const department = rawDept && rawDept.toUpperCase() !== "NONE" ? rawDept : "";
   const status = safeString(body.status);
+  const operatorName = safeString(body.operatorName) || "HR Admin";
+
+  const parseLeaveInput = (val) => {
+    if (val === null || val === undefined || String(val).trim() === "") return null;
+    const num = Number(val);
+    return Number.isFinite(num) && num >= 0 ? Math.round(num * 10) / 10 : null;
+  };
+  const annualLeaveDays = parseLeaveInput(body.annual_leave_days);
+  const medicalLeaveDays = parseLeaveInput(body.medical_leave_days);
+  const replacementLeaveDays = parseLeaveInput(body.replacement_leave_days);
+  const unpaidLeaveDays = parseLeaveInput(body.unpaid_leave_days);
 
   if (!userId) {
     return res.status(400).json({ success: false, error: "Missing userId" });
   }
 
   try {
-    // Defensive schema guard so personal info columns always exist
+    // Defensive schema guard so personal info & leave allocation columns always exist
     await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS ic_number VARCHAR(30)`).catch(() => {});
     await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS phone VARCHAR(50)`).catch(() => {});
     await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS gender VARCHAR(20)`).catch(() => {});
     await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS dob DATE`).catch(() => {});
     await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS join_date DATE`).catch(() => {});
     await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP`).catch(() => {});
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS custom_leave_allocation BOOLEAN DEFAULT FALSE`).catch(() => {});
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS unpaid_leave_entitlement NUMERIC(5,1) DEFAULT 0.0`).catch(() => {});
 
     const setClauses = ["updated_at = CURRENT_TIMESTAMP"];
     const setParams = [];
@@ -9797,6 +9822,26 @@ app.put("/api/employees/:userId/personal-info", async (req, res) => {
       setParams.push(status);
     }
 
+    let touchedCustomLeave = false;
+    if (annualLeaveDays !== null) {
+      setClauses.push("annual_leave_entitlement = ?");
+      setParams.push(annualLeaveDays);
+      touchedCustomLeave = true;
+    }
+    if (medicalLeaveDays !== null) {
+      setClauses.push("medical_leave_entitlement = ?");
+      setParams.push(medicalLeaveDays);
+      touchedCustomLeave = true;
+    }
+    if (unpaidLeaveDays !== null) {
+      setClauses.push("unpaid_leave_entitlement = ?");
+      setParams.push(unpaidLeaveDays);
+      touchedCustomLeave = true;
+    }
+    if (touchedCustomLeave) {
+      setClauses.push("custom_leave_allocation = TRUE");
+    }
+
     setParams.push(userId);
 
     await pool.query(
@@ -9805,6 +9850,34 @@ app.put("/api/employees/:userId/personal-info", async (req, res) => {
        WHERE LOWER(user_id) = LOWER(?)`,
       setParams
     );
+
+    if (replacementLeaveDays !== null) {
+      try {
+        const [profIdRows] = await pool.query(
+          `SELECT user_id FROM profiles WHERE LOWER(user_id) = LOWER(?) LIMIT 1`,
+          [userId]
+        );
+        const canonicalUserId = profIdRows?.[0]?.user_id || userId;
+        const [repRows] = await pool.query(
+          `SELECT COALESCE(SUM(adjustment_days), 0)::float AS total_adj
+           FROM leave_balance_adjustments
+           WHERE LOWER(employee_id) = LOWER(?)
+             AND UPPER(leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI')`,
+          [canonicalUserId]
+        );
+        const currentRep = Number(repRows?.[0]?.total_adj || 0);
+        const delta = Math.round((replacementLeaveDays - currentRep) * 10) / 10;
+        if (delta !== 0) {
+          await pool.query(
+            `INSERT INTO leave_balance_adjustments (employee_id, leave_type, adjustment_days, reason, approved_by)
+             VALUES (?, ?, ?, ?, ?)`,
+            [canonicalUserId, "Replacement Leave", delta, "Manual Leave Allocation", operatorName]
+          );
+        }
+      } catch (repUpdateErr) {
+        console.warn("Could not update replacement leave allocation:", repUpdateErr.message);
+      }
+    }
 
     // Sync department/branch updates across user_role and company_user_roles
     if (hasField("department")) {
@@ -9835,7 +9908,17 @@ app.put("/api/employees/:userId/personal-info", async (req, res) => {
 
     const [updatedRows] = await pool.query(
       `SELECT p.user_id, p.full_name AS name, p.full_name, p.email, p.ic_number, p.phone,
-              p.gender, p.dob, p.join_date, p.branch, p.department, p.status, p.created_at, p.updated_at
+              p.gender, p.dob, p.join_date, p.branch, p.department, p.status, p.created_at, p.updated_at,
+              ${getEffectiveAnnualEntitlementSql("p")} AS annual_leave_entitlement,
+              ${getEffectiveMedicalEntitlementSql("p")} AS medical_leave_entitlement,
+              COALESCE(p.unpaid_leave_entitlement, 0)::float AS unpaid_leave_entitlement,
+              COALESCE(p.custom_leave_allocation, FALSE) AS custom_leave_allocation,
+              COALESCE((
+                SELECT SUM(adjustment_days)
+                FROM leave_balance_adjustments lba
+                WHERE LOWER(lba.employee_id) = LOWER(p.user_id)
+                  AND UPPER(lba.leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI')
+              ), 0)::float AS replacement_leave_entitlement
        FROM profiles p
        WHERE LOWER(p.user_id) = LOWER(?)
        LIMIT 1`,
@@ -10448,9 +10531,12 @@ app.get("/api/employees", async (req, res) => {
         COALESCE(lr.mc_leaves, 0) AS mc_leaves,
         ${getEffectiveAnnualEntitlementSql("p")} AS annual_leave_entitlement,
         ${getEffectiveMedicalEntitlementSql("p")} AS medical_leave_entitlement,
+        COALESCE(p.unpaid_leave_entitlement, 0)::float AS unpaid_leave_entitlement,
+        COALESCE(p.custom_leave_allocation, FALSE) AS custom_leave_allocation,
         COALESCE(adj.annual_adj, 0)::float AS annual_adj,
         COALESCE(adj.medical_adj, 0)::float AS medical_adj,
         COALESCE(adj.replacement_adj, 0)::float AS replacement_adj,
+        COALESCE(adj.replacement_adj, 0)::float AS replacement_leave_entitlement,
         COALESCE(lr.annual_days_used, 0)::float AS annual_days_used,
         GREATEST((${getEffectiveAnnualEntitlementSql("p")} + COALESCE(adj.annual_adj, 0)) - COALESCE(lr.annual_days_used, 0), 0)::float AS annual_leave_balance,
         GREATEST((${getEffectiveMedicalEntitlementSql("p")} + COALESCE(adj.medical_adj, 0)) - COALESCE(lr.medical_days_used, 0), 0)::float AS medical_leave_balance,

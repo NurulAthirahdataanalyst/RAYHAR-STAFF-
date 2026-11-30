@@ -40,16 +40,11 @@ export const Tab2_EmployeeConfig: React.FC = () => {
   const { companies, activeCompany } = useCompany();
   const [subTab, setSubTab] = useState<'onboard' | 'transfer' | 'history'>('onboard');
 
-  const getTodayLocalIso = () => {
-    const now = new Date();
-    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
-  };
-
   // Form states - Personal & Identity
   const [fullName, setFullName] = useState('');
   const [icNumber, setIcNumber] = useState('');
   const [phone, setPhone] = useState('');
-  const [joinDate, setJoinDate] = useState(getTodayLocalIso);
+  const [joinDate, setJoinDate] = useState('');
 
   // Manual Leave Allocation states
   const [annualLeaveDays, setAnnualLeaveDays] = useState('');
@@ -117,7 +112,7 @@ export const Tab2_EmployeeConfig: React.FC = () => {
     setFullName('');
     setIcNumber('');
     setPhone('');
-    setJoinDate(getTodayLocalIso());
+    setJoinDate('');
     setAnnualLeaveDays('');
     setMedicalLeaveDays('');
     setReplacementLeaveDays('');
@@ -306,7 +301,7 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                         <CalendarDays className="w-3.5 h-3.5 text-muted-foreground" />
                       </button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden z-[80]" align="start">
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-y-auto z-[80]" align="start" collisionPadding={12}>
                       <Calendar
                         mode="single"
                         selected={parseLocalDate(joinDate)}

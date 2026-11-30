@@ -276,44 +276,38 @@ export function calculateWorkExperience(
       months: 0,
       days: 0,
       totalDaysLabel: "0 Days",
-      durationLabel: "0 months",
+      durationLabel: "0 years, 0 months, 0 days",
     };
   }
 
-  // Inclusive end date ("Currently working here" includes today)
-  const endExcl = new Date(Date.UTC(todayY, todayM, todayD + 1));
-  const endY = endExcl.getUTCFullYear();
-  const endM = endExcl.getUTCMonth();
-  const endD = endExcl.getUTCDate();
+  // Inclusive total days ("Currently working here" includes today)
+  const endExclUtc = Date.UTC(todayY, todayM, todayD + 1);
+  const totalDays = Math.round((endExclUtc - startUtc) / 86400000);
 
-  const totalDays = Math.round((endExcl.getTime() - startUtc) / 86400000);
+  // Exact calendar breakdown (years, months, days) from join date to today
+  const makeClampedUtc = (y: number, m: number, d: number) => {
+    const targetMonthDate = new Date(Date.UTC(y, m, 1));
+    const clampedY = targetMonthDate.getUTCFullYear();
+    const clampedM = targetMonthDate.getUTCMonth();
+    const maxDay = new Date(Date.UTC(clampedY, clampedM + 1, 0)).getUTCDate();
+    return Date.UTC(clampedY, clampedM, Math.min(d, maxDay));
+  };
 
-  let years = endY - joinY;
-  let months = endM - joinM;
-  let days = endD - joinD;
-
-  if (days < 0) {
-    const daysInPrevMonth = new Date(Date.UTC(endY, endM, 0)).getUTCDate();
-    days += daysInPrevMonth;
-    months -= 1;
+  let years = 0;
+  while (makeClampedUtc(joinY + years + 1, joinM, joinD) <= todayUtc) {
+    years += 1;
   }
-  if (months < 0) {
-    months += 12;
-    years -= 1;
+
+  let months = 0;
+  while (makeClampedUtc(joinY + years, joinM + months + 1, joinD) <= todayUtc) {
+    months += 1;
   }
+
+  const anchorUtc = makeClampedUtc(joinY + years, joinM + months, joinD);
+  const days = Math.max(0, Math.round((todayUtc - anchorUtc) / 86400000));
 
   const totalDaysLabel = `${totalDays} ${totalDays === 1 ? "Day" : "Days"}`;
-
-  let durationLabel: string;
-  if (years > 0 && months > 0) {
-    durationLabel = `${years} ${years === 1 ? "year" : "years"} ${months} ${months === 1 ? "month" : "months"}`;
-  } else if (years > 0) {
-    durationLabel = `${years} ${years === 1 ? "year" : "years"}`;
-  } else if (months > 0) {
-    durationLabel = `${months} ${months === 1 ? "month" : "months"}`;
-  } else {
-    durationLabel = `${totalDays} ${totalDays === 1 ? "day" : "days"}`;
-  }
+  const durationLabel = `${years} ${years === 1 ? "year" : "years"}, ${months} ${months === 1 ? "month" : "months"}, ${days} ${days === 1 ? "day" : "days"}`;
 
   return {
     isValid: true,

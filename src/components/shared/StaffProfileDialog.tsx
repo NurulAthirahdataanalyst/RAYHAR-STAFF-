@@ -57,7 +57,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, parseLocalDate } from "@/utils/mykadUtils";
+import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, parseLocalDate, calculateWorkExperience } from "@/utils/mykadUtils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
@@ -242,9 +242,14 @@ export function StaffProfileDialog({
   const [editDepartment, setEditDepartment] = useState("");
   const [editStatus, setEditStatus] = useState("Active");
   const [editJoinDate, setEditJoinDate] = useState<string>("");
+  const [editAnnualLeave, setEditAnnualLeave] = useState<string>("");
+  const [editMedicalLeave, setEditMedicalLeave] = useState<string>("");
+  const [editReplacementLeave, setEditReplacementLeave] = useState<string>("");
+  const [editUnpaidLeave, setEditUnpaidLeave] = useState<string>("");
   const [isUpdatingPersonalInfo, setIsUpdatingPersonalInfo] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const parsedEditIc = useMemo(() => parseMyKad(editIcNumber), [editIcNumber]);
+  const editWorkExperience = useMemo(() => calculateWorkExperience(editJoinDate), [editJoinDate]);
 
   // Edit Today's Attendance State
   const [isEditTodayAttendanceOpen, setIsEditTodayAttendanceOpen] = useState(false);
@@ -342,6 +347,10 @@ export function StaffProfileDialog({
     }
     setEditStatus(emp.status || "Active");
     setEditJoinDate(formatJoinDateIso(emp.join_date));
+    setEditAnnualLeave(emp.annual_leave_entitlement !== undefined && emp.annual_leave_entitlement !== null ? String(emp.annual_leave_entitlement) : "0");
+    setEditMedicalLeave(emp.medical_leave_entitlement !== undefined && emp.medical_leave_entitlement !== null ? String(emp.medical_leave_entitlement) : "0");
+    setEditReplacementLeave(emp.replacement_leave_entitlement !== undefined && emp.replacement_leave_entitlement !== null ? String(emp.replacement_leave_entitlement) : "0");
+    setEditUnpaidLeave(emp.unpaid_leave_entitlement !== undefined && emp.unpaid_leave_entitlement !== null ? String(emp.unpaid_leave_entitlement) : "0");
   };
 
   const handleOpenEditPersonalModal = () => {
@@ -576,6 +585,10 @@ export function StaffProfileDialog({
           branch: editBranch || null,
           department: cleanedDepartment,
           status: editStatus || "Active",
+          annual_leave_days: editAnnualLeave !== "" ? Number(editAnnualLeave) : 0,
+          medical_leave_days: editMedicalLeave !== "" ? Number(editMedicalLeave) : 0,
+          replacement_leave_days: editReplacementLeave !== "" ? Number(editReplacementLeave) : 0,
+          unpaid_leave_days: editUnpaidLeave !== "" ? Number(editUnpaidLeave) : 0,
         }),
       });
       const data = await res.json();
@@ -594,6 +607,11 @@ export function StaffProfileDialog({
           branch: savedEmp.branch || editBranch || prev.branch,
           department: "department" in savedEmp ? savedEmp.department : cleanedDepartment,
           status: savedEmp.status || editStatus || prev.status,
+          annual_leave_entitlement: "annual_leave_entitlement" in savedEmp ? savedEmp.annual_leave_entitlement : (editAnnualLeave !== "" ? Number(editAnnualLeave) : prev.annual_leave_entitlement),
+          medical_leave_entitlement: "medical_leave_entitlement" in savedEmp ? savedEmp.medical_leave_entitlement : (editMedicalLeave !== "" ? Number(editMedicalLeave) : prev.medical_leave_entitlement),
+          replacement_leave_entitlement: editReplacementLeave !== "" ? Number(editReplacementLeave) : prev.replacement_leave_entitlement,
+          unpaid_leave_entitlement: "unpaid_leave_entitlement" in savedEmp ? savedEmp.unpaid_leave_entitlement : (editUnpaidLeave !== "" ? Number(editUnpaidLeave) : prev.unpaid_leave_entitlement),
+          custom_leave_allocation: true,
         }));
         window.dispatchEvent(new CustomEvent("app:refresh"));
         setIsEditPersonalModalOpen(false);
@@ -1648,6 +1666,63 @@ export function StaffProfileDialog({
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Date Created</span>
                                   <span className="text-xs font-bold text-foreground">
                                     {selectedEmployee.created_at ? formatDisplayDate(selectedEmployee.created_at).toUpperCase() : "—"}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {(() => {
+                                const empWorkExp = calculateWorkExperience(formatJoinDateIso(selectedEmployee.join_date));
+                                return (
+                                  <div className="p-4 bg-purple-50/60 dark:bg-purple-950/20 rounded-2xl border border-purple-200/70 dark:border-purple-800/50 flex items-start gap-3 sm:col-span-2">
+                                    <TrendingUp className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
+                                    <div className="flex-1 min-w-0">
+                                      <span className="text-[10px] font-black text-[#942392] uppercase tracking-widest block">Work Experience</span>
+                                      {empWorkExp.isValid ? (
+                                        <div className="flex flex-wrap items-center gap-3 mt-1">
+                                          <span className="text-xs font-black text-[#942392]">
+                                            Total Days: {empWorkExp.totalDaysLabel}
+                                          </span>
+                                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-purple-900 border border-purple-200 text-[#942392] dark:text-purple-200">
+                                            Duration: {empWorkExp.durationLabel}
+                                          </span>
+                                        </div>
+                                      ) : (
+                                        <span className="text-xs font-bold text-muted-foreground">—</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+                            </div>
+
+                            {/* Leave Allocation Summary */}
+                            <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/30 space-y-3">
+                              <span className="text-[10px] font-black text-[#942392] uppercase tracking-widest block">
+                                Leave Allocation
+                              </span>
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div className="p-3 rounded-xl bg-background border border-border/70">
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground block">Annual &amp; Emergency</span>
+                                  <span className="text-sm font-black text-foreground mt-0.5 block">
+                                    {selectedEmployee.annual_leave_entitlement ?? 0} Days
+                                  </span>
+                                </div>
+                                <div className="p-3 rounded-xl bg-background border border-border/70">
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground block">Medical</span>
+                                  <span className="text-sm font-black text-foreground mt-0.5 block">
+                                    {selectedEmployee.medical_leave_entitlement ?? 0} Days
+                                  </span>
+                                </div>
+                                <div className="p-3 rounded-xl bg-background border border-border/70">
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground block">Replacement</span>
+                                  <span className="text-sm font-black text-foreground mt-0.5 block">
+                                    {selectedEmployee.replacement_leave_entitlement ?? 0} Days
+                                  </span>
+                                </div>
+                                <div className="p-3 rounded-xl bg-background border border-border/70">
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground block">Unpaid</span>
+                                  <span className="text-sm font-black text-foreground mt-0.5 block">
+                                    {selectedEmployee.unpaid_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
                               </div>
@@ -3232,7 +3307,7 @@ export function StaffProfileDialog({
 
       {/* EDIT PERSONAL INFO MODAL (HR ONLY) */}
       <Dialog open={isEditPersonalModalOpen} onOpenChange={setIsEditPersonalModalOpen}>
-        <DialogContent className="sm:max-w-xl md:max-w-2xl overflow-hidden p-0 border-0 border-none shadow-2xl rounded-3xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
+        <DialogContent className="sm:max-w-xl md:max-w-3xl lg:max-w-4xl overflow-hidden p-0 border-0 border-none shadow-2xl rounded-3xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
           <DialogHeader className="bg-[#942392] p-6 text-white border-b border-white/20 shrink-0 text-left">
             <DialogTitle className="text-white font-black uppercase tracking-tight text-lg m-0 flex items-center gap-2">
               <Edit className="w-5 h-5 text-white" />
@@ -3244,7 +3319,7 @@ export function StaffProfileDialog({
           </DialogHeader>
 
           <form onSubmit={handleSavePersonalInfo} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Full Name */}
               <div className="space-y-1.5">
                 <Label htmlFor="edit-full-name" className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Full Name *</Label>
@@ -3427,6 +3502,119 @@ export function StaffProfileDialog({
                     <SelectItem value="Inactive" className="text-xs font-bold text-rose-600">Inactive</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+
+            {/* Real-time Dynamic Work Experience Bar from Date of Join */}
+            {editJoinDate && editWorkExperience.isValid && (
+              <div className="p-3 bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/60 rounded-xl flex items-center justify-between flex-wrap gap-2 animate-in fade-in slide-in-from-top-1 text-xs">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Work Experience</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Total Days:</span>
+                  <span className="font-black text-[#942392]">{editWorkExperience.totalDaysLabel}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Duration:</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-purple-900 border border-purple-200 text-[#942392] dark:text-purple-200">
+                    {editWorkExperience.durationLabel}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Manual Leave Allocation Section */}
+            <div className="p-3.5 rounded-xl border border-border/80 bg-muted/20 dark:bg-slate-900/40 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#942392]">
+                  Leave Allocation
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="edit-annual-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                    Annual &amp; Emergency Leave
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="edit-annual-leave"
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      placeholder="0"
+                      value={editAnnualLeave}
+                      onChange={(e) => setEditAnnualLeave(e.target.value)}
+                      className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                      Days
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="edit-medical-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                    Medical Leave
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="edit-medical-leave"
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      placeholder="0"
+                      value={editMedicalLeave}
+                      onChange={(e) => setEditMedicalLeave(e.target.value)}
+                      className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                      Days
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="edit-replacement-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                    Replacement Leave
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="edit-replacement-leave"
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      placeholder="0"
+                      value={editReplacementLeave}
+                      onChange={(e) => setEditReplacementLeave(e.target.value)}
+                      className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                      Days
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="edit-unpaid-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                    Unpaid Leave
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="edit-unpaid-leave"
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      placeholder="0"
+                      value={editUnpaidLeave}
+                      onChange={(e) => setEditUnpaidLeave(e.target.value)}
+                      className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                      Days
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
