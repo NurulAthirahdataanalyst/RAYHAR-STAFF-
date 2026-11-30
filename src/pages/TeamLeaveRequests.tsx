@@ -216,6 +216,8 @@ export default function TeamLeaveRequests() {
             cutiTanpaGajiSignature: request.cuti_tanpa_gaji_signature,
             mcFileUrl: request.mc_file_url,
             approvalHistory: request.approval_history || [],
+            replacementValidations: request.replacement_validations || [],
+            halfDayTracking: request.half_day_tracking || [],
             workflowSteps: request.workflow_steps || [],
             discussionCount: Number(request.discussion_count || 0),
             unreadDiscussionCount: Number(request.unread_discussion_count || 0),

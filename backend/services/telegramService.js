@@ -54,6 +54,60 @@ function formatDaysTitleCase(value) {
   return `${formatted} Days`;
 }
 
+function toTelegramIsoDate(value) {
+  if (!value) return "";
+  if (typeof value === "string") {
+    const m = value.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+    if (m) return m[1];
+  }
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kuala_Lumpur",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
+
+/**
+ * Resolves the effective leave session ("HALF_PM" | "HALF_AM" | "FULL")
+ * for a leave request on a specific date (or overall when single-day).
+ */
+function resolveLeaveDaySession(leaveData, dateValue = null) {
+  if (!leaveData || typeof leaveData !== "object") return "FULL";
+  const sess = String(leaveData.leave_session || leaveData.leaveSession || "").trim().toUpperCase();
+  const sSess = String(leaveData.start_session || leaveData.startSession || "").trim().toUpperCase();
+  const eSess = String(leaveData.end_session || leaveData.endSession || "").trim().toUpperCase();
+
+  if (sess === "HALF_PM") return "HALF_PM";
+  if (sess === "HALF_AM") return "HALF_AM";
+
+  const startIso = toTelegramIsoDate(leaveData.start_date || leaveData.from);
+  const endIso = toTelegramIsoDate(leaveData.end_date || leaveData.to) || startIso;
+  const targetIso = dateValue ? toTelegramIsoDate(dateValue) : "";
+  const isSingleDay = Boolean(startIso && endIso && startIso === endIso);
+
+  if (isSingleDay) {
+    if (sSess === "PM" || eSess === "PM") return "HALF_PM";
+    if (sSess === "AM" || eSess === "AM") return "HALF_AM";
+    return "FULL";
+  }
+
+  if (targetIso) {
+    if (startIso && targetIso === startIso) {
+      if (sSess === "PM") return "HALF_PM";
+      if (sSess === "AM") return "HALF_AM";
+    }
+    if (endIso && targetIso === endIso) {
+      if (eSess === "PM") return "HALF_PM";
+      if (eSess === "AM") return "HALF_AM";
+    }
+  }
+
+  return "FULL";
+}
+
 function formatLeaveSessionSuffix(leaveData) {
   const sess = String(leaveData?.leave_session || "").trim().toUpperCase();
   const sSess = String(leaveData?.start_session || "").trim().toUpperCase();
@@ -943,6 +997,27 @@ function buildLeaveRequestMessage(leaveData, meta = {}) {
     escapeTelegramHtml(totalLeave)
   );
 
+  const resolvedReqSession = resolveLeaveDaySession(leaveData);
+  if (resolvedReqSession === "HALF_PM") {
+    lines.push(
+      "",
+      "<b>Morning Session:</b>",
+      "Working Session (Clock In &amp; Clock Out Required)",
+      "",
+      "<b>Afternoon Session:</b>",
+      "On Leave"
+    );
+  } else if (resolvedReqSession === "HALF_AM") {
+    lines.push(
+      "",
+      "<b>Morning Session:</b>",
+      "On Leave",
+      "",
+      "<b>Afternoon Session:</b>",
+      "Working Session (Clock In &amp; Clock Out Required)"
+    );
+  }
+
   const warisPhone = String(leaveData?.waris_phone || "").trim();
   if (warisPhone) {
     lines.push("", "<b>No. Telefon Waris:</b>", escapeTelegramHtml(warisPhone));
@@ -1257,7 +1332,26 @@ function buildStaffOnLeaveTodayMessage(staffList = [], dateValue = new Date()) {
     const bulletLine = company
       ? `• ${name} • ${escapeTelegramHtml(company)}`
       : `• ${name}`;
-    grouped.get(typeLabel).push(bulletLine);
+
+    const daySession = resolveLeaveDaySession(item, dateValue);
+    let entryLines = [bulletLine];
+    if (daySession === "HALF_PM") {
+      entryLines.push(
+        "  Half Day - Afternoon (PM)",
+        "  Morning: Working Session (Clock In &amp; Clock Out Required)",
+        "  Afternoon: On Leave"
+      );
+    } else if (daySession === "HALF_AM") {
+      entryLines.push(
+        "  Half Day - Morning (AM)",
+        "  Morning: On Leave",
+        "  Afternoon: Working Session (Clock In &amp; Clock Out Required)"
+      );
+    } else {
+      entryLines.push("  🏖️ Full Day Leave");
+    }
+
+    grouped.get(typeLabel).push(entryLines.join("\n"));
   }
 
   const orderedTypes = Array.from(grouped.keys()).sort((a, b) => {
@@ -1279,7 +1373,10 @@ function buildStaffOnLeaveTodayMessage(staffList = [], dateValue = new Date()) {
   for (const typeLabel of orderedTypes) {
     const entries = grouped.get(typeLabel) || [];
     if (entries.length === 0) continue;
-    lines.push("", `<b>${escapeTelegramHtml(typeLabel)}</b>`, ...entries);
+    lines.push("", `<b>${escapeTelegramHtml(typeLabel)}</b>`);
+    for (const entryBlock of entries) {
+      lines.push("", entryBlock);
+    }
   }
 
   return lines.join("\n");
@@ -1440,10 +1537,160 @@ async function sendReplacementLeaveValidationTelegramNotification(
   });
 }
 
+/**
+ * Build structured HR Telegram message for Half-Day Leave Attendance tracking
+ * (1. Started -> 2. Completed -> 3. Incomplete).
+ * @param {object} attendanceData
+ */
+function buildHalfDayAttendanceTelegramMessage(attendanceData = {}) {
+  const rawSession = String(
+    attendanceData.half_day_session || attendanceData.leave_session || "HALF_PM"
+  )
+    .trim()
+    .toUpperCase();
+  const isHalfAm = rawSession === "HALF_AM" || rawSession === "AM";
+  const shortTag = isHalfAm ? "AM" : "PM";
+
+  const rawStage = String(attendanceData.stage || attendanceData.tracking_status || "")
+    .trim()
+    .toLowerCase();
+
+  let stage = "started";
+  if (
+    rawStage === "completed" ||
+    rawStage === "attendance completed" ||
+    rawStage === "leave verified" ||
+    rawStage === "verified"
+  ) {
+    stage = "completed";
+  } else if (rawStage === "incomplete" || rawStage === "attendance incomplete") {
+    stage = "incomplete";
+  }
+
+  const employeeName = escapeTelegramHtml(
+    String(
+      attendanceData.full_name ||
+        attendanceData.employee_name ||
+        attendanceData.user_id ||
+        "Unknown Staff"
+    )
+      .trim()
+      .toUpperCase()
+  );
+  const dateFormatted = escapeTelegramHtml(
+    formatTelegramDate(attendanceData.leave_date || attendanceData.date || new Date())
+  );
+
+  const hasClockIn = Boolean(attendanceData.clock_in_at || attendanceData.clock_in);
+  const hasClockOut = Boolean(attendanceData.clock_out_at || attendanceData.clock_out);
+
+  const clockInDisplay = hasClockIn
+    ? escapeTelegramHtml(
+        formatTelegramTimeMYT(attendanceData.clock_in_at || attendanceData.clock_in)
+      )
+    : stage === "incomplete"
+      ? "Not Recorded"
+      : "Pending";
+
+  const clockOutDisplay = hasClockOut
+    ? escapeTelegramHtml(
+        formatTelegramTimeMYT(attendanceData.clock_out_at || attendanceData.clock_out)
+      )
+    : stage === "incomplete"
+      ? "Not Recorded"
+      : "Pending";
+
+  let header = `📌 <b>Half Day ${shortTag} Attendance Started</b>`;
+  let statusHeader = "🟡 Attendance Status:";
+  let statusValue = "Working Session In Progress";
+  let leaveSessionValue = "Pending Verification";
+
+  if (stage === "completed") {
+    header = `📌 <b>Half Day ${shortTag} Attendance Completed</b>`;
+    statusHeader = "✅ Attendance Status:";
+    statusValue = "Completed";
+    leaveSessionValue = `On Leave (Approved Half Day ${shortTag})`;
+  } else if (stage === "incomplete") {
+    header = `⚠️ <b>Half Day ${shortTag} Attendance Incomplete</b>`;
+    statusHeader = "🔴 Attendance Status:";
+    statusValue = "Pending HR Review";
+    leaveSessionValue = `Approved Half Day ${shortTag} Leave`;
+  }
+
+  const workingSessionHeading = isHalfAm
+    ? "🌤️ Afternoon Working Session"
+    : "☀️ Morning Working Session";
+  const leaveSessionHeading = isHalfAm
+    ? "🏖️ Morning Session:"
+    : "🏖️ Afternoon Session:";
+
+  return [
+    header,
+    "",
+    "<b>Employee:</b>",
+    employeeName,
+    "",
+    "<b>Date:</b>",
+    dateFormatted,
+    "",
+    workingSessionHeading,
+    "",
+    `⏰ Clock In: ${clockInDisplay}`,
+    `⏰ Clock Out: ${clockOutDisplay}`,
+    "",
+    statusHeader,
+    statusValue,
+    "",
+    leaveSessionHeading,
+    leaveSessionValue,
+  ].join("\n");
+}
+
+/**
+ * Send or update the Half-Day Leave Attendance Telegram record.
+ * - For Started -> Completed transitions, edits the existing Started card in place when `existingMessageId` is provided
+ *   (falling back to sending a new message if edit fails).
+ * - For Incomplete alerts (`forceNewMessage = true`), sends a new message (replying to `existingMessageId` or `replyToMessageId`)
+ *   so HR receives an active push notification.
+ */
+async function sendHalfDayAttendanceTelegramNotification(
+  attendanceData,
+  { existingMessageId = null, replyToMessageId = null, forceNewMessage = false } = {}
+) {
+  if (!attendanceData) return { skipped: true };
+  const message = buildHalfDayAttendanceTelegramMessage(attendanceData);
+  const numericExistingId = Number(existingMessageId);
+
+  if (!forceNewMessage && Number.isFinite(numericExistingId) && numericExistingId > 0) {
+    try {
+      const editRes = await editTelegramMessage(numericExistingId, message);
+      if (editRes && !editRes.skipped) {
+        return { ...editRes, updated: true, messageId: numericExistingId };
+      }
+    } catch (editErr) {
+      console.warn(
+        "[Telegram] Could not edit Half-Day attendance message in place, sending a fresh one:",
+        editErr?.response?.data || editErr.message
+      );
+    }
+  }
+
+  const fallbackReplyId =
+    replyToMessageId ??
+    (Number.isFinite(numericExistingId) && numericExistingId > 0 ? numericExistingId : null) ??
+    attendanceData.leave_telegram_message_id ??
+    null;
+
+  return sendTelegramMessage(message, {
+    replyToMessageId: fallbackReplyId,
+  });
+}
+
 module.exports = {
   isAnnualOrEmergencyLeave,
   isSickLeave,
   isReplacementLeave,
+  resolveLeaveDaySession,
   formatTelegramLeaveStatus,
   formatTelegramTimeMYT,
   formatWorkingHoursDuration,
@@ -1464,10 +1711,12 @@ module.exports = {
   buildNewLeaveRequestMessage,
   buildMcAttachmentMessage,
   buildReplacementValidationMessage,
+  buildHalfDayAttendanceTelegramMessage,
   sendNewLeaveRequestTelegramNotification,
   sendLeaveMcAttachmentTelegramNotification,
   sendLeaveStatusUpdateTelegramNotification,
   sendReplacementLeaveValidationTelegramNotification,
+  sendHalfDayAttendanceTelegramNotification,
   formatDigestLeaveType,
   buildStaffOnLeaveTodayMessage,
   sendStaffOnLeaveTodayTelegramNotification,

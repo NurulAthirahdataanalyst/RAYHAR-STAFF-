@@ -165,6 +165,7 @@ type LeaveRequest = {
     role_name?: string;
     branch_scope?: string;
   }[];
+  halfDayTracking?: any[];
   discussionCount?: number;
   unreadDiscussionCount?: number;
 };
@@ -709,6 +710,7 @@ export default function LeaveAdmin() {
           pendingApproverName: request.pending_approver_name,
           pendingApproverContext: request.pending_approver_context,
           replacementValidations: request.replacement_validations || [],
+          halfDayTracking: request.half_day_tracking || [],
           workflowSteps: request.workflow_steps || [],
           discussionCount: Number(request.discussion_count || 0),
           unreadDiscussionCount: Number(request.unread_discussion_count || 0),

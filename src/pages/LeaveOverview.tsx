@@ -310,6 +310,7 @@ export default function LeaveOverview() {
             appliedAt,
             formFileName: getLeaveFormFileName(appliedAt, type, request.full_name || userName),
             replacement_validations: request.replacement_validations || [],
+            halfDayTracking: request.half_day_tracking || [],
             approvalHistory: historyList,
             pendingApproverName: request.pending_approver_name || "",
             pendingApproverContext: request.pending_approver_context || "",

@@ -41,7 +41,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../config/api";
-import { formatLeaveDays } from "@/utils/leaveFormat";
+import { formatLeaveDays, getCompactSessionBadge } from "@/utils/leaveFormat";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format, isToday } from "date-fns";
@@ -414,6 +414,10 @@ export default function Dashboard() {
             from: formatDate(rawRequest.start_date),
             to: formatDate(rawRequest.end_date),
             days: Number(rawRequest.days || 0),
+            leaveSession: rawRequest.leave_session,
+            startSession: rawRequest.start_session,
+            endSession: rawRequest.end_session,
+            phone: rawRequest.phone || "-",
             balance: rawRequest.balance !== undefined && rawRequest.balance !== null ? Number(rawRequest.balance) : (rawRequest.annual_leave_balance !== undefined ? Number(rawRequest.annual_leave_balance) : undefined),
             annual_leave_balance: rawRequest.annual_leave_balance,
             medical_leave_balance: rawRequest.medical_leave_balance,
@@ -433,6 +437,7 @@ export default function Dashboard() {
             mcFileUrl: rawRequest.mc_file_url,
             approvalHistory: rawRequest.approval_history || [],
             replacementValidations: rawRequest.replacement_validations || [],
+            halfDayTracking: rawRequest.half_day_tracking || [],
           };
           setSelectedLeaveRequest(formatted);
         } else {
@@ -1779,10 +1784,17 @@ export default function Dashboard() {
                               <p className="text-[11px] text-foreground mt-0.5 truncate">
                                 {emp.leave_type} • {endLabel}
                               </p>
-                              <div className="flex items-center justify-between mt-2">
-                                <span className={`text-[9px] font-bold text-white px-2 py-0.5 rounded-sm ${typeInfo.color}`}>
-                                  {typeInfo.short}
-                                </span>
+                              <div className="flex items-center justify-between mt-2 gap-1.5 flex-wrap">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className={`text-[9px] font-bold text-white px-2 py-0.5 rounded-sm ${typeInfo.color}`}>
+                                    {typeInfo.short}
+                                  </span>
+                                  {getCompactSessionBadge(emp) && (
+                                    <span className="text-[9px] font-black text-[#a01497] dark:text-purple-300 bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 px-1.5 py-0.5 rounded-sm">
+                                      {getCompactSessionBadge(emp)}
+                                    </span>
+                                  )}
+                                </div>
                                 <span className="text-[10px] font-bold text-[#a01497] uppercase tracking-widest">
                                   {emp.branch}
                                 </span>

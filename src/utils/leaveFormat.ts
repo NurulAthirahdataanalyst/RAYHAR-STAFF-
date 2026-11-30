@@ -166,3 +166,185 @@ export function getCompactSessionBadge(req?: SessionBearingRequest | null): stri
   }
   return null;
 }
+
+export const HALF_DAY_TRACKING_STATUSES = [
+  "Pending Attendance",
+  "Working Session In Progress",
+  "Attendance Completed",
+  "Attendance Incomplete",
+  "Leave Verified",
+] as const;
+
+export type HalfDayTrackingStatus = (typeof HALF_DAY_TRACKING_STATUSES)[number];
+
+export interface HalfDayTrackingRecord {
+  id?: number;
+  leave_date: string;
+  half_day_session: "HALF_PM" | "HALF_AM" | string;
+  tracking_status: HalfDayTrackingStatus | string;
+  clock_in_at?: string | null;
+  clock_out_at?: string | null;
+  rest_cutoff_time?: string | null;
+  verified_by?: string | null;
+  verified_by_name?: string | null;
+  verified_at?: string | null;
+  notes?: string | null;
+}
+
+export interface HalfDayDialogDetails {
+  sessionCode: "HALF_PM" | "HALF_AM";
+  badgeLabel: string;
+  noticeText: string;
+  morningSessionTitle: string;
+  morningSessionStatus: string;
+  morningIsWorking: boolean;
+  afternoonSessionTitle: string;
+  afternoonSessionStatus: string;
+  afternoonIsWorking: boolean;
+  timelineSteps: string[];
+}
+
+/**
+ * Resolves effective single-day or boundary half-day session ("HALF_PM" | "HALF_AM" | null)
+ * for displaying the Half-Day Attendance Requirement dialog callout.
+ */
+export function resolvePrimaryHalfDaySession(
+  req?: SessionBearingRequest | null
+): "HALF_PM" | "HALF_AM" | null {
+  if (!req) return null;
+  const sess = String(req.leave_session || req.leaveSession || "").trim().toUpperCase();
+  const sSess = String(req.start_session || req.startSession || "").trim().toUpperCase();
+  const eSess = String(req.end_session || req.endSession || "").trim().toUpperCase();
+
+  if (sess === "HALF_PM") return "HALF_PM";
+  if (sess === "HALF_AM") return "HALF_AM";
+
+  const startStr = String(req.from || req.start_date || "").slice(0, 10);
+  const endStr = String(req.to || req.end_date || "").slice(0, 10);
+  const isSingleDate = Boolean(startStr && endStr && startStr === endStr);
+
+  if (isSingleDate) {
+    if (sSess === "PM" || eSess === "PM") return "HALF_PM";
+    if (sSess === "AM" || eSess === "AM") return "HALF_AM";
+  } else {
+    if (sSess === "PM") return "HALF_PM";
+    if (sSess === "AM") return "HALF_AM";
+    if (eSess === "PM") return "HALF_PM";
+    if (eSess === "AM") return "HALF_AM";
+  }
+
+  return null;
+}
+
+/**
+ * Builds structured copy for Leave Details / Leave Form dialogs explaining Half-Day
+ * attendance expectations before/after the rest period and the 5-step HR timeline.
+ */
+export function getHalfDayDialogDetails(
+  req?: SessionBearingRequest | null,
+  options: { perspective?: "admin" | "employee" } = {}
+): HalfDayDialogDetails | null {
+  const sessionCode = resolvePrimaryHalfDaySession(req);
+  if (!sessionCode) return null;
+
+  const isEmployee = options.perspective === "employee";
+
+  if (sessionCode === "HALF_PM") {
+    return {
+      sessionCode: "HALF_PM",
+      badgeLabel: "Half Day • Afternoon (PM)",
+      noticeText: isEmployee
+        ? "You applied for Half Day • Afternoon (PM), which means after the rest period you are On Leave. Before the rest period, you are still required to come to the office and complete Morning Session Clock In & Clock Out."
+        : "This staff applied for Half Day • Afternoon (PM), which means after the rest period the staff is On Leave. Before the rest period, the staff still needs to come to the office and complete Morning Session Clock In & Clock Out.",
+      morningSessionTitle: "Morning Session (Before Rest • 8:30 AM – 1:00 PM)",
+      morningSessionStatus: "Working Session (Clock In & Clock Out Required)",
+      morningIsWorking: true,
+      afternoonSessionTitle: "Afternoon Session (After Rest • 2:00 PM – 5:30 PM)",
+      afternoonSessionStatus: "On Leave (Half Day - Afternoon PM)",
+      afternoonIsWorking: false,
+      timelineSteps: [
+        "Leave Approved",
+        "Staff Clock In",
+        "Working Session",
+        "Clock Out",
+        "Afternoon Leave Confirmed",
+      ],
+    };
+  }
+
+  return {
+    sessionCode: "HALF_AM",
+    badgeLabel: "Half Day • Morning (AM)",
+    noticeText: isEmployee
+      ? "You applied for Half Day • Morning (AM), which means before the rest period you are On Leave. After the rest period, you are still required to come to the office and complete Afternoon Session Clock In & Clock Out."
+      : "This staff applied for Half Day • Morning (AM), which means before the rest period the staff is On Leave. After the rest period, the staff still needs to come to the office and complete Afternoon Session Clock In & Clock Out.",
+    morningSessionTitle: "Morning Session (Before Rest • 8:30 AM – 1:00 PM)",
+    morningSessionStatus: "On Leave (Half Day - Morning AM)",
+    morningIsWorking: false,
+    afternoonSessionTitle: "Afternoon Session (After Rest • 2:00 PM – 5:30 PM)",
+    afternoonSessionStatus: "Working Session (Clock In & Clock Out Required)",
+    afternoonIsWorking: true,
+    timelineSteps: [
+      "Leave Approved",
+      "Morning Leave",
+      "Staff Clock In",
+      "Clock Out",
+      "Half Day Leave Confirmed",
+    ],
+  };
+}
+
+/**
+ * Maps the 5 Half-Day Attendance workflow statuses to badge styling and completed step count (out of 5).
+ */
+export function getHalfDayStatusMeta(status?: string | null): {
+  label: HalfDayTrackingStatus;
+  badgeClass: string;
+  completedStepCount: number;
+  isIncomplete: boolean;
+} {
+  const normalized = String(status || "Pending Attendance").trim();
+  switch (normalized) {
+    case "Working Session In Progress":
+      return {
+        label: "Working Session In Progress",
+        badgeClass:
+          "bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/40",
+        completedStepCount: 3,
+        isIncomplete: false,
+      };
+    case "Attendance Completed":
+      return {
+        label: "Attendance Completed",
+        badgeClass:
+          "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/40",
+        completedStepCount: 4,
+        isIncomplete: false,
+      };
+    case "Attendance Incomplete":
+      return {
+        label: "Attendance Incomplete",
+        badgeClass:
+          "bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/40",
+        completedStepCount: 2,
+        isIncomplete: true,
+      };
+    case "Leave Verified":
+      return {
+        label: "Leave Verified",
+        badgeClass:
+          "bg-purple-50 text-[#942392] border-purple-300 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/40",
+        completedStepCount: 5,
+        isIncomplete: false,
+      };
+    case "Pending Attendance":
+    default:
+      return {
+        label: "Pending Attendance",
+        badgeClass:
+          "bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600",
+        completedStepCount: 1,
+        isIncomplete: false,
+      };
+  }
+}

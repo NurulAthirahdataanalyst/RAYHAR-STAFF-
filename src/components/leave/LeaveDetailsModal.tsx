@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { ApprovalHistoryTimeline, LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
 import { LeaveDiscussionCard } from "@/components/leave/LeaveDiscussionCard";
+import { HalfDayScheduleNotice } from "@/components/leave/HalfDayScheduleNotice";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -383,6 +384,14 @@ export function LeaveDetailsModal({ selectedRequest, onClose, role, onApprove, o
                       </div>
                     </div>
                   )}
+
+                  <HalfDayScheduleNotice
+                    request={selectedRequest}
+                    perspective={isOwnRequest ? "employee" : "admin"}
+                    canVerify={!isOwnRequest && ADMIN_VIEW_ROLES.includes(normalizeRole(role))}
+                    actorId={current_user_id}
+                    actorRole={role}
+                  />
                 </div>
 
 

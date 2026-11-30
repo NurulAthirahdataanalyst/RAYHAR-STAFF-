@@ -36,6 +36,7 @@ import {
   parseTimeToMinutes
 } from "@/utils/workingHoursCalculator";
 import { downloadXlsxFile } from "@/utils/xlsxExport";
+import { getHalfDayStatusMeta } from "@/utils/leaveFormat";
 
 const branchNameMap: Record<string, string> = {
   HQ: "Rayhar HQ", KMM: "Kemaman", TGG: "Kuala Terengganu", CNH: "Chendering",
@@ -494,9 +495,7 @@ export default function Attendance() {
       );
       const data = await response.json();
 
-      if (data.isOnLeave) {
-        setIsOnLeave(true);
-      }
+      setIsOnLeave(Boolean(data.isOnLeave));
       
       try {
         const outstationRes = await fetch(`${API_BASE_URL}/api/outstation?role=employee&user_id=${id}`);
@@ -591,20 +590,67 @@ export default function Attendance() {
             const approvedLeaves = leavesData.leaveRequests.filter((lr: any) => lr.status === "Approved");
             historyData = historyData.map((log: any) => {
               if (!log.date) return log;
+              const logIso = String(log.date).slice(0, 10);
               const logDate = new Date(log.date);
-              logDate.setHours(0,0,0,0);
+              logDate.setHours(0, 0, 0, 0);
               const logTime = logDate.getTime();
-              
-              const hasLeave = approvedLeaves.some((lr: any) => {
-                const sd = new Date(lr.tarikhMula || lr.start_date);
-                sd.setHours(0,0,0,0);
-                const ed = new Date(lr.tarikhTamat || lr.end_date);
-                ed.setHours(0,0,0,0);
-                return logTime >= sd.getTime() && logTime <= ed.getTime();
-              });
-              
-              if (hasLeave) {
+
+              let matchedSession: "FULL" | "HALF_PM" | "HALF_AM" | null = null;
+              for (const lr of approvedLeaves) {
+                const sRaw = lr.tarikhMula || lr.start_date;
+                const eRaw = lr.tarikhTamat || lr.end_date || sRaw;
+                if (!sRaw) continue;
+                const sd = new Date(sRaw);
+                sd.setHours(0, 0, 0, 0);
+                const ed = new Date(eRaw);
+                ed.setHours(0, 0, 0, 0);
+                if (logTime < sd.getTime() || logTime > ed.getTime()) continue;
+
+                const sIso = String(sRaw).slice(0, 10);
+                const eIso = String(eRaw).slice(0, 10) || sIso;
+                const sess = String(lr.leave_session || "").trim().toUpperCase();
+                const sSess = String(lr.start_session || "").trim().toUpperCase();
+                const eSess = String(lr.end_session || "").trim().toUpperCase();
+
+                let daySess: "FULL" | "HALF_PM" | "HALF_AM" = "FULL";
+                if (sess === "HALF_PM") daySess = "HALF_PM";
+                else if (sess === "HALF_AM") daySess = "HALF_AM";
+                else if (sIso === eIso) {
+                  if (sSess === "PM" || eSess === "PM") daySess = "HALF_PM";
+                  else if (sSess === "AM" || eSess === "AM") daySess = "HALF_AM";
+                } else {
+                  if (logIso === sIso && (sSess === "PM" || sSess === "AM")) {
+                    daySess = sSess === "PM" ? "HALF_PM" : "HALF_AM";
+                  } else if (logIso === eIso && (eSess === "PM" || eSess === "AM")) {
+                    daySess = eSess === "PM" ? "HALF_PM" : "HALF_AM";
+                  }
+                }
+
+                if (!matchedSession) {
+                  matchedSession = daySess;
+                } else if (matchedSession !== daySess) {
+                  matchedSession = "FULL";
+                }
+              }
+
+              if (matchedSession === "FULL") {
+                if (log.clock_in) {
+                  return { ...log, is_on_leave: true };
+                }
                 return { ...log, status: "Approved Leave", is_on_leave: true };
+              }
+              if (matchedSession === "HALF_PM" || matchedSession === "HALF_AM") {
+                const nextStatus =
+                  !log.clock_in && log.status === "Absent"
+                    ? matchedSession === "HALF_PM"
+                      ? "Pending Attendance (Half Day PM)"
+                      : "Pending Attendance (Half Day AM)"
+                    : log.status;
+                return {
+                  ...log,
+                  status: nextStatus,
+                  half_day_leave_session: matchedSession,
+                };
               }
               return log;
             });
@@ -1990,6 +2036,44 @@ export default function Attendance() {
                 </div>
               )}
 
+              {/* Half-Day Leave & Required Working Session Banner */}
+              {!initialFetch &&
+                attendanceStatus &&
+                (attendanceStatus.type === "HALF_DAY_PM" || attendanceStatus.type === "HALF_DAY_AM") && (() => {
+                  const isHalfPm = attendanceStatus.type === "HALF_DAY_PM";
+                  const statusMeta = getHalfDayStatusMeta(
+                    attendanceStatus.trackingStatus ||
+                      (activeSession ? "Working Session In Progress" : "Pending Attendance")
+                  );
+                  return (
+                    <div className="w-full mb-4 px-3.5 py-2.5 bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/70 rounded-xl text-left space-y-1.5 shadow-2xs">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-[#942392] dark:text-purple-300">
+                          🏖️ {attendanceStatus.name || (isHalfPm ? "Half Day • Afternoon (PM)" : "Half Day • Morning (AM)")}
+                        </span>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${statusMeta.badgeClass}`}
+                        >
+                          {statusMeta.label}
+                        </span>
+                      </div>
+                      <p className="text-[10px] font-semibold text-foreground/90 leading-snug">
+                        {isHalfPm
+                          ? "After the rest period you are On Leave — before the rest period you still need to come to the office and complete Morning Session Clock In & Clock Out."
+                          : "Before the rest period you are On Leave — after the rest period you still need to come to the office and complete Afternoon Session Clock In & Clock Out."}
+                      </p>
+                      <div className="grid grid-cols-1 gap-1 pt-0.5 text-[10px] font-bold">
+                        <span className="text-amber-700 dark:text-amber-300">
+                          ☀️ {attendanceStatus.workingSessionLabel}
+                        </span>
+                        <span className="text-sky-700 dark:text-sky-300">
+                          🏖️ {attendanceStatus.leaveSessionLabel}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
+
               {/* Central Circular Button - compact and clean */}
               <div className="relative w-36 h-36 sm:w-44 sm:h-44 md:w-48 md:h-48 flex items-center justify-center mb-4 sm:mb-6 group">
                 {initialFetch ? (
@@ -2834,6 +2918,11 @@ export default function Attendance() {
                             >
                               <span>{displayStatus}</span>
                             </span>
+                            {log.half_day_leave_session && (
+                              <span className="inline-flex items-center px-2 py-0.5 text-[9px] tracking-wider font-black uppercase rounded-full border bg-purple-50 text-[#942392] border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
+                                {log.half_day_leave_session === "HALF_PM" ? "HALF • PM" : "HALF • AM"}
+                              </span>
+                            )}
                             {log.attendance_id && (log.clock_in_photo_url || log.clock_out_photo_url || (log.verification_status && log.verification_status !== "Approved")) && (
                               <button
                                 type="button"

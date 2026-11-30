@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ApprovalHistoryTimeline, LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
 import { LeaveDiscussionCard } from "@/components/leave/LeaveDiscussionCard";
+import { HalfDayScheduleNotice } from "@/components/leave/HalfDayScheduleNotice";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -128,6 +129,7 @@ type LeaveForm = {
     validation_status: string;
     actual_hours: number | null;
   }[];
+  halfDayTracking?: any[];
   approvalHistory?: {
     id: number;
     approver_id: string;
@@ -376,6 +378,8 @@ export default function LeaveFormView() {
           balance: request.balance !== undefined && request.balance !== null ? Number(request.balance) : (request.annual_leave_balance !== undefined ? Number(request.annual_leave_balance) : undefined),
           phone: request.phone || "N/A",
           approvalHistory: request.approval_history || [],
+          replacementValidations: request.replacement_validations || [],
+          halfDayTracking: request.half_day_tracking || [],
           workflowSteps: request.workflow_steps || [],
           discussionCount: Number(request.discussion_count || 0),
           unreadDiscussionCount: Number(request.unread_discussion_count || 0),
@@ -935,6 +939,12 @@ export default function LeaveFormView() {
                         </div>
                       </div>
                     )}
+
+                    <HalfDayScheduleNotice
+                      request={selectedForm}
+                      perspective="employee"
+                      canVerify={false}
+                    />
                   </div>
 
                    {/* Conditional Fields: Cuti Ganti */}

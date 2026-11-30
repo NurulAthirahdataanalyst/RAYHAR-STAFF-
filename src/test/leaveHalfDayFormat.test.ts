@@ -5,7 +5,10 @@ import {
   formatLeaveDays,
   formatSignedLeaveDays,
   getCompactSessionBadge,
+  getHalfDayDialogDetails,
+  getHalfDayStatusMeta,
   getLeaveSessionLabel,
+  HALF_DAY_TRACKING_STATUSES,
   roundLeaveDays,
 } from "@/utils/leaveFormat";
 
@@ -106,5 +109,44 @@ describe("Leave 14.0 Days formatting & Idea A + B Half-Day calculations", () => 
         days: 1.5,
       })
     ).toBe("END AM");
+  });
+
+  it("provides clear Half-Day PM dialog notice, 5-step HR timeline, and all 5 tracking statuses", () => {
+    expect(HALF_DAY_TRACKING_STATUSES).toEqual([
+      "Pending Attendance",
+      "Working Session In Progress",
+      "Attendance Completed",
+      "Attendance Incomplete",
+      "Leave Verified",
+    ]);
+
+    const pmDetails = getHalfDayDialogDetails(
+      {
+        leaveSession: "HALF_PM",
+        from: "2026-11-30",
+        to: "2026-11-30",
+        days: 0.5,
+      },
+      { perspective: "admin" }
+    );
+    expect(pmDetails).not.toBeNull();
+    expect(pmDetails?.sessionCode).toBe("HALF_PM");
+    expect(pmDetails?.noticeText).toContain("Half Day • Afternoon (PM)");
+    expect(pmDetails?.noticeText).toContain("Before the rest period");
+    expect(pmDetails?.morningIsWorking).toBe(true);
+    expect(pmDetails?.afternoonIsWorking).toBe(false);
+    expect(pmDetails?.timelineSteps).toEqual([
+      "Leave Approved",
+      "Staff Clock In",
+      "Working Session",
+      "Clock Out",
+      "Afternoon Leave Confirmed",
+    ]);
+
+    expect(getHalfDayStatusMeta("Pending Attendance").completedStepCount).toBe(1);
+    expect(getHalfDayStatusMeta("Working Session In Progress").completedStepCount).toBe(3);
+    expect(getHalfDayStatusMeta("Attendance Completed").completedStepCount).toBe(4);
+    expect(getHalfDayStatusMeta("Attendance Incomplete").isIncomplete).toBe(true);
+    expect(getHalfDayStatusMeta("Leave Verified").completedStepCount).toBe(5);
   });
 });

@@ -35,12 +35,14 @@ const attendanceVerificationService = require("./services/attendanceVerification
 const {
   isAnnualOrEmergencyLeave,
   isReplacementLeave,
+  resolveLeaveDaySession,
   formatDigestLeaveType,
   formatWorkingHoursDuration,
   sendNewLeaveRequestTelegramNotification,
   sendLeaveMcAttachmentTelegramNotification,
   sendLeaveStatusUpdateTelegramNotification,
   sendReplacementLeaveValidationTelegramNotification,
+  sendHalfDayAttendanceTelegramNotification,
   sendStaffOnLeaveTodayTelegramNotification,
   unpinTelegramMessage,
   unpinStaleStaffOnLeaveFromChat,
@@ -2868,6 +2870,34 @@ process.env.PGTZ = 'Asia/Kuala_Lumpur';
       );
     `).catch(() => {});
 
+    // Auto-migrate half_day_attendance_tracking table (tracks working-session compliance for Half Day AM/PM leaves)
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS half_day_attendance_tracking (
+        id SERIAL PRIMARY KEY,
+        leave_id INTEGER NOT NULL,
+        user_id VARCHAR(100) NOT NULL,
+        leave_date DATE NOT NULL,
+        half_day_session VARCHAR(20) NOT NULL,
+        tracking_status VARCHAR(40) NOT NULL DEFAULT 'Pending Attendance',
+        clock_in_at TIMESTAMPTZ,
+        clock_out_at TIMESTAMPTZ,
+        rest_cutoff_time VARCHAR(16),
+        telegram_message_id BIGINT,
+        telegram_incomplete_message_id BIGINT,
+        telegram_last_stage VARCHAR(30),
+        verified_by VARCHAR(100),
+        verified_by_name VARCHAR(255),
+        verified_at TIMESTAMPTZ,
+        notes TEXT,
+        updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (leave_id, leave_date)
+      );
+    `).catch(() => {});
+    await connection.query(`
+      CREATE INDEX IF NOT EXISTS idx_half_day_att_user_date
+        ON half_day_attendance_tracking (user_id, leave_date);
+    `).catch(() => {});
+
     // Auto-migrate activity_logs table
     await connection.query(`
       CREATE TABLE IF NOT EXISTS activity_logs (
@@ -5637,6 +5667,7 @@ cron.schedule(
   '5 0 * * *',
   async () => {
     await validateReplacementLeaves();
+    await reconcileHalfDayAttendanceTracking({ includeYesterday: true });
     await autoRejectPendingLeaves();
     await clearStaleStaffOnLeavePin(getMalaysiaTodayDateStr(), { checkLiveChat: true });
   },
@@ -5644,10 +5675,11 @@ cron.schedule(
 );
 
 // Subsidiary Attendance Verification & Stale Telegram Pin Reconciliation Jobs:
-// 1) Auto-Expire unapproved Pending Verification submissions & reconcile past-date pins (every 5 minutes)
+// 1) Auto-Expire unapproved Pending Verification submissions & reconcile past-date pins + half-day cutoffs (every 5 minutes)
 cron.schedule('*/5 * * * *', async () => {
   await attendanceVerificationService.runAttendanceExpiryJob(pgPool, notificationService);
   await reconcileStaffOnLeavePinAndDigest();
+  await reconcileHalfDayAttendanceTracking();
 });
 
 // 2) Soft-delete expired attendance proof photos after retention window (hourly)
@@ -5655,9 +5687,10 @@ cron.schedule('0 * * * *', async () => {
   await attendanceVerificationService.runPhotoRetentionCleanupJob(pgPool);
 });
 
-// Run initial pass shortly after server boot to catch any missed windows (including past-date Telegram pins)
+// Run initial pass shortly after server boot to catch any missed windows (including past-date Telegram pins & half-day tracking)
 setTimeout(() => {
   reconcileStaffOnLeavePinAndDigest({ forceLiveChatCheck: true }).catch(() => {});
+  reconcileHalfDayAttendanceTracking({ includeYesterday: true }).catch(() => {});
   attendanceVerificationService.runAttendanceExpiryJob(pgPool, notificationService).catch(() => {});
   attendanceVerificationService.runPhotoRetentionCleanupJob(pgPool).catch(() => {});
 }, 5000);
@@ -5832,6 +5865,10 @@ async function runStaffOnLeaveTodayDigest(targetDateStr = getMalaysiaTodayDateSt
          COALESCE(c.company_name, '') AS company_name,
          lr.leave_id,
          lr.leave_type,
+         COALESCE(lr.leave_session, 'FULL') AS leave_session,
+         COALESCE(lr.start_session, 'FULL') AS start_session,
+         COALESCE(lr.end_session, 'FULL') AS end_session,
+         lr.days,
          lr.reason,
          lr.cuti_ganti_tarikh,
          lr.start_date,
@@ -5854,15 +5891,29 @@ async function runStaffOnLeaveTodayDigest(targetDateStr = getMalaysiaTodayDateSt
       [targetDateStr]
     );
 
-    const seenStaffByType = new Set();
+    const seenStaffByType = new Map();
     const rows = [];
     for (const row of rawRows || []) {
       if (!isDigestLeaveActiveOnDate(row, targetDateStr)) continue;
       const typeKey = formatDigestLeaveType(row.leave_type);
       const dedupeKey = `${row.user_id}::${typeKey}`;
-      if (seenStaffByType.has(dedupeKey)) continue;
-      seenStaffByType.add(dedupeKey);
-      rows.push(row);
+      const rowDaySession = resolveLeaveDaySession(row, targetDateStr);
+      if (seenStaffByType.has(dedupeKey)) {
+        const prevEntry = seenStaffByType.get(dedupeKey);
+        const prevSession = resolveLeaveDaySession(prevEntry, targetDateStr);
+        if (
+          prevSession !== "FULL" &&
+          (rowDaySession === "FULL" || rowDaySession !== prevSession)
+        ) {
+          prevEntry.leave_session = "FULL";
+          prevEntry.start_session = "FULL";
+          prevEntry.end_session = "FULL";
+        }
+        continue;
+      }
+      const clonedRow = { ...row };
+      seenStaffByType.set(dedupeKey, clonedRow);
+      rows.push(clonedRow);
     }
 
     if (rows.length === 0) {
@@ -5981,48 +6032,597 @@ cron.schedule(
   { timezone: "Asia/Kuala_Lumpur" }
 );
 
-// Missing clock-in reminder: Runs at 09:15 AM Monday to Friday
-cron.schedule('15 9 * * 1-5', async () => {
-  try {
-    const todayStr = new Date().toISOString().split('T')[0];
+// ==========================================================
+// HALF-DAY LEAVE ATTENDANCE COMPLIANCE TRACKING & TELEGRAM
+// Statuses:
+//   - Pending Attendance
+//   - Working Session In Progress
+//   - Attendance Completed
+//   - Attendance Incomplete
+//   - Leave Verified
+// ==========================================================
+async function ensureHalfDayAttendanceTrackingTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS half_day_attendance_tracking (
+      id SERIAL PRIMARY KEY,
+      leave_id INTEGER NOT NULL,
+      user_id VARCHAR(100) NOT NULL,
+      leave_date DATE NOT NULL,
+      half_day_session VARCHAR(20) NOT NULL,
+      tracking_status VARCHAR(40) NOT NULL DEFAULT 'Pending Attendance',
+      clock_in_at TIMESTAMPTZ,
+      clock_out_at TIMESTAMPTZ,
+      rest_cutoff_time VARCHAR(16),
+      telegram_message_id BIGINT,
+      telegram_incomplete_message_id BIGINT,
+      telegram_last_stage VARCHAR(30),
+      verified_by VARCHAR(100),
+      verified_by_name VARCHAR(255),
+      verified_at TIMESTAMPTZ,
+      notes TEXT,
+      updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (leave_id, leave_date)
+    )
+  `).catch(() => {});
+}
 
-    // Check if today is an all-company holiday
-    const [holidays] = await pool.query(
-      `SELECT * FROM company_leave_calendar WHERE status = 'Active' AND ?::date BETWEEN start_date::date AND end_date::date`,
-      [todayStr]
+function getMytMinutesFromDate(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kuala_Lumpur",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+  const h = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
+  const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+  return h * 60 + m;
+}
+
+function parseHHMMToMinutes(timeStr, fallbackMinutes) {
+  if (!timeStr) return fallbackMinutes;
+  const parts = String(timeStr).trim().split(":");
+  if (parts.length < 2) return fallbackMinutes;
+  const h = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return fallbackMinutes;
+  return h * 60 + m;
+}
+
+async function resolveEmployeeRestSchedule(userId) {
+  const defaults = {
+    restStart: "13:00",
+    restEnd: "14:00",
+    restStartMins: 13 * 60,
+    restEndMins: 14 * 60,
+    amIncompleteCutoffMins: 18 * 60 + 30,
+  };
+  if (!userId) return defaults;
+  try {
+    const [rows] = await pool.query(
+      `SELECT bs.start_time, bs.end_time
+         FROM profiles p
+         LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
+         LEFT JOIN work_schedules ws
+           ON ws.company_id = COALESCE(
+             (SELECT cur.company_id FROM company_user_roles cur WHERE cur.user_id = p.user_id AND cur.status = 'active' ORDER BY cur.is_default DESC, cur.company_id DESC LIMIT 1),
+             b.company_id,
+             CASE WHEN UPPER(COALESCE(p.branch, '')) LIKE 'RV%' THEN 3 WHEN UPPER(COALESCE(p.branch, '')) = 'RAYRENT' THEN 2 ELSE 1 END
+           )
+          AND ws.status = 'active'
+         JOIN break_schedules bs ON bs.schedule_id = ws.id
+        WHERE p.user_id = ?
+        ORDER BY ws.id ASC, bs.id ASC
+        LIMIT 1`,
+      [userId]
     );
-    if (holidays.length > 0 && holidays.some(h => h.applies_to === 'all')) {
-      return;
+    const brk = rows?.[0];
+    if (brk && brk.start_time && brk.end_time) {
+      const restStart = String(brk.start_time).slice(0, 5);
+      const restEnd = String(brk.end_time).slice(0, 5);
+      return {
+        restStart,
+        restEnd,
+        restStartMins: parseHHMMToMinutes(restStart, 13 * 60),
+        restEndMins: parseHHMMToMinutes(restEnd, 14 * 60),
+        amIncompleteCutoffMins: 18 * 60 + 30,
+      };
+    }
+  } catch (_err) {}
+  return defaults;
+}
+
+function getHalfDayEntriesForLeave(leaveRow) {
+  if (!leaveRow) return [];
+  const startIso = toIsoDateOnly(leaveRow.start_date || leaveRow.from);
+  const endIso = toIsoDateOnly(leaveRow.end_date || leaveRow.to) || startIso;
+  if (!startIso) return [];
+
+  const sess = String(leaveRow.leave_session || leaveRow.leaveSession || "").trim().toUpperCase();
+  const sSess = String(leaveRow.start_session || leaveRow.startSession || "").trim().toUpperCase();
+  const eSess = String(leaveRow.end_session || leaveRow.endSession || "").trim().toUpperCase();
+
+  if (sess === "HALF_PM" || sess === "HALF_AM") {
+    return [{ leaveDate: startIso, halfDaySession: sess }];
+  }
+
+  if (startIso === endIso) {
+    if (sSess === "PM" || eSess === "PM") return [{ leaveDate: startIso, halfDaySession: "HALF_PM" }];
+    if (sSess === "AM" || eSess === "AM") return [{ leaveDate: startIso, halfDaySession: "HALF_AM" }];
+    return [];
+  }
+
+  const out = [];
+  if (sSess === "PM" || sSess === "AM") {
+    out.push({ leaveDate: startIso, halfDaySession: sSess === "PM" ? "HALF_PM" : "HALF_AM" });
+  }
+  if (eSess === "PM" || eSess === "AM") {
+    out.push({ leaveDate: endIso, halfDaySession: eSess === "PM" ? "HALF_PM" : "HALF_AM" });
+  }
+  return out;
+}
+
+async function ensureHalfDayTrackingRowsForLeave(leaveRow) {
+  if (!leaveRow || !leaveRow.leave_id || !leaveRow.user_id) return [];
+  const entries = getHalfDayEntriesForLeave(leaveRow);
+  if (entries.length === 0) return [];
+
+  await ensureHalfDayAttendanceTrackingTable();
+  const restCfg = await resolveEmployeeRestSchedule(leaveRow.user_id);
+
+  for (const entry of entries) {
+    await pool
+      .query(
+        `INSERT INTO half_day_attendance_tracking
+           (leave_id, user_id, leave_date, half_day_session, tracking_status, rest_cutoff_time, updated_at)
+         VALUES (?, ?, ?::date, ?, 'Pending Attendance', ?, CURRENT_TIMESTAMP)
+         ON CONFLICT (leave_id, leave_date) DO UPDATE
+           SET half_day_session = EXCLUDED.half_day_session,
+               rest_cutoff_time = COALESCE(half_day_attendance_tracking.rest_cutoff_time, EXCLUDED.rest_cutoff_time)`,
+        [
+          leaveRow.leave_id,
+          leaveRow.user_id,
+          entry.leaveDate,
+          entry.halfDaySession,
+          restCfg.restEnd,
+        ]
+      )
+      .catch(() => {});
+  }
+  return entries;
+}
+
+async function notifyHrAdminsOfIncompleteHalfDay({ employeeName, userId, leaveId, leaveDate, halfDaySession }) {
+  try {
+    const [hrRows] = await pool.query(
+      `SELECT DISTINCT p.user_id
+         FROM profiles p
+         LEFT JOIN user_role ur ON p.user_id = ur.user_id
+         LEFT JOIN roles r ON p.role_id = r.id
+        WHERE p.status = 'Active'
+          AND (
+            LOWER(COALESCE(ur.role, '')) IN ('hr_admin', 'managing_director', 'operation_manager')
+            OR LOWER(COALESCE(r.name, '')) LIKE '%hr%'
+          )`
+    );
+    const shortTag = halfDaySession === "HALF_AM" ? "AM" : "PM";
+    const sessionDesc =
+      halfDaySession === "HALF_AM"
+        ? "afternoon working session"
+        : "morning working session before the rest period";
+    for (const hr of hrRows || []) {
+      if (!hr.user_id || hr.user_id === userId) continue;
+      notificationService
+        .createNotification({
+          userId: hr.user_id,
+          title: `Half Day ${shortTag} Attendance Incomplete`,
+          message: `${employeeName} did not complete ${sessionDesc} for Approved Half Day ${shortTag} Leave (${leaveDate}). Pending HR Review.`,
+          type: "attendance",
+          scope: "team",
+          relatedLeaveId: leaveId,
+          sendPush: true,
+        })
+        .catch(() => {});
+    }
+  } catch (_err) {}
+}
+
+let halfDaySyncChain = Promise.resolve();
+
+function syncHalfDayAttendanceForUserDate(userId, targetDateStr = getMalaysiaTodayDateStr(), options = {}) {
+  const run = halfDaySyncChain.then(
+    () => runSyncHalfDayAttendanceForUserDate(userId, targetDateStr, options),
+    () => runSyncHalfDayAttendanceForUserDate(userId, targetDateStr, options)
+  );
+  halfDaySyncChain = run.catch(() => {});
+  return run;
+}
+
+async function runSyncHalfDayAttendanceForUserDate(
+  userId,
+  targetDateStr = getMalaysiaTodayDateStr(),
+  { allowIncompleteCheck = false, verifiedBy = null, verifiedByName = null } = {}
+) {
+  if (!userId || !targetDateStr) return { updated: 0 };
+  try {
+    await ensureHalfDayAttendanceTrackingTable();
+
+    const [leaveRows] = await pool.query(
+      `SELECT lr.leave_id, lr.user_id, lr.leave_type, lr.start_date, lr.end_date, lr.days,
+              COALESCE(lr.leave_session, 'FULL') AS leave_session,
+              COALESCE(lr.start_session, 'FULL') AS start_session,
+              COALESCE(lr.end_session, 'FULL') AS end_session,
+              lr.telegram_message_id AS leave_telegram_message_id,
+              p.full_name, p.branch, p.department
+         FROM leave_requests lr
+         JOIN profiles p ON p.user_id = lr.user_id
+        WHERE lr.user_id = ?
+          AND lr.status = 'Approved'
+          AND ?::date BETWEEN lr.start_date::date AND lr.end_date::date
+        ORDER BY lr.leave_id ASC`,
+      [userId, targetDateStr]
+    );
+
+    const halfDayLeaves = (leaveRows || []).filter((lr) => {
+      const sess = resolveLeaveDaySession(lr, targetDateStr);
+      return sess === "HALF_PM" || sess === "HALF_AM";
+    });
+
+    if (halfDayLeaves.length === 0) return { updated: 0 };
+
+    const restCfg = await resolveEmployeeRestSchedule(userId);
+    const { dateStr: todayMyt, hour: nowHour, minute: nowMinute } = getMalaysiaNowParts();
+    const nowMytMins = nowHour * 60 + nowMinute;
+
+    const [attRows] = await pool.query(
+      `SELECT attendance_id, clock_in, clock_out, verification_status,
+              clock_in_verification_status, clock_out_verification_status
+         FROM attendances
+        WHERE user_id = ?
+          AND (clock_in AT TIME ZONE 'Asia/Kuala_Lumpur')::date = ?::date
+          AND COALESCE(verification_status, 'Approved') NOT IN ('Rejected', 'Expired')
+        ORDER BY clock_in ASC`,
+      [userId, targetDateStr]
+    );
+
+    let updatedCount = 0;
+
+    for (const lr of halfDayLeaves) {
+      const halfDaySession = resolveLeaveDaySession(lr, targetDateStr);
+      await ensureHalfDayTrackingRowsForLeave(lr);
+
+      const [existingTrackRows] = await pool.query(
+        `SELECT * FROM half_day_attendance_tracking
+          WHERE leave_id = ? AND leave_date = ?::date
+          LIMIT 1`,
+        [lr.leave_id, targetDateStr]
+      );
+      const existingRow = existingTrackRows?.[0] || null;
+      if (!existingRow) continue;
+
+      let chosenClockIn = null;
+      let chosenClockOut = null;
+      let completedWithinWindow = false;
+      let windowPassed = false;
+
+      if (halfDaySession === "HALF_PM") {
+        // Morning working session: clock in during morning, clock out before/by end of rest period (default 14:00 MYT)
+        const morningPunches = (attRows || []).filter((a) => {
+          const inMins = getMytMinutesFromDate(a.clock_in);
+          return inMins !== null && inMins < restCfg.restEndMins;
+        });
+        const candidateList = morningPunches.length > 0 ? morningPunches : attRows || [];
+        if (candidateList.length > 0) {
+          chosenClockIn = candidateList[0].clock_in || null;
+          const onTimeOutPunch = candidateList.find((a) => {
+            if (!a.clock_out) return false;
+            const outMins = getMytMinutesFromDate(a.clock_out);
+            return outMins !== null && outMins <= restCfg.restEndMins;
+          });
+          if (onTimeOutPunch) {
+            chosenClockOut = onTimeOutPunch.clock_out;
+            completedWithinWindow = true;
+          } else {
+            const anyOut = candidateList.filter((a) => a.clock_out).slice(-1)[0];
+            chosenClockOut = anyOut?.clock_out || null;
+          }
+        }
+        windowPassed =
+          targetDateStr < todayMyt ||
+          (targetDateStr === todayMyt && nowMytMins >= restCfg.restEndMins);
+      } else {
+        // HALF_AM: Afternoon working session after morning leave
+        const afternoonPunches = (attRows || []).filter((a) => {
+          const inMins = getMytMinutesFromDate(a.clock_in);
+          return inMins !== null && inMins >= 12 * 60;
+        });
+        const candidateList = afternoonPunches.length > 0 ? afternoonPunches : attRows || [];
+        if (candidateList.length > 0) {
+          chosenClockIn = candidateList[0].clock_in || null;
+          const lastOut = candidateList.filter((a) => a.clock_out).slice(-1)[0];
+          if (lastOut?.clock_out) {
+            chosenClockOut = lastOut.clock_out;
+            completedWithinWindow = true;
+          }
+        }
+        windowPassed =
+          targetDateStr < todayMyt ||
+          (targetDateStr === todayMyt && nowMytMins >= restCfg.amIncompleteCutoffMins);
+      }
+
+      let nextStatus = existingRow.tracking_status || "Pending Attendance";
+      let tgStage = null;
+
+      if (existingRow.tracking_status === "Leave Verified") {
+        nextStatus = "Leave Verified";
+        if (completedWithinWindow) tgStage = "completed";
+      } else if (completedWithinWindow) {
+        nextStatus = verifiedBy ? "Leave Verified" : "Attendance Completed";
+        tgStage = "completed";
+      } else if (allowIncompleteCheck && windowPassed) {
+        nextStatus = "Attendance Incomplete";
+        tgStage = "incomplete";
+      } else if (chosenClockIn && !chosenClockOut) {
+        nextStatus = "Working Session In Progress";
+        tgStage = "started";
+      } else {
+        nextStatus = "Pending Attendance";
+        tgStage = null;
+      }
+
+      const prevStatus = existingRow.tracking_status;
+      await pool.query(
+        `UPDATE half_day_attendance_tracking
+            SET tracking_status = ?,
+                clock_in_at = ?,
+                clock_out_at = ?,
+                rest_cutoff_time = ?,
+                verified_by = COALESCE(?, verified_by),
+                verified_by_name = COALESCE(?, verified_by_name),
+                verified_at = CASE WHEN ? IS NOT NULL AND verified_at IS NULL THEN CURRENT_TIMESTAMP ELSE verified_at END,
+                updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?`,
+        [
+          nextStatus,
+          chosenClockIn,
+          completedWithinWindow ? chosenClockOut : chosenClockOut,
+          restCfg.restEnd,
+          verifiedBy,
+          verifiedByName,
+          verifiedBy,
+          existingRow.id,
+        ]
+      );
+
+      // Dispatch Telegram update when entering a new stage
+      const prevStage = String(existingRow.telegram_last_stage || "").trim().toLowerCase();
+      if (tgStage && tgStage !== prevStage) {
+        const shouldSkip =
+          (tgStage === "started" && prevStage === "completed") ||
+          (tgStage === "incomplete" && prevStage === "completed");
+
+        if (!shouldSkip) {
+          try {
+            const isIncompleteAlert = tgStage === "incomplete";
+            const tgRes = await sendHalfDayAttendanceTelegramNotification(
+              {
+                stage: tgStage,
+                tracking_status: nextStatus,
+                half_day_session: halfDaySession,
+                full_name: lr.full_name || userId,
+                user_id: userId,
+                leave_date: targetDateStr,
+                clock_in_at: chosenClockIn,
+                clock_out_at: isIncompleteAlert ? null : chosenClockOut,
+                leave_telegram_message_id: lr.leave_telegram_message_id || null,
+              },
+              {
+                existingMessageId: existingRow.telegram_message_id || null,
+                replyToMessageId: isIncompleteAlert
+                  ? existingRow.telegram_message_id || lr.leave_telegram_message_id || null
+                  : lr.leave_telegram_message_id || null,
+                forceNewMessage: isIncompleteAlert,
+              }
+            );
+
+            if (tgRes && !tgRes.skipped) {
+              if (isIncompleteAlert) {
+                await pool
+                  .query(
+                    `UPDATE half_day_attendance_tracking
+                        SET telegram_incomplete_message_id = COALESCE(?, telegram_incomplete_message_id),
+                            telegram_last_stage = 'incomplete',
+                            updated_at = CURRENT_TIMESTAMP
+                      WHERE id = ?`,
+                    [tgRes.messageId || null, existingRow.id]
+                  )
+                  .catch(() => {});
+
+                await notifyHrAdminsOfIncompleteHalfDay({
+                  employeeName: lr.full_name || userId,
+                  userId,
+                  leaveId: lr.leave_id,
+                  leaveDate: targetDateStr,
+                  halfDaySession,
+                });
+              } else {
+                await pool
+                  .query(
+                    `UPDATE half_day_attendance_tracking
+                        SET telegram_message_id = COALESCE(?, telegram_message_id),
+                            telegram_last_stage = ?,
+                            updated_at = CURRENT_TIMESTAMP
+                      WHERE id = ?`,
+                    [tgRes.messageId || existingRow.telegram_message_id || null, tgStage, existingRow.id]
+                  )
+                  .catch(() => {});
+              }
+            }
+          } catch (tgHalfErr) {
+            console.error(
+              "Half-day attendance Telegram notification warning:",
+              tgHalfErr?.response?.data || tgHalfErr.message
+            );
+          }
+        }
+      }
+
+      if (prevStatus !== nextStatus) {
+        updatedCount++;
+        broadcastPresenceUpdate({
+          type: "leave-status",
+          leaveId: lr.leave_id,
+          userId,
+          halfDayTrackingStatus: nextStatus,
+        });
+      }
     }
 
-    // Find active employees who have not clocked in today and are not on approved leave today
-    const [missingEmps] = await pool.query(`
-      SELECT p.user_id, p.full_name
-      FROM profiles p
-      WHERE p.status = 'Active'
-        AND p.user_id NOT IN (
-          SELECT DISTINCT user_id FROM attendances WHERE clock_in::date = CURRENT_DATE
-        )
-        AND p.user_id NOT IN (
-          SELECT DISTINCT user_id FROM leave_requests 
-          WHERE status = 'Approved' 
-            AND CURRENT_DATE BETWEEN start_date::date AND end_date::date
-        )
-    `);
+    return { updated: updatedCount };
+  } catch (err) {
+    console.warn("syncHalfDayAttendanceForUserDate warning:", err.message);
+    return { updated: 0, error: err.message };
+  }
+}
 
-    for (const emp of missingEmps) {
-      await notificationService.createNotification({
-        userId: emp.user_id,
-        title: 'Missing Clock-in Reminder',
-        message: `Hi ${emp.full_name}, you haven't clocked in for today yet. Please remember to clock in if you are on duty.`,
-        type: 'attendance',
-        sendPush: true,
-      });
+let isReconcilingHalfDayAttendance = false;
+
+async function reconcileHalfDayAttendanceTracking({ includeYesterday = false } = {}) {
+  if (isReconcilingHalfDayAttendance) return;
+  isReconcilingHalfDayAttendance = true;
+  try {
+    await ensureHalfDayAttendanceTrackingTable();
+    const todayStr = getMalaysiaTodayDateStr();
+    const datesToCheck = [todayStr];
+    if (includeYesterday) {
+      const [yRows] = await pool
+        .query(`SELECT (?::date - INTERVAL '1 day')::date AS yesterday`, [todayStr])
+        .catch(() => [[]]);
+      const yIso = toIsoDateOnly(yRows?.[0]?.yesterday);
+      if (yIso) datesToCheck.unshift(yIso);
+    }
+
+    for (const dStr of datesToCheck) {
+      const [candidates] = await pool.query(
+        `SELECT DISTINCT lr.user_id
+           FROM leave_requests lr
+          WHERE lr.status = 'Approved'
+            AND ?::date BETWEEN lr.start_date::date AND lr.end_date::date
+            AND (
+              UPPER(COALESCE(lr.leave_session, 'FULL')) IN ('HALF_PM', 'HALF_AM')
+              OR UPPER(COALESCE(lr.start_session, 'FULL')) IN ('AM', 'PM')
+              OR UPPER(COALESCE(lr.end_session, 'FULL')) IN ('AM', 'PM')
+            )`,
+        [dStr]
+      );
+      for (const row of candidates || []) {
+        if (row?.user_id) {
+          await syncHalfDayAttendanceForUserDate(row.user_id, dStr, {
+            allowIncompleteCheck: true,
+          });
+        }
+      }
     }
   } catch (err) {
-    console.error('Missing clock-in reminder cron error:', err);
+    console.warn("reconcileHalfDayAttendanceTracking warning:", err.message);
+  } finally {
+    isReconcilingHalfDayAttendance = false;
   }
-});
+}
+
+// Half Day PM rest-period cutoff check: Runs at 02:00 PM Malaysia Time (after 1:00–2:00 PM rest period)
+cron.schedule(
+  "0 14 * * *",
+  async () => {
+    await reconcileHalfDayAttendanceTracking();
+  },
+  { timezone: "Asia/Kuala_Lumpur" }
+);
+
+// Half Day AM afternoon working-session cutoff check: Runs at 06:30 PM Malaysia Time
+cron.schedule(
+  "30 18 * * *",
+  async () => {
+    await reconcileHalfDayAttendanceTracking();
+  },
+  { timezone: "Asia/Kuala_Lumpur" }
+);
+
+// Missing clock-in reminder: Runs at 09:15 AM Monday to Friday (Malaysia Time)
+cron.schedule(
+  '15 9 * * 1-5',
+  async () => {
+    try {
+      const todayStr = getMalaysiaTodayDateStr();
+
+      // Check if today is an all-company holiday
+      const [holidays] = await pool.query(
+        `SELECT * FROM company_leave_calendar WHERE status = 'Active' AND ?::date BETWEEN start_date::date AND end_date::date`,
+        [todayStr]
+      );
+      if (holidays.length > 0 && holidays.some((h) => h.applies_to === 'all')) {
+        return;
+      }
+
+      // Find active employees who have not clocked in today in MYT
+      const [unclockedEmps] = await pool.query(
+        `SELECT p.user_id, p.full_name
+           FROM profiles p
+          WHERE p.status = 'Active'
+            AND p.user_id NOT IN (
+              SELECT DISTINCT user_id
+                FROM attendances
+               WHERE (clock_in AT TIME ZONE 'Asia/Kuala_Lumpur')::date = ?::date
+                 AND COALESCE(verification_status, 'Approved') NOT IN ('Rejected', 'Expired')
+            )`,
+        [todayStr]
+      );
+
+      // Fetch today's approved leaves so Full Day & Half Day AM skip 9:15 AM reminder,
+      // while Half Day PM STILL receives a morning working-session reminder!
+      const [todayLeaves] = await pool.query(
+        `SELECT user_id, start_date, end_date,
+                COALESCE(leave_session, 'FULL') AS leave_session,
+                COALESCE(start_session, 'FULL') AS start_session,
+                COALESCE(end_session, 'FULL') AS end_session
+           FROM leave_requests
+          WHERE status = 'Approved'
+            AND ?::date BETWEEN start_date::date AND end_date::date`,
+        [todayStr]
+      );
+
+      const leaveByUser = new Map();
+      for (const lr of todayLeaves || []) {
+        const sess = resolveLeaveDaySession(lr, todayStr);
+        const prev = leaveByUser.get(lr.user_id);
+        if (!prev || sess === "FULL" || (prev !== sess && prev !== "FULL")) {
+          leaveByUser.set(lr.user_id, prev && prev !== sess ? "FULL" : sess);
+        }
+      }
+
+      for (const emp of unclockedEmps || []) {
+        const empSess = leaveByUser.get(emp.user_id);
+        if (empSess === "FULL" || empSess === "HALF_AM") continue;
+
+        const isHalfPm = empSess === "HALF_PM";
+        await notificationService.createNotification({
+          userId: emp.user_id,
+          title: isHalfPm ? 'Half Day PM — Morning Clock-In Required' : 'Missing Clock-in Reminder',
+          message: isHalfPm
+            ? `Hi ${emp.full_name}, your Half Day • Afternoon (PM) leave starts after the rest period. Please clock in and clock out for your morning working session.`
+            : `Hi ${emp.full_name}, you haven't clocked in for today yet. Please remember to clock in if you are on duty.`,
+          type: 'attendance',
+          sendPush: true,
+        });
+      }
+    } catch (err) {
+      console.error('Missing clock-in reminder cron error:', err);
+    }
+  },
+  { timezone: 'Asia/Kuala_Lumpur' }
+);
 
 
 function formatDeptForApprover(dept) {
@@ -6038,6 +6638,7 @@ function formatDeptForApprover(dept) {
 }
 
 app.get("/api/leave-requests", async (req, res) => {
+  await ensureHalfDayAttendanceTrackingTable();
   let userId = safeString(req.query.userId || req.query.user_id);
   const viewerId = safeString(
     req.query.viewerId ||
@@ -6214,6 +6815,24 @@ app.get("/api/leave-requests", async (req, res) => {
             )
           ) FROM replacement_leave_requests rlr WHERE rlr.leave_request_id = lr.leave_id
         ) AS replacement_validations,
+        (
+          SELECT json_agg(
+            json_build_object(
+              'id', hdt.id,
+              'leave_date', hdt.leave_date,
+              'half_day_session', hdt.half_day_session,
+              'tracking_status', hdt.tracking_status,
+              'clock_in_at', hdt.clock_in_at,
+              'clock_out_at', hdt.clock_out_at,
+              'rest_cutoff_time', hdt.rest_cutoff_time,
+              'verified_by', hdt.verified_by,
+              'verified_by_name', hdt.verified_by_name,
+              'verified_at', hdt.verified_at,
+              'notes', hdt.notes,
+              'updated_at', hdt.updated_at
+            ) ORDER BY hdt.leave_date ASC
+          ) FROM half_day_attendance_tracking hdt WHERE hdt.leave_id = lr.leave_id
+        ) AS half_day_tracking,
         (
           SELECT json_agg(
             json_build_object(
@@ -7028,10 +7647,19 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
           ).catch(() => {});
         }
         if (
-          String(initialStatus || "").trim().toLowerCase() === "approved" &&
-          isLeaveActiveOnDate(leaveData?.start_date, leaveData?.end_date)
+          String(initialStatus || "").trim().toLowerCase() === "approved"
         ) {
-          await sendStaffOnLeaveTodayDigest();
+          const entries = await ensureHalfDayTrackingRowsForLeave(leaveData);
+          if (isLeaveActiveOnDate(leaveData?.start_date, leaveData?.end_date)) {
+            await sendStaffOnLeaveTodayDigest();
+          }
+          for (const entry of entries) {
+            if (entry.leaveDate <= getMalaysiaTodayDateStr()) {
+              await syncHalfDayAttendanceForUserDate(leaveData.user_id, entry.leaveDate, {
+                allowIncompleteCheck: entry.leaveDate < getMalaysiaTodayDateStr(),
+              });
+            }
+          }
         }
       } catch (tgErr) {
         console.error("Failed to send Telegram leave notification:", tgErr?.response?.data || tgErr.message);
@@ -7640,11 +8268,28 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
             );
 
             const normalizedNextStatus = String(nextStatus || "").trim().toLowerCase();
-            if (
-              ["approved", "rejected", "cancelled", "canceled"].includes(normalizedNextStatus) &&
-              isLeaveActiveOnDate(leaveData?.start_date, leaveData?.end_date)
+            if (normalizedNextStatus === "approved") {
+              const entries = await ensureHalfDayTrackingRowsForLeave(leaveData);
+              if (isLeaveActiveOnDate(leaveData?.start_date, leaveData?.end_date)) {
+                await sendStaffOnLeaveTodayDigest();
+              }
+              const todayStr = getMalaysiaTodayDateStr();
+              for (const entry of entries) {
+                if (entry.leaveDate <= todayStr) {
+                  await syncHalfDayAttendanceForUserDate(leaveData.user_id, entry.leaveDate, {
+                    allowIncompleteCheck: entry.leaveDate < todayStr,
+                  });
+                }
+              }
+            } else if (
+              ["rejected", "cancelled", "canceled"].includes(normalizedNextStatus)
             ) {
-              await sendStaffOnLeaveTodayDigest();
+              await pool
+                .query(`DELETE FROM half_day_attendance_tracking WHERE leave_id = ?`, [leaveId])
+                .catch(() => {});
+              if (isLeaveActiveOnDate(leaveData?.start_date, leaveData?.end_date)) {
+                await sendStaffOnLeaveTodayDigest();
+              }
             }
           } catch (tgStatusErr) {
             console.error(
@@ -7921,6 +8566,122 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
 
   } catch (err) {
     console.error("Update Leave Request Error:", err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ===============================
+// VERIFY HALF-DAY LEAVE ATTENDANCE (HR / APPROVER CONFIRMATION -> Leave Verified)
+// ===============================
+app.post("/api/leave-requests/:id/verify-half-day", async (req, res) => {
+  const leaveId = parseInt(req.params.id, 10);
+  const actorId = safeString(req.body?.actor_id || req.headers["x-user-id"]);
+  const actorRole = safeString(req.body?.role || req.headers["x-user-role"]);
+  const targetLeaveDate = safeString(req.body?.leave_date);
+  const notes = safeString(req.body?.notes);
+
+  if (!Number.isFinite(leaveId)) {
+    return res.status(400).json({ success: false, error: "Invalid leave ID." });
+  }
+  if (!actorId) {
+    return res.status(400).json({ success: false, error: "Verifier identity is required." });
+  }
+
+  try {
+    await ensureHalfDayAttendanceTrackingTable();
+
+    const [leaveRows] = await pool.query(
+      `SELECT lr.*, p.full_name
+         FROM leave_requests lr
+         JOIN profiles p ON p.user_id = lr.user_id
+        WHERE lr.leave_id = ?
+        LIMIT 1`,
+      [leaveId]
+    );
+    const leaveRow = leaveRows?.[0];
+    if (!leaveRow) {
+      return res.status(404).json({ success: false, error: "Leave request not found." });
+    }
+    if (String(leaveRow.user_id).toLowerCase() === actorId.toLowerCase()) {
+      return res.status(403).json({ success: false, error: "You cannot verify your own half-day leave." });
+    }
+
+    const normRole = safeLower(actorRole).replace(/[\s-]+/g, "_");
+    const allowedRoles = [
+      "hr_admin",
+      "hr",
+      "admin",
+      "managing_director",
+      "md",
+      "operation_manager",
+      "finance_manager",
+      "branch_leader",
+      "head_of_department",
+      "hod",
+      "assure_leader",
+      "superadmin",
+    ];
+    if (normRole && !allowedRoles.some((r) => normRole.includes(r))) {
+      const hrAllowed = await verifyHrReviewerPermission(pgPool, actorId, actorRole);
+      if (!hrAllowed) {
+        return res.status(403).json({ success: false, error: "Unauthorized to verify half-day leave." });
+      }
+    }
+
+    const [actorRows] = await pool.query(
+      `SELECT full_name FROM profiles WHERE user_id = ? LIMIT 1`,
+      [actorId]
+    );
+    const actorName = actorRows?.[0]?.full_name || actorId;
+
+    await ensureHalfDayTrackingRowsForLeave(leaveRow);
+
+    if (targetLeaveDate) {
+      await pool.query(
+        `UPDATE half_day_attendance_tracking
+            SET tracking_status = 'Leave Verified',
+                verified_by = ?,
+                verified_by_name = ?,
+                verified_at = CURRENT_TIMESTAMP,
+                notes = COALESCE(NULLIF(?, ''), notes),
+                updated_at = CURRENT_TIMESTAMP
+          WHERE leave_id = ? AND leave_date = ?::date`,
+        [actorId, actorName, notes, leaveId, targetLeaveDate]
+      );
+    } else {
+      await pool.query(
+        `UPDATE half_day_attendance_tracking
+            SET tracking_status = 'Leave Verified',
+                verified_by = ?,
+                verified_by_name = ?,
+                verified_at = CURRENT_TIMESTAMP,
+                notes = COALESCE(NULLIF(?, ''), notes),
+                updated_at = CURRENT_TIMESTAMP
+          WHERE leave_id = ?`,
+        [actorId, actorName, notes, leaveId]
+      );
+    }
+
+    const [updatedRows] = await pool.query(
+      `SELECT * FROM half_day_attendance_tracking WHERE leave_id = ? ORDER BY leave_date ASC`,
+      [leaveId]
+    );
+
+    await logLeaveDiscussionSystemActivity(
+      leaveId,
+      `Half-day attendance & leave verified by ${actorName}.`
+    ).catch(() => {});
+
+    broadcastPresenceUpdate({
+      type: "leave-status",
+      leaveId,
+      userId: leaveRow.user_id,
+      halfDayTrackingStatus: "Leave Verified",
+    });
+
+    res.json({ success: true, half_day_tracking: updatedRows || [] });
+  } catch (err) {
+    console.error("Verify Half-Day Leave Error:", err);
     res.status(500).json({ success: false, error: err.message });
   }
 });
@@ -10308,19 +11069,47 @@ app.get("/api/attendance-status", async (req, res) => {
       });
     }
 
-    const [leaveRows] = await pool.query(`
-      SELECT status FROM leave_requests 
-      WHERE user_id = ? AND status = 'Approved' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date
-    `, [empId]);
+    const todayStr = getMalaysiaTodayDateStr();
+    const [leaveRows] = await pool.query(
+      `SELECT leave_id, leave_type, start_date, end_date, days, status,
+              COALESCE(leave_session, 'FULL') AS leave_session,
+              COALESCE(start_session, 'FULL') AS start_session,
+              COALESCE(end_session, 'FULL') AS end_session
+         FROM leave_requests
+        WHERE user_id = ?
+          AND status = 'Approved'
+          AND ?::date BETWEEN start_date::date AND end_date::date
+        ORDER BY leave_id DESC`,
+      [empId, todayStr]
+    );
 
-    const isOnLeave = leaveRows.length > 0;
+    let effectiveLeaveSession = null;
+    let activeHalfDayLeaveRow = null;
+    for (const lr of leaveRows || []) {
+      if (!isDigestLeaveActiveOnDate(lr, todayStr)) continue;
+      const daySess = resolveLeaveDaySession(lr, todayStr);
+      if (!effectiveLeaveSession) {
+        effectiveLeaveSession = daySess;
+        if (daySess === "HALF_PM" || daySess === "HALF_AM") {
+          activeHalfDayLeaveRow = lr;
+        }
+      } else if (effectiveLeaveSession !== daySess) {
+        effectiveLeaveSession = "FULL";
+        activeHalfDayLeaveRow = null;
+      }
+    }
 
-      const [outstationRows] = await pool.query(`
+    const isFullDayLeave = effectiveLeaveSession === "FULL";
+    const isHalfDayLeave =
+      effectiveLeaveSession === "HALF_PM" || effectiveLeaveSession === "HALF_AM";
+    const isOnLeave = isFullDayLeave;
+
+    const [outstationRows] = await pool.query(`
         SELECT * FROM outstation_assignments 
         WHERE user_id = ? AND status != 'Cancelled' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date
       `, [empId]);
       
-      const isOutstation = outstationRows.length > 0;
+    const isOutstation = outstationRows.length > 0;
 
     const [rows] = await pool.query(`
       SELECT * FROM attendances
@@ -10368,23 +11157,58 @@ app.get("/api/attendance-status", async (req, res) => {
           attendanceRequired: false,
           clockInAllowed: false
         };
-      } else if (isOnLeave) {
+      } else if (isFullDayLeave) {
         attendanceStatus = {
           type: "APPROVED_LEAVE",
-          name: "Approved Leave",
+          name: "Approved Full Day Leave",
+          session: "FULL",
           attendanceRequired: false,
+          clockInAllowed: true
+        };
+      } else if (isHalfDayLeave && activeHalfDayLeaveRow) {
+        await ensureHalfDayAttendanceTrackingTable();
+        const [trackRows] = await pool
+          .query(
+            `SELECT tracking_status, clock_in_at, clock_out_at, rest_cutoff_time
+               FROM half_day_attendance_tracking
+              WHERE leave_id = ? AND leave_date = ?::date
+              LIMIT 1`,
+            [activeHalfDayLeaveRow.leave_id, todayStr]
+          )
+          .catch(() => [[]]);
+        const trackRow = trackRows?.[0] || null;
+        const isPm = effectiveLeaveSession === "HALF_PM";
+
+        attendanceStatus = {
+          type: isPm ? "HALF_DAY_PM" : "HALF_DAY_AM",
+          name: isPm ? "Half Day • Afternoon (PM)" : "Half Day • Morning (AM)",
+          session: effectiveLeaveSession,
+          leaveId: activeHalfDayLeaveRow.leave_id,
+          leaveType: activeHalfDayLeaveRow.leave_type,
+          trackingStatus:
+            trackRow?.tracking_status ||
+            (rows.length > 0 ? "Working Session In Progress" : "Pending Attendance"),
+          clockInAt: trackRow?.clock_in_at || rows[0]?.clock_in || null,
+          clockOutAt: trackRow?.clock_out_at || null,
+          restCutoffTime: trackRow?.rest_cutoff_time || "14:00",
+          workingSessionLabel: isPm
+            ? "Morning: Working Session (Clock In & Clock Out Required Before Rest)"
+            : "Afternoon: Working Session (Clock In & Clock Out Required After Rest)",
+          leaveSessionLabel: isPm
+            ? "Afternoon: On Leave (Approved Half Day PM)"
+            : "Morning: On Leave (Approved Half Day AM)",
+          attendanceRequired: true,
           clockInAllowed: true
         };
       }
     }
-
-
 
     res.json({
       success: true,
       active: rows.length > 0,
       record: rows[0] || null,
       isOnLeave: isOnLeave,
+      isHalfDayLeave: isHalfDayLeave,
       isOutstation: isOutstation,
       attendanceStatus: attendanceStatus
     });
@@ -11044,6 +11868,7 @@ app.post("/api/attendance", async (req, res) => {
 
     res.json({ success: true, record: rows[0], isOnOutstation: outstationRows.length > 0 });
     broadcastPresenceUpdate({ type: 'clock-in', userId: user_id, attendanceType: finalType, location: finalLocation });
+    syncHalfDayAttendanceForUserDate(user_id, getMalaysiaTodayDateStr()).catch(() => {});
 
     // --- SEND LATE EMAIL ---
     try {
@@ -11295,6 +12120,7 @@ app.post("/api/clock-out", async (req, res) => {
 
     res.json({ success: true, record: rows[0] });
     broadcastPresenceUpdate({ type: 'clock-out', userId: user_id });
+    syncHalfDayAttendanceForUserDate(user_id, getMalaysiaTodayDateStr()).catch(() => {});
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -11491,6 +12317,15 @@ app.post("/api/attendance/:attendanceId/review", async (req, res) => {
     }).catch((e) => console.error('Review notification error:', e.message));
 
     broadcastPresenceUpdate({ type: 'attendance-reviewed', attendanceId, userId: att.user_id, status: newStatus });
+    if (att.clock_in) {
+      const attDateIso = toIsoDateOnly(att.clock_in);
+      if (attDateIso) {
+        syncHalfDayAttendanceForUserDate(att.user_id, attDateIso, {
+          verifiedBy: decision === 'approve' ? reviewerId : null,
+          verifiedByName: decision === 'approve' ? reviewerName : null,
+        }).catch(() => {});
+      }
+    }
     res.json({ success: true, record: updated });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
@@ -11582,6 +12417,15 @@ app.post("/api/attendance/:attendanceId/override", async (req, res) => {
     }).catch((e) => console.error('Override notification error:', e.message));
 
     broadcastPresenceUpdate({ type: 'attendance-overridden', attendanceId, userId: att.user_id });
+    if (att.clock_in) {
+      const attDateIso = toIsoDateOnly(att.clock_in);
+      if (attDateIso) {
+        syncHalfDayAttendanceForUserDate(att.user_id, attDateIso, {
+          verifiedBy: overrideBy,
+          verifiedByName: overrideByName,
+        }).catch(() => {});
+      }
+    }
     res.json({ success: true, record: updated });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
