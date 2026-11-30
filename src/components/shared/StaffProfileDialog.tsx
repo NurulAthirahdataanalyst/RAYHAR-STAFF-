@@ -3039,15 +3039,16 @@ export function StaffProfileDialog({
 
       {/* Add User Modal */}
       <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
-        <DialogContent className="sm:max-w-xl md:max-w-2xl overflow-hidden p-0 border-0 border-none shadow-2xl rounded-3xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
-          <DialogHeader className="bg-[#942392] p-6 text-white border-b border-white/20 shrink-0 text-left">
+        <DialogContent className="sm:max-w-xl md:max-w-2xl max-h-[90vh] flex flex-col gap-0 overflow-hidden p-0 border-0 border-none shadow-2xl rounded-3xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
+          <DialogHeader className="bg-[#942392] px-6 py-5 text-white border-b border-white/20 shrink-0 text-left">
             <DialogTitle className="text-white font-black uppercase tracking-tight text-lg m-0">Add New Staff</DialogTitle>
             <DialogDescription className="text-white/80 text-xs font-bold uppercase tracking-wider m-0 mt-1">
               Create a new user account for an employee. They will be assigned to the selected branch.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSignup} className="p-6 space-y-4 bg-card">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={handleSignup} className="flex flex-col flex-1 min-h-0 bg-card">
+            <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Full Name */}
               <div className="space-y-1.5 md:col-span-2">
                 <Label htmlFor="signup-name" className="text-[10px] font-black uppercase tracking-widest text-foreground">
@@ -3224,9 +3225,10 @@ export function StaffProfileDialog({
                   required
                 />
               </div>
+              </div>
             </div>
             
-            <div className="border-t border-border/60 pt-4 mt-6 flex items-center justify-end gap-3">
+            <div className="shrink-0 border-t border-border/60 px-6 py-4 bg-card flex items-center justify-end gap-3">
               <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)} className="rounded-xl px-5 h-10 text-xs font-bold uppercase tracking-wider">
                 Cancel
               </Button>
@@ -3327,8 +3329,8 @@ export function StaffProfileDialog({
 
       {/* EDIT PERSONAL INFO MODAL (HR ONLY) */}
       <Dialog open={isEditPersonalModalOpen} onOpenChange={setIsEditPersonalModalOpen}>
-        <DialogContent className="sm:max-w-xl md:max-w-3xl lg:max-w-4xl overflow-hidden p-0 border-0 border-none shadow-2xl rounded-3xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
-          <DialogHeader className="bg-[#942392] p-6 text-white border-b border-white/20 shrink-0 text-left">
+        <DialogContent className="sm:max-w-xl md:max-w-3xl lg:max-w-4xl max-h-[90vh] flex flex-col gap-0 overflow-hidden p-0 border-0 border-none shadow-2xl rounded-3xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
+          <DialogHeader className="bg-[#942392] px-6 py-5 text-white border-b border-white/20 shrink-0 text-left">
             <DialogTitle className="text-white font-black uppercase tracking-tight text-lg m-0 flex items-center gap-2">
               <Edit className="w-5 h-5 text-white" />
               Edit Employee Details
@@ -3338,8 +3340,9 @@ export function StaffProfileDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSavePersonalInfo} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <form onSubmit={handleSavePersonalInfo} className="flex flex-col flex-1 min-h-0 bg-card">
+            <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Full Name */}
               <div className="space-y-1.5">
                 <Label htmlFor="edit-full-name" className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Full Name *</Label>
@@ -3645,8 +3648,9 @@ export function StaffProfileDialog({
                 </div>
               </div>
             </div>
+            </div>
 
-            <DialogFooter className="pt-4 border-t border-border flex justify-end gap-2">
+            <DialogFooter className="shrink-0 px-6 py-4 bg-card border-t border-border/60 flex items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"

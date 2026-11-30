@@ -2560,15 +2560,16 @@ export default function Employees() {
 
       {/* Add User Modal - 4-Column Desktop Layout */}
       <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
-        <DialogContent className="sm:max-w-4xl md:max-w-5xl lg:max-w-6xl w-full overflow-hidden p-0 border-0 border-none shadow-2xl rounded-3xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
-          <DialogHeader className="bg-[#942392] p-6 text-white border-b border-white/20 shrink-0 text-left">
+        <DialogContent className="sm:max-w-4xl md:max-w-5xl lg:max-w-6xl w-full max-h-[90vh] flex flex-col gap-0 overflow-hidden p-0 border-0 border-none shadow-2xl rounded-3xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
+          <DialogHeader className="bg-[#942392] px-6 py-5 text-white border-b border-white/20 shrink-0 text-left">
             <DialogTitle className="text-white font-black uppercase tracking-tight text-lg m-0">Add New Staff</DialogTitle>
             <DialogDescription className="text-white/80 text-xs font-bold uppercase tracking-wider m-0 mt-1">
               Create a new user account for an employee with designated company, branch, and role.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSignup} className="p-6 space-y-4 bg-card max-h-[82vh] overflow-y-auto">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <form onSubmit={handleSignup} className="flex flex-col flex-1 min-h-0 bg-card">
+            <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Locked Target Company Badge */}
               <div className="space-y-1.5 col-span-1 sm:col-span-2 lg:col-span-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-foreground flex items-center gap-1.5">
@@ -2930,9 +2931,10 @@ export default function Employees() {
                 </div>
               </div>
             </div>
+            </div>
 
-            {/* Action buttons with separator line */}
-            <div className="border-t border-border/60 pt-4 flex justify-end gap-3">
+            {/* Pinned action buttons footer */}
+            <div className="shrink-0 border-t border-border/60 px-6 py-4 bg-card flex items-center justify-end gap-3">
               <Button
                 type="button"
                 variant="outline"

@@ -1509,7 +1509,7 @@ export default function AttendanceDashboard() {
             
             <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
               {/* Search Filter */}
-              <div className="relative w-full sm:w-[190px] shrink-0">
+              <div className="relative w-full sm:w-[175px] shrink-0">
                 <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-foreground pointer-events-none" />
                 <input 
                   type="text"
@@ -1544,7 +1544,7 @@ export default function AttendanceDashboard() {
               {/* Department Filter */}
               {!isDepartmentScoped && !isBranchScoped && (
                 <Select value={selectedDepartmentFilter} onValueChange={setSelectedDepartmentFilter}>
-                  <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-[140px] shrink-0 h-9 text-[11px] font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-none outline-none hover:border-[#942392]/40 hover:ring-1 hover:ring-[#942392]/40 hover:bg-[#942392]/5 dark:hover:border-[#942392]/60 dark:hover:ring-[#942392]/60 dark:hover:bg-[#942392]/20 transition-all duration-200 focus:ring-1 focus:ring-[#942392]">
+                  <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-[140px] shrink-0 h-9 text-[11px] font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-none outline-none whitespace-nowrap gap-1.5 [&>span]:block [&>span]:truncate [&>span]:line-clamp-none [&>svg]:shrink-0 hover:border-[#942392]/40 hover:ring-1 hover:ring-[#942392]/40 hover:bg-[#942392]/5 dark:hover:border-[#942392]/60 dark:hover:ring-[#942392]/60 dark:hover:bg-[#942392]/20 transition-all duration-200 focus:ring-0 focus-visible:ring-1 focus-visible:ring-[#942392] data-[state=open]:border-[#942392] data-[state=open]:ring-1 data-[state=open]:ring-[#942392]/40">
                     <SelectValue placeholder="Department" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1559,7 +1559,7 @@ export default function AttendanceDashboard() {
               {/* Branch Filter */}
               {!isBranchScoped && !isDepartmentScoped && (
                 <Select value={selectedBranchFilter} onValueChange={setSelectedBranchFilter}>
-                  <SelectTrigger className="flex-1 min-w-[115px] sm:flex-none sm:w-[165px] shrink-0 h-9 text-[11px] font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-none outline-none hover:border-[#942392]/40 hover:ring-1 hover:ring-[#942392]/40 hover:bg-[#942392]/5 dark:hover:border-[#942392]/60 dark:hover:ring-[#942392]/60 dark:hover:bg-[#942392]/20 transition-all duration-200 focus:ring-1 focus:ring-[#942392]">
+                  <SelectTrigger className="flex-1 min-w-[115px] sm:flex-none sm:w-[150px] shrink-0 h-9 text-[11px] font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-none outline-none whitespace-nowrap gap-1.5 [&>span]:block [&>span]:truncate [&>span]:line-clamp-none [&>svg]:shrink-0 hover:border-[#942392]/40 hover:ring-1 hover:ring-[#942392]/40 hover:bg-[#942392]/5 dark:hover:border-[#942392]/60 dark:hover:ring-[#942392]/60 dark:hover:bg-[#942392]/20 transition-all duration-200 focus:ring-0 focus-visible:ring-1 focus-visible:ring-[#942392] data-[state=open]:border-[#942392] data-[state=open]:ring-1 data-[state=open]:ring-[#942392]/40">
                     <SelectValue placeholder="All Branches" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1573,7 +1573,7 @@ export default function AttendanceDashboard() {
 
               {/* Status Filter */}
               <Select value={selectedStatusFilter} onValueChange={setSelectedStatusFilter}>
-                <SelectTrigger className="flex-1 min-w-[105px] sm:flex-none sm:w-[130px] shrink-0 h-9 text-[11px] font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-none outline-none hover:border-[#942392]/40 hover:ring-1 hover:ring-[#942392]/40 hover:bg-[#942392]/5 dark:hover:border-[#942392]/60 dark:hover:ring-[#942392]/60 dark:hover:bg-[#942392]/20 transition-all duration-200 focus:ring-1 focus:ring-[#942392]">
+                <SelectTrigger className="flex-1 min-w-[140px] sm:flex-none sm:min-w-[172px] sm:w-auto shrink-0 h-9 text-[11px] font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-none outline-none whitespace-nowrap text-left gap-2 [&>span]:block [&>span]:truncate [&>span]:line-clamp-none [&>svg]:shrink-0 hover:border-[#942392]/40 hover:ring-1 hover:ring-[#942392]/40 hover:bg-[#942392]/5 dark:hover:border-[#942392]/60 dark:hover:ring-[#942392]/60 dark:hover:bg-[#942392]/20 transition-all duration-200 focus:ring-0 focus-visible:ring-1 focus-visible:ring-[#942392] data-[state=open]:border-[#942392] data-[state=open]:ring-1 data-[state=open]:ring-[#942392]/40">
                   <SelectValue placeholder="Select Status" />
                 </SelectTrigger>
                 <SelectContent>
