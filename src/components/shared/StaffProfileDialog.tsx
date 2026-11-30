@@ -57,7 +57,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate } from "@/utils/mykadUtils";
+import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, parseLocalDate } from "@/utils/mykadUtils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
@@ -256,18 +256,116 @@ export function StaffProfileDialog({
   const [isLoadingSessions, setIsLoadingSessions] = useState(false);
   // attendance location is fixed from session coordinates
   const [isUpdatingTodayAttendance, setIsUpdatingTodayAttendance] = useState(false);
+  const [branchesList, setBranchesList] = useState<any[]>([]);
+  const [departmentsList, setDepartmentsList] = useState<any[]>([]);
+  const [branchMap, setBranchMap] = useState<Record<string, string>>(BRANCH_NAMES);
+
+  const formatJoinDateIso = (rawDate: any): string => {
+    if (!rawDate) return "";
+    if (typeof rawDate === "string") {
+      const m = rawDate.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+      if (m && !rawDate.includes("T")) return m[1];
+    }
+    const d = new Date(rawDate);
+    if (isNaN(d.getTime())) return "";
+    return new Date(d.getTime() + 8 * 60 * 60 * 1000).toISOString().split("T")[0];
+  };
+
+  const resolveBranchCompanyId = (branchCode: string): number => {
+    const cleanCode = String(branchCode || "").trim().toUpperCase();
+    const matchedBranch = (branchesList || []).find(
+      (b: any) => String(b.code || "").trim().toUpperCase() === cleanCode
+    );
+    if (matchedBranch?.company_id) return Number(matchedBranch.company_id);
+    if (cleanCode === "RAYRENT") return 2;
+    if (cleanCode.startsWith("RV")) return 3;
+    return 1;
+  };
+
+  const getFilteredDepartmentsForBranch = (branchCode: string): string[] => {
+    const cleanCode = String(branchCode || "").trim().toUpperCase();
+    const compId = resolveBranchCompanyId(cleanCode);
+    // For Main Company (Rayhar Travels, company_id = 1), only HQ has departments
+    if (compId === 1 && cleanCode !== "HQ") {
+      return [];
+    }
+    const names = (departmentsList || [])
+      .filter((d: any) => {
+        const dCompId = Number(d.company_id || 1);
+        if (dCompId !== compId) return false;
+        if (d.status && String(d.status).toLowerCase() === "inactive") return false;
+        return true;
+      })
+      .map((d: any) => String(d.name || d.department_name || "").trim())
+      .filter(Boolean);
+    return Array.from(new Set(names));
+  };
+
+  const editBranchDepartments = useMemo(
+    () => getFilteredDepartmentsForBranch(editBranch),
+    [editBranch, branchesList, departmentsList]
+  );
+
+  const editBranchOptions = useMemo(() => {
+    if (Array.isArray(branchesList) && branchesList.length > 0) {
+      return branchesList.map((b: any) => ({
+        code: String(b.code || "").trim(),
+        name: toProperCase(b.name || b.code || ""),
+      }));
+    }
+    return Object.entries(branchMap || BRANCH_NAMES).map(([code, name]) => ({
+      code,
+      name: toProperCase(name),
+    }));
+  }, [branchesList, branchMap]);
+
+  const populateEditPersonalFields = (emp: any) => {
+    if (!emp) return;
+    setEditFullName(emp.full_name || emp.name || "");
+    setEditIcNumber(emp.ic_number ? formatMyKad(emp.ic_number) : "");
+    setEditPhone(emp.phone ? formatMalaysianPhone(emp.phone) : "");
+    const empBranch = emp.branch || "HQ";
+    setEditBranch(empBranch);
+    const allowedDepts = getFilteredDepartmentsForBranch(empBranch);
+    const rawDept = String(emp.department || "").trim();
+    if (!rawDept || rawDept === "General" || rawDept === "—" || rawDept === "-") {
+      setEditDepartment("NONE");
+    } else {
+      const exactOrCaseMatch = allowedDepts.find((d) => d.toLowerCase() === rawDept.toLowerCase());
+      if (exactOrCaseMatch) {
+        setEditDepartment(exactOrCaseMatch);
+      } else if (allowedDepts.length === 0) {
+        setEditDepartment("NONE");
+      } else {
+        setEditDepartment(rawDept);
+      }
+    }
+    setEditStatus(emp.status || "Active");
+    setEditJoinDate(formatJoinDateIso(emp.join_date));
+  };
+
+  const handleOpenEditPersonalModal = () => {
+    populateEditPersonalFields(selectedEmployee);
+    setIsEditPersonalModalOpen(true);
+  };
+
+  const handleEditBranchChange = (newBranch: string) => {
+    setEditBranch(newBranch);
+    const allowedForNewBranch = getFilteredDepartmentsForBranch(newBranch);
+    const currentClean = String(editDepartment || "").trim();
+    if (!currentClean || currentClean === "NONE") {
+      setEditDepartment("NONE");
+      return;
+    }
+    const matched = allowedForNewBranch.find((d) => d.toLowerCase() === currentClean.toLowerCase());
+    setEditDepartment(matched || "NONE");
+  };
 
   useEffect(() => {
-    if (selectedEmployee) {
-      setEditFullName(selectedEmployee.name || "");
-      setEditIcNumber(selectedEmployee.ic_number ? formatMyKad(selectedEmployee.ic_number) : "");
-      setEditPhone(selectedEmployee.phone ? formatMalaysianPhone(selectedEmployee.phone) : "");
-      setEditBranch(selectedEmployee.branch || "HQ");
-      setEditDepartment(selectedEmployee.department || "");
-      setEditStatus(selectedEmployee.status || "Active");
-      setEditJoinDate(selectedEmployee.join_date ? new Date(selectedEmployee.join_date).toISOString().split('T')[0] : "");
+    if (selectedEmployee && !isEditPersonalModalOpen) {
+      populateEditPersonalFields(selectedEmployee);
     }
-  }, [selectedEmployee]);
+  }, [selectedEmployee, isEditPersonalModalOpen]);
 
   const normalizeTimeTo24Hr = (timeStr?: string | null, rawIso?: string | null): string => {
     const candidate = timeStr && timeStr !== "--:--" ? String(timeStr).trim() : "";
@@ -461,38 +559,43 @@ export function StaffProfileDialog({
     if (!selectedEmployee?.user_id) return;
     setIsUpdatingPersonalInfo(true);
     try {
-      const parsed = parseMyKad(editIcNumber);
-      const res = await fetch(`${API_BASE_URL}/api/employees/${selectedEmployee.user_id}/personal-info`, {
+      const formattedIc = editIcNumber.trim() ? formatMyKad(editIcNumber) : null;
+      const formattedPhone = editPhone.trim() ? formatMalaysianPhone(editPhone) : null;
+      const parsed = formattedIc ? parseMyKad(formattedIc) : parseMyKad("");
+      const cleanedDepartment = editDepartment && editDepartment !== "NONE" ? editDepartment : null;
+      const res = await fetch(`${API_BASE_URL}/api/employees/${encodeURIComponent(selectedEmployee.user_id)}/personal-info`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           full_name: editFullName,
-          ic_number: editIcNumber ? formatMyKad(editIcNumber) : null,
-          phone: editPhone ? formatMalaysianPhone(editPhone) : null,
-          gender: parsed.gender || null,
-          dob: parsed.dob || null,
+          ic_number: formattedIc,
+          phone: formattedPhone,
+          gender: formattedIc ? (parsed.gender || selectedEmployee.gender || null) : null,
+          dob: formattedIc ? (parsed.dob || null) : null,
           join_date: editJoinDate || null,
           branch: editBranch || null,
-          department: editDepartment || null,
+          department: cleanedDepartment,
           status: editStatus || "Active",
         }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        const savedEmp = data.employee || {};
         toast({ title: "Updated!", description: "Personal information saved successfully." });
         setSelectedEmployee((prev: any) => ({
           ...prev,
-          name: editFullName,
-          full_name: editFullName,
-          ic_number: editIcNumber ? formatMyKad(editIcNumber) : prev.ic_number,
-          phone: editPhone ? formatMalaysianPhone(editPhone) : prev.phone,
-          gender: parsed.gender || prev.gender,
-          dob: parsed.dob || prev.dob,
-          join_date: editJoinDate || prev.join_date,
-          branch: editBranch || prev.branch,
-          department: editDepartment || prev.department,
-          status: editStatus || prev.status,
+          name: savedEmp.full_name || editFullName,
+          full_name: savedEmp.full_name || editFullName,
+          ic_number: "ic_number" in savedEmp ? savedEmp.ic_number : formattedIc,
+          phone: "phone" in savedEmp ? savedEmp.phone : formattedPhone,
+          gender: "gender" in savedEmp ? savedEmp.gender : (formattedIc ? (parsed.gender || prev.gender) : null),
+          dob: "dob" in savedEmp ? savedEmp.dob : (formattedIc ? parsed.dob : null),
+          join_date: "join_date" in savedEmp ? savedEmp.join_date : (editJoinDate || null),
+          branch: savedEmp.branch || editBranch || prev.branch,
+          department: "department" in savedEmp ? savedEmp.department : cleanedDepartment,
+          status: savedEmp.status || editStatus || prev.status,
         }));
+        window.dispatchEvent(new CustomEvent("app:refresh"));
         setIsEditPersonalModalOpen(false);
       } else {
         toast({ title: "Update Failed", description: data.error || "Could not update information.", variant: "destructive" });
@@ -575,7 +678,7 @@ export function StaffProfileDialog({
         email: initialEmployee.email || "Account Active",
         position: (initialEmployee.role === "operation_manager" || initialEmployee.role === "finance_manager" || initialEmployee.position === "Finance Manager" || initialEmployee.position === "finance_manager") ? "Operation Manager" : initialEmployee.role === "hr_admin" ? "HR Admin" : initialEmployee.role ? String(initialEmployee.role).split('_').map((word: string) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : (initialEmployee.position || "Employee"),
         branch: initialEmployee.branch || "HQ",
-        department: initialEmployee.department || "General",
+        department: initialEmployee.department || null,
         status: initialEmployee.status || "Active",
       };
       setSelectedEmployee(formatted);
@@ -585,28 +688,59 @@ export function StaffProfileDialog({
 
   useEffect(() => {
     if ((isOpen || isPage) && employeeId) {
-      fetch(`${API_BASE_URL}/api/employees`)
-        .then(r => r.json())
-        .then(data => {
-           if(data.success) {
-              const emp = data.employees.find((e: any) => e.user_id === employeeId || e.id === employeeId);
-              if(emp) {
-                 const formatted = {
-                   ...emp,
-                   id: emp.user_id,
-                   name: emp.full_name || emp.name || "New User",
-                   email: emp.email || "Account Active",
-                   position: (emp.role === "operation_manager" || emp.role === "finance_manager" || emp.position === "Finance Manager" || emp.position === "finance_manager") ? "Operation Manager" : emp.role === "hr_admin" ? "HR Admin" : emp.role ? String(emp.role).split('_').map((word: string) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : "Employee",
-                   branch: emp.branch || "HQ",
-                   department: emp.department || "General",
-                   status: emp.status || "Active",
-                 };
-                 setSelectedEmployee(formatted);
-                 setIsModalOpen(true);
-              }
-           }
-        })
-        .catch(err => console.warn("Could not fetch employee details:", err));
+      let cancelled = false;
+      const loadEmployee = async () => {
+        try {
+          const singleRes = await fetch(`${API_BASE_URL}/api/employees/${encodeURIComponent(employeeId)}`);
+          if (singleRes.ok) {
+            const singleData = await singleRes.json();
+            if (singleData?.success && singleData.employee && !cancelled) {
+              const emp = singleData.employee;
+              setSelectedEmployee((prev: any) => ({
+                ...(prev && prev.user_id === emp.user_id ? prev : {}),
+                ...emp,
+                id: emp.user_id,
+                name: emp.full_name || emp.name || prev?.name || "New User",
+                email: emp.email || prev?.email || "Account Active",
+                position: prev?.position || (emp.role ? String(emp.role).split('_').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : "Employee"),
+                branch: emp.branch || "HQ",
+                department: emp.department || null,
+                status: emp.status || "Active",
+              }));
+              setIsModalOpen(true);
+              return;
+            }
+          }
+          const listParams = new URLSearchParams();
+          if (role) listParams.append("role", role);
+          if (currentUserId) listParams.append("userId", currentUserId);
+          const r = await fetch(`${API_BASE_URL}/api/employees?${listParams.toString()}`);
+          const data = await r.json();
+          if (data.success && !cancelled) {
+            const emp = (data.employees || []).find((e: any) => e.user_id === employeeId || e.id === employeeId);
+            if (emp) {
+              const formatted = {
+                ...emp,
+                id: emp.user_id,
+                name: emp.full_name || emp.name || "New User",
+                email: emp.email || "Account Active",
+                position: (emp.role === "operation_manager" || emp.role === "finance_manager" || emp.position === "Finance Manager" || emp.position === "finance_manager") ? "Operation Manager" : emp.role === "hr_admin" ? "HR Admin" : emp.role ? String(emp.role).split('_').map((word: string) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : "Employee",
+                branch: emp.branch || "HQ",
+                department: emp.department || null,
+                status: emp.status || "Active",
+              };
+              setSelectedEmployee(formatted);
+              setIsModalOpen(true);
+            }
+          }
+        } catch (err) {
+          console.warn("Could not fetch employee details:", err);
+        }
+      };
+      void loadEmployee();
+      return () => {
+        cancelled = true;
+      };
     }
   }, [employeeId, isOpen, isPage]);
   const currentYear = new Date().getFullYear();
@@ -828,9 +962,6 @@ export function StaffProfileDialog({
   useEffect(() => {
     setPortalTarget(document.getElementById("page-header-actions"));
   }, []);
-  const [branchesList, setBranchesList] = useState<any[]>([]);
-  const [departmentsList, setDepartmentsList] = useState<any[]>([]);
-  const [branchMap, setBranchMap] = useState<Record<string, string>>(BRANCH_NAMES);
 
   useEffect(() => {
     fetchRoles();
@@ -1389,7 +1520,7 @@ export function StaffProfileDialog({
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => setIsEditPersonalModalOpen(true)}
+                                  onClick={handleOpenEditPersonalModal}
                                   className="h-9 px-4 rounded-xl border-[#942392]/30 text-[#942392] hover:bg-[#942392]/10 font-black text-xs uppercase tracking-wider shadow-xs"
                                   title="Edit Employee Details (HR Only)"
                                 >
@@ -1464,7 +1595,7 @@ export function StaffProfileDialog({
                               <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <CalendarDays className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
-                                  <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Date of Birth (From IC)</span>
+                                  <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Date of Birth</span>
                                   <span className="text-xs font-bold text-foreground">
                                     {parsedEmpMyKad.formattedDob || (selectedEmployee.dob ? new Date(selectedEmployee.dob).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }) : "—")}
                                   </span>
@@ -1474,7 +1605,7 @@ export function StaffProfileDialog({
                               <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <Clock className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
-                                  <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Age (Dynamic Calculation)</span>
+                                  <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Age</span>
                                   <span className="text-xs font-black text-[#942392]">
                                     {parsedEmpMyKad.age !== null ? `${parsedEmpMyKad.age} years old` : "—"}
                                   </span>
@@ -1484,7 +1615,7 @@ export function StaffProfileDialog({
                               <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <User className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
-                                  <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Gender (Auto from IC)</span>
+                                  <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Gender</span>
                                   <span className="text-xs font-bold text-foreground">
                                     {selectedEmployee.gender || parsedEmpMyKad.gender || "—"}
                                   </span>
@@ -3116,65 +3247,77 @@ export function StaffProfileDialog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Full Name */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Full Name *</Label>
+                <Label htmlFor="edit-full-name" className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Full Name *</Label>
                 <Input
+                  id="edit-full-name"
                   value={editFullName}
                   onChange={(e) => setEditFullName(e.target.value)}
                   placeholder="e.g. AHMAD BIN ALI"
                   required
-                  className="h-10 text-xs font-bold uppercase"
+                  className="h-10 text-xs font-bold uppercase bg-background text-foreground border-border/80 focus:border-[#942392]"
                 />
               </div>
 
               {/* IC Number */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white">IC Number (MyKad)</Label>
+                <Label htmlFor="edit-ic-number" className="text-xs font-black uppercase tracking-wider text-black dark:text-white">IC Number (MyKad)</Label>
                 <Input
+                  id="edit-ic-number"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={14}
+                  autoComplete="off"
                   value={editIcNumber}
                   onChange={(e) => setEditIcNumber(formatMyKad(e.target.value))}
                   placeholder="YYMMDD-SS-####"
-                  className="h-10 text-xs font-mono font-bold"
+                  className="h-10 text-xs font-mono font-bold bg-background text-foreground border-border/80 focus:border-[#942392]"
                 />
               </div>
 
-              {/* Dynamic DOB (Auto from IC) */}
+              {/* Date of Birth */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Date of Birth (Auto from IC)</Label>
+                <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Date of Birth</Label>
                 <Input
-                  value={parsedEditIc.formattedDob || "Auto calculated from IC"}
+                  value={parsedEditIc.formattedDob || (!editIcNumber && selectedEmployee?.dob ? formatDisplayDate(selectedEmployee.dob) : "—")}
                   readOnly
-                  className="h-10 text-xs bg-slate-50 dark:bg-slate-900/50 font-bold text-muted-foreground cursor-not-allowed"
+                  tabIndex={-1}
+                  className="h-10 text-xs bg-slate-50 dark:bg-slate-900/50 font-bold text-muted-foreground cursor-not-allowed border-dashed"
                 />
               </div>
 
-              {/* Dynamic Age & Gender (Auto from IC) */}
+              {/* Age & Gender */}
               <div className="space-y-1.5 grid grid-cols-2 gap-2">
                 <div>
                   <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Age</Label>
                   <Input
                     value={parsedEditIc.age !== null ? `${parsedEditIc.age} yrs` : "—"}
                     readOnly
-                    className="h-10 text-xs bg-slate-50 dark:bg-slate-900/50 font-bold text-[#942392] cursor-not-allowed"
+                    tabIndex={-1}
+                    className="h-10 text-xs bg-slate-50 dark:bg-slate-900/50 font-bold text-[#942392] cursor-not-allowed border-dashed"
                   />
                 </div>
                 <div>
                   <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Gender</Label>
                   <Input
-                    value={parsedEditIc.gender || selectedEmployee?.gender || "—"}
+                    value={parsedEditIc.gender || (!editIcNumber && selectedEmployee?.gender ? selectedEmployee.gender : "—")}
                     readOnly
-                    className="h-10 text-xs bg-slate-50 dark:bg-slate-900/50 font-bold text-muted-foreground cursor-not-allowed"
+                    tabIndex={-1}
+                    className="h-10 text-xs bg-slate-50 dark:bg-slate-900/50 font-bold text-muted-foreground cursor-not-allowed border-dashed"
                   />
                 </div>
               </div>
 
               {/* Phone Number */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Phone Number</Label>
+                <Label htmlFor="edit-phone" className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Phone Number</Label>
                 <Input
+                  id="edit-phone"
+                  type="text"
+                  maxLength={12}
                   value={editPhone}
                   onChange={(e) => setEditPhone(formatMalaysianPhone(e.target.value))}
                   placeholder="01X-XXXXXXX"
-                  className="h-10 text-xs font-mono font-bold"
+                  className="h-10 text-xs font-mono font-bold bg-background text-foreground border-border/80 focus:border-[#942392]"
                 />
               </div>
 
@@ -3188,8 +3331,8 @@ export function StaffProfileDialog({
                       className="flex items-center justify-between w-full h-10 px-3 bg-background border border-border/80 focus:border-[#942392] focus:ring-2 focus:ring-[#942392]/10 rounded-md text-xs font-bold text-foreground text-left shadow-xs hover:bg-muted/50 transition-colors"
                     >
                       <span>
-                        {editJoinDate
-                          ? new Date(editJoinDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()
+                        {editJoinDate && parseLocalDate(editJoinDate)
+                          ? parseLocalDate(editJoinDate)!.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()
                           : "SELECT DATE"}
                       </span>
                       <CalendarDays className="w-4 h-4 text-muted-foreground" />
@@ -3198,7 +3341,7 @@ export function StaffProfileDialog({
                   <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden z-[80]" align="start">
                     <Calendar
                       mode="single"
-                      selected={editJoinDate ? new Date(editJoinDate) : undefined}
+                      selected={parseLocalDate(editJoinDate)}
                       onSelect={(d) => {
                         if (d) {
                           const localIso = new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
@@ -3223,6 +3366,7 @@ export function StaffProfileDialog({
                   value={selectedEmployee?.created_at ? formatDisplayDate(selectedEmployee.created_at) : "—"}
                   readOnly
                   disabled
+                  tabIndex={-1}
                   className="h-10 text-xs bg-slate-50 dark:bg-slate-900/50 font-bold text-muted-foreground cursor-not-allowed border-dashed"
                 />
               </div>
@@ -3230,36 +3374,52 @@ export function StaffProfileDialog({
               {/* Branch */}
               <div className="space-y-1.5">
                 <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Branch</Label>
-                <Select value={editBranch} onValueChange={setEditBranch}>
-                  <SelectTrigger className="h-10 text-xs font-bold">
+                <Select value={editBranch} onValueChange={handleEditBranchChange}>
+                  <SelectTrigger className="h-10 text-xs font-bold bg-background">
                     <SelectValue placeholder="Select Branch" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.entries(branchMap || BRANCH_NAMES).map(([code, name]) => (
-                      <SelectItem key={code} value={code} className="text-xs font-bold">
-                        {name} ({code})
+                    {editBranchOptions.map((b) => (
+                      <SelectItem key={b.code} value={b.code} className="text-xs font-bold">
+                        {b.name} ({b.code})
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              {/* Department */}
+              {/* Department (Filtered by selected Branch) */}
               <div className="space-y-1.5">
                 <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Department</Label>
-                <Input
-                  value={editDepartment}
-                  onChange={(e) => setEditDepartment(e.target.value)}
-                  placeholder="e.g. IT Department, Haji Umrah"
-                  className="h-10 text-xs font-bold"
-                />
+                <Select value={editDepartment || "NONE"} onValueChange={setEditDepartment}>
+                  <SelectTrigger className="h-10 text-xs font-bold bg-background">
+                    <SelectValue placeholder="Select Department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NONE" className="text-xs font-bold text-muted-foreground">
+                      No Department
+                    </SelectItem>
+                    {editBranchDepartments.map((deptName) => (
+                      <SelectItem key={deptName} value={deptName} className="text-xs font-bold">
+                        {deptName}
+                      </SelectItem>
+                    ))}
+                    {editDepartment &&
+                      editDepartment !== "NONE" &&
+                      !editBranchDepartments.some((d) => d.toLowerCase() === editDepartment.toLowerCase()) && (
+                        <SelectItem value={editDepartment} className="text-xs font-bold">
+                          {editDepartment}
+                        </SelectItem>
+                      )}
+                  </SelectContent>
+                </Select>
               </div>
 
-              {/* Status */}
-              <div className="space-y-1.5 sm:col-span-2">
+              {/* Employment Status */}
+              <div className="space-y-1.5">
                 <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white">Employment Status</Label>
                 <Select value={editStatus} onValueChange={setEditStatus}>
-                  <SelectTrigger className="h-10 text-xs font-bold">
+                  <SelectTrigger className="h-10 text-xs font-bold bg-background">
                     <SelectValue placeholder="Select Status" />
                   </SelectTrigger>
                   <SelectContent>

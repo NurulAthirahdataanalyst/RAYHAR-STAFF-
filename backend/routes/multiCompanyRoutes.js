@@ -2132,13 +2132,16 @@ function createMultiCompanyRouter(pgPool) {
 
       if (annualDays === null && sickDays === null) return;
 
+      await pgPool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS custom_leave_allocation BOOLEAN DEFAULT FALSE`).catch(() => {});
+
       if (cId === 1) {
         await pgPool.query(
           `UPDATE profiles p
            SET
              annual_leave_entitlement = COALESCE($1, p.annual_leave_entitlement, 14),
              medical_leave_entitlement = COALESCE($2, p.medical_leave_entitlement, 14)
-           WHERE NOT EXISTS (
+           WHERE COALESCE(p.custom_leave_allocation, FALSE) = FALSE
+           AND NOT EXISTS (
              SELECT 1 FROM company_user_roles cur_sub
              WHERE cur_sub.user_id = p.user_id AND cur_sub.company_id != 1 AND cur_sub.status = 'active'
            )
@@ -2154,15 +2157,18 @@ function createMultiCompanyRouter(pgPool) {
            SET
              annual_leave_entitlement = COALESCE($1, p.annual_leave_entitlement, 14),
              medical_leave_entitlement = COALESCE($2, p.medical_leave_entitlement, 14)
-           WHERE p.user_id IN (
-             SELECT cur.user_id FROM company_user_roles cur
-             WHERE cur.company_id = $3 AND cur.status = 'active'
-           )
-           OR UPPER(p.branch) IN (
-             SELECT UPPER(b.code) FROM branches b WHERE b.company_id = $3
-           )
-           OR ($3 = 2 AND UPPER(p.branch) = 'RAYRENT')
-           OR ($3 = 3 AND UPPER(p.branch) LIKE 'RV%')`,
+           WHERE COALESCE(p.custom_leave_allocation, FALSE) = FALSE
+           AND (
+             p.user_id IN (
+               SELECT cur.user_id FROM company_user_roles cur
+               WHERE cur.company_id = $3 AND cur.status = 'active'
+             )
+             OR UPPER(p.branch) IN (
+               SELECT UPPER(b.code) FROM branches b WHERE b.company_id = $3
+             )
+             OR ($3 = 2 AND UPPER(p.branch) = 'RAYRENT')
+             OR ($3 = 3 AND UPPER(p.branch) LIKE 'RV%')
+           )`,
           [annualDays, sickDays, cId]
         );
       }

@@ -143,3 +143,186 @@ export function formatDisplayDate(dateVal: string | Date | null | undefined): st
   if (isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
 }
+
+/**
+ * Safely parses an ISO YYYY-MM-DD string into a local Date at midnight without UTC offset shift.
+ */
+export function parseLocalDate(dateStr: string | null | undefined): Date | undefined {
+  if (!dateStr) return undefined;
+  const trimmed = String(dateStr).trim();
+  const m = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) {
+    const d = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    return isNaN(d.getTime()) ? undefined : d;
+  }
+  const fallback = new Date(trimmed);
+  return isNaN(fallback.getTime()) ? undefined : fallback;
+}
+
+export interface WorkExperienceResult {
+  isValid: boolean;
+  isFuture: boolean;
+  totalDays: number;
+  years: number;
+  months: number;
+  days: number;
+  totalDaysLabel: string;
+  durationLabel: string;
+}
+
+/**
+ * Calculates inclusive work experience from Date of Join up to today (Malaysia time, UTC+8)
+ * or an optional referenceDate.
+ * Example (on 30 Nov 2026):
+ *   - 2025-01-01 -> Total Days: 699 Days, Duration: 1 year 11 months
+ *   - 2026-01-01 -> Total Days: 334 Days, Duration: 11 months
+ */
+export function calculateWorkExperience(
+  joinDateVal: string | Date | null | undefined,
+  referenceDate?: Date
+): WorkExperienceResult {
+  const invalid: WorkExperienceResult = {
+    isValid: false,
+    isFuture: false,
+    totalDays: 0,
+    years: 0,
+    months: 0,
+    days: 0,
+    totalDaysLabel: "0 Days",
+    durationLabel: "0 months",
+  };
+
+  if (!joinDateVal) return invalid;
+
+  let joinY: number;
+  let joinM: number; // 0-indexed
+  let joinD: number;
+
+  if (joinDateVal instanceof Date) {
+    if (isNaN(joinDateVal.getTime())) return invalid;
+    joinY = joinDateVal.getFullYear();
+    joinM = joinDateVal.getMonth();
+    joinD = joinDateVal.getDate();
+  } else {
+    const trimmed = String(joinDateVal).trim();
+    if (!trimmed) return invalid;
+    const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    const dmyMatch = !isoMatch ? trimmed.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/) : null;
+    if (isoMatch) {
+      joinY = parseInt(isoMatch[1], 10);
+      joinM = parseInt(isoMatch[2], 10) - 1;
+      joinD = parseInt(isoMatch[3], 10);
+    } else if (dmyMatch) {
+      joinD = parseInt(dmyMatch[1], 10);
+      joinM = parseInt(dmyMatch[2], 10) - 1;
+      joinY = parseInt(dmyMatch[3], 10);
+    } else {
+      const parsed = new Date(trimmed);
+      if (isNaN(parsed.getTime())) return invalid;
+      joinY = parsed.getFullYear();
+      joinM = parsed.getMonth();
+      joinD = parsed.getDate();
+    }
+  }
+
+  const checkJoin = new Date(Date.UTC(joinY, joinM, joinD));
+  if (
+    checkJoin.getUTCFullYear() !== joinY ||
+    checkJoin.getUTCMonth() !== joinM ||
+    checkJoin.getUTCDate() !== joinD
+  ) {
+    return invalid;
+  }
+
+  let todayY: number;
+  let todayM: number; // 0-indexed
+  let todayD: number;
+
+  if (referenceDate && !isNaN(referenceDate.getTime())) {
+    todayY = referenceDate.getFullYear();
+    todayM = referenceDate.getMonth();
+    todayD = referenceDate.getDate();
+  } else {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kuala_Lumpur",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const yStr = parts.find((p) => p.type === "year")?.value;
+    const mStr = parts.find((p) => p.type === "month")?.value;
+    const dStr = parts.find((p) => p.type === "day")?.value;
+    if (yStr && mStr && dStr) {
+      todayY = parseInt(yStr, 10);
+      todayM = parseInt(mStr, 10) - 1;
+      todayD = parseInt(dStr, 10);
+    } else {
+      const now = new Date();
+      todayY = now.getFullYear();
+      todayM = now.getMonth();
+      todayD = now.getDate();
+    }
+  }
+
+  const startUtc = Date.UTC(joinY, joinM, joinD);
+  const todayUtc = Date.UTC(todayY, todayM, todayD);
+
+  if (startUtc > todayUtc) {
+    return {
+      isValid: true,
+      isFuture: true,
+      totalDays: 0,
+      years: 0,
+      months: 0,
+      days: 0,
+      totalDaysLabel: "0 Days",
+      durationLabel: "0 months",
+    };
+  }
+
+  // Inclusive end date ("Currently working here" includes today)
+  const endExcl = new Date(Date.UTC(todayY, todayM, todayD + 1));
+  const endY = endExcl.getUTCFullYear();
+  const endM = endExcl.getUTCMonth();
+  const endD = endExcl.getUTCDate();
+
+  const totalDays = Math.round((endExcl.getTime() - startUtc) / 86400000);
+
+  let years = endY - joinY;
+  let months = endM - joinM;
+  let days = endD - joinD;
+
+  if (days < 0) {
+    const daysInPrevMonth = new Date(Date.UTC(endY, endM, 0)).getUTCDate();
+    days += daysInPrevMonth;
+    months -= 1;
+  }
+  if (months < 0) {
+    months += 12;
+    years -= 1;
+  }
+
+  const totalDaysLabel = `${totalDays} ${totalDays === 1 ? "Day" : "Days"}`;
+
+  let durationLabel: string;
+  if (years > 0 && months > 0) {
+    durationLabel = `${years} ${years === 1 ? "year" : "years"} ${months} ${months === 1 ? "month" : "months"}`;
+  } else if (years > 0) {
+    durationLabel = `${years} ${years === 1 ? "year" : "years"}`;
+  } else if (months > 0) {
+    durationLabel = `${months} ${months === 1 ? "month" : "months"}`;
+  } else {
+    durationLabel = `${totalDays} ${totalDays === 1 ? "day" : "days"}`;
+  }
+
+  return {
+    isValid: true,
+    isFuture: false,
+    totalDays,
+    years,
+    months,
+    days,
+    totalDaysLabel,
+    durationLabel,
+  };
+}

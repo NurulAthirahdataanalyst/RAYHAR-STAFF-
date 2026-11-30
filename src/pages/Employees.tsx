@@ -48,7 +48,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate } from "@/utils/mykadUtils";
+import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, calculateWorkExperience, parseLocalDate } from "@/utils/mykadUtils";
 import { Calendar } from "@/components/ui/calendar";
 import { CalendarDays } from "lucide-react";
 import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
@@ -343,8 +343,17 @@ export default function Employees() {
   const [signupPhone, setSignupPhone] = useState("");
   const [selectedEmployeeDetailId, setSelectedEmployeeDetailId] = useState<string | null>(null);
   const [signupCompanyId, setSignupCompanyId] = useState<number>(1);
-  const [signupJoinDate, setSignupJoinDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
+  const getTodayLocalIso = () => {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+  };
+  const [signupJoinDate, setSignupJoinDate] = useState<string>(getTodayLocalIso);
+  const [signupAnnualLeave, setSignupAnnualLeave] = useState<string>("");
+  const [signupMedicalLeave, setSignupMedicalLeave] = useState<string>("");
+  const [signupReplacementLeave, setSignupReplacementLeave] = useState<string>("");
+  const [signupUnpaidLeave, setSignupUnpaidLeave] = useState<string>("");
   const parsedSignupIc = useMemo(() => parseMyKad(signupIc), [signupIc]);
+  const signupWorkExperience = useMemo(() => calculateWorkExperience(signupJoinDate), [signupJoinDate]);
   const [showPassword, setShowPassword] = useState(false);
   const [signupRole, setSignupRole] = useState("");
   const [availableRoles, setAvailableRoles] = useState<any[]>([]);
@@ -987,6 +996,10 @@ export default function Employees() {
           gender: parsedSignupIc.gender || null,
           dob: parsedSignupIc.dob || null,
           join_date: signupJoinDate || null,
+          annual_leave_days: signupAnnualLeave.trim() !== "" ? Number(signupAnnualLeave) : null,
+          medical_leave_days: signupMedicalLeave.trim() !== "" ? Number(signupMedicalLeave) : null,
+          replacement_leave_days: signupReplacementLeave.trim() !== "" ? Number(signupReplacementLeave) : null,
+          unpaid_leave_days: signupUnpaidLeave.trim() !== "" ? Number(signupUnpaidLeave) : null,
         }),
       });
 
@@ -1001,7 +1014,11 @@ export default function Employees() {
         setSignupPassword("");
         setSignupIc("");
         setSignupPhone("");
-        setSignupJoinDate(new Date().toISOString().split("T")[0]);
+        setSignupJoinDate(getTodayLocalIso());
+        setSignupAnnualLeave("");
+        setSignupMedicalLeave("");
+        setSignupReplacementLeave("");
+        setSignupUnpaidLeave("");
         setSignupBranch("HQ");
         setSignupDepartment("");
         setSignupRole(""); // reset so placeholder shows
@@ -1065,7 +1082,11 @@ export default function Employees() {
                   setSignupPassword("");
                   setSignupIc("");
                   setSignupPhone("");
-                  setSignupJoinDate(new Date().toISOString().split("T")[0]);
+                  setSignupJoinDate(getTodayLocalIso());
+                  setSignupAnnualLeave("");
+                  setSignupMedicalLeave("");
+                  setSignupReplacementLeave("");
+                  setSignupUnpaidLeave("");
                   void fetchModalDataForCompany(currentCid);
                   setIsAddModalOpen(true);
                 }}
@@ -2546,7 +2567,7 @@ export default function Employees() {
               Create a new user account for an employee with designated company, branch, and role.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSignup} className="p-6 space-y-4 bg-card">
+          <form onSubmit={handleSignup} className="p-6 space-y-4 bg-card max-h-[82vh] overflow-y-auto">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Locked Target Company Badge */}
               <div className="space-y-1.5 col-span-1 sm:col-span-2 lg:col-span-2">
@@ -2644,8 +2665,8 @@ export default function Employees() {
                       className="flex items-center justify-between w-full h-11 px-4 bg-background/50 border border-border/80 focus:border-[#942392] focus:ring-2 focus:ring-[#942392]/10 rounded-xl text-xs font-bold text-foreground text-left shadow-xs hover:bg-muted/50"
                     >
                       <span>
-                        {signupJoinDate
-                          ? new Date(signupJoinDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()
+                        {signupJoinDate && parseLocalDate(signupJoinDate)
+                          ? parseLocalDate(signupJoinDate)!.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()
                           : "SELECT DATE"}
                       </span>
                       <CalendarDays className="w-4 h-4 text-foreground/60" />
@@ -2654,7 +2675,7 @@ export default function Employees() {
                   <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden z-[80]" align="start">
                     <Calendar
                       mode="single"
-                      selected={signupJoinDate ? new Date(signupJoinDate) : undefined}
+                      selected={parseLocalDate(signupJoinDate)}
                       onSelect={(d) => {
                         if (d) {
                           const localIso = new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
@@ -2745,6 +2766,119 @@ export default function Employees() {
                     </SelectGroup>
                   </SelectContent>
                 </Select>
+              </div>
+
+              {/* Real-time Dynamic Work Experience Bar from Date of Join */}
+              {signupJoinDate && signupWorkExperience.isValid && (
+                <div className="col-span-1 sm:col-span-2 lg:col-span-4 p-3 bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/60 rounded-xl flex items-center justify-between flex-wrap gap-2 animate-in fade-in slide-in-from-top-1 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Work Experience</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Total Days:</span>
+                    <span className="font-black text-[#942392]">{signupWorkExperience.totalDaysLabel}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Duration:</span>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-purple-900 border border-purple-200 text-[#942392] dark:text-purple-200">
+                      {signupWorkExperience.durationLabel}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Manual Leave Allocation Section */}
+              <div className="col-span-1 sm:col-span-2 lg:col-span-4 p-3.5 rounded-xl border border-border/80 bg-muted/20 dark:bg-slate-900/40 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#942392]">
+                    Leave Allocation
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="signup-annual-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                      Annual &amp; Emergency Leave
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="signup-annual-leave"
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        placeholder="0"
+                        value={signupAnnualLeave}
+                        onChange={(e) => setSignupAnnualLeave(e.target.value)}
+                        className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                        Days
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="signup-medical-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                      Medical Leave
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="signup-medical-leave"
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        placeholder="0"
+                        value={signupMedicalLeave}
+                        onChange={(e) => setSignupMedicalLeave(e.target.value)}
+                        className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                        Days
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="signup-replacement-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                      Replacement Leave
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="signup-replacement-leave"
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        placeholder="0"
+                        value={signupReplacementLeave}
+                        onChange={(e) => setSignupReplacementLeave(e.target.value)}
+                        className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                        Days
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="signup-unpaid-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                      Unpaid Leave
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="signup-unpaid-leave"
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        placeholder="0"
+                        value={signupUnpaidLeave}
+                        onChange={(e) => setSignupUnpaidLeave(e.target.value)}
+                        className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                        Days
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Email Address */}

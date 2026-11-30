@@ -2368,20 +2368,28 @@ function getEffectiveCompanyIdSql(profileAlias = "p") {
 
 function getEffectiveAnnualEntitlementSql(profileAlias = "p") {
   const p = toSafeSqlColumn(profileAlias);
-  return `(COALESCE(
-    (SELECT ls_a.default_entitlement_days FROM leave_settings ls_a WHERE ls_a.company_id = ${getEffectiveCompanyIdSql(p)} AND ls_a.leave_type = 'Annual Leave' LIMIT 1),
-    ${p}.annual_leave_entitlement,
-    14
-  ))::float`;
+  return `(CASE
+    WHEN COALESCE(${p}.custom_leave_allocation, FALSE) = TRUE AND ${p}.annual_leave_entitlement IS NOT NULL
+    THEN ${p}.annual_leave_entitlement
+    ELSE COALESCE(
+      (SELECT ls_a.default_entitlement_days FROM leave_settings ls_a WHERE ls_a.company_id = ${getEffectiveCompanyIdSql(p)} AND ls_a.leave_type = 'Annual Leave' LIMIT 1),
+      ${p}.annual_leave_entitlement,
+      14
+    )
+  END)::float`;
 }
 
 function getEffectiveMedicalEntitlementSql(profileAlias = "p") {
   const p = toSafeSqlColumn(profileAlias);
-  return `(COALESCE(
-    (SELECT ls_m.default_entitlement_days FROM leave_settings ls_m WHERE ls_m.company_id = ${getEffectiveCompanyIdSql(p)} AND ls_m.leave_type = 'Sick Leave' LIMIT 1),
-    ${p}.medical_leave_entitlement,
-    14
-  ))::float`;
+  return `(CASE
+    WHEN COALESCE(${p}.custom_leave_allocation, FALSE) = TRUE AND ${p}.medical_leave_entitlement IS NOT NULL
+    THEN ${p}.medical_leave_entitlement
+    ELSE COALESCE(
+      (SELECT ls_m.default_entitlement_days FROM leave_settings ls_m WHERE ls_m.company_id = ${getEffectiveCompanyIdSql(p)} AND ls_m.leave_type = 'Sick Leave' LIMIT 1),
+      ${p}.medical_leave_entitlement,
+      14
+    )
+  END)::float`;
 }
 
 async function getCompanyLeaveEntitlements(companyId) {
@@ -2845,7 +2853,16 @@ process.env.PGTZ = 'Asia/Kuala_Lumpur';
     await connection.query(`UPDATE replacement_leave_requests SET validation_status = 'Awaiting Replacement Date' WHERE validation_status = 'Waiting for Replacement Date'`).catch(() => {});
     console.log('✅ Auto-migration for replacement_leave_requests completed.');
 
-    // Auto-migrate decimal (0.5-day) leave support and half-day session columns
+    // Auto-migrate profile identity columns and decimal (0.5-day) leave support
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS ic_number VARCHAR(30)`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ALTER COLUMN ic_number TYPE VARCHAR(30)`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS phone VARCHAR(50)`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS gender VARCHAR(20)`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS dob DATE`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS join_date DATE`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS custom_leave_allocation BOOLEAN DEFAULT FALSE`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS unpaid_leave_entitlement NUMERIC(5,1) DEFAULT 30.0`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ALTER COLUMN annual_leave_entitlement TYPE NUMERIC(5,1) USING annual_leave_entitlement::numeric(5,1)`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ALTER COLUMN annual_leave_entitlement SET DEFAULT 14.0`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ALTER COLUMN medical_leave_entitlement TYPE NUMERIC(5,1) USING medical_leave_entitlement::numeric(5,1)`).catch(() => {});
@@ -4810,11 +4827,73 @@ app.post(["/api/signup", "/api/employees"], async (req, res) => {
     const signupCompanyId = parseInt(req.body?.company_id || req.companyId || req.query?.company_id || 1, 10) || 1;
     const companyLeaveDefaults = await getCompanyLeaveEntitlements(signupCompanyId);
 
+    const parseOptionalLeaveDays = (val) => {
+      if (val === null || val === undefined || String(val).trim() === "") return null;
+      const num = Number(val);
+      return Number.isFinite(num) && num >= 0 ? Math.round(num * 10) / 10 : null;
+    };
+
+    const customAnnualDays = parseOptionalLeaveDays(req.body?.annual_leave_days);
+    const customMedicalDays = parseOptionalLeaveDays(req.body?.medical_leave_days);
+    const customReplacementDays = parseOptionalLeaveDays(req.body?.replacement_leave_days);
+    const customUnpaidDays = parseOptionalLeaveDays(req.body?.unpaid_leave_days);
+    const hasCustomLeaveAllocation =
+      customAnnualDays !== null ||
+      customMedicalDays !== null ||
+      customReplacementDays !== null ||
+      customUnpaidDays !== null;
+
+    const initialAnnualEntitlement = customAnnualDays !== null ? customAnnualDays : companyLeaveDefaults.annual;
+    const initialMedicalEntitlement = customMedicalDays !== null ? customMedicalDays : companyLeaveDefaults.medical;
+    const initialUnpaidEntitlement = customUnpaidDays !== null ? customUnpaidDays : 30.0;
+
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS custom_leave_allocation BOOLEAN DEFAULT FALSE`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS unpaid_leave_entitlement NUMERIC(5,1) DEFAULT 30.0`).catch(() => {});
+
+    const safeDob = dob && /^\d{4}-\d{2}-\d{2}$/.test(dob) ? dob : null;
+    const safeJoinDate = join_date && /^\d{4}-\d{2}-\d{2}$/.test(join_date) ? join_date : null;
+
     await connection.query(
-      `INSERT INTO profiles (user_id, full_name, email, password, branch, department, status, role, role_id, ic_number, phone, gender, dob, join_date, annual_leave_entitlement, medical_leave_entitlement, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
-      [userId, full_name, email, hashedPassword, branch, department || null, status || "Active", resolvedRoleName, resolvedRoleId, ic_number || null, phone || null, gender || null, dob || null, join_date || null, companyLeaveDefaults.annual, companyLeaveDefaults.medical]
+      `INSERT INTO profiles (
+        user_id, full_name, email, password, branch, department, status, role, role_id,
+        ic_number, phone, gender, dob, join_date,
+        annual_leave_entitlement, medical_leave_entitlement, unpaid_leave_entitlement, custom_leave_allocation,
+        created_at
+      )
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+      [
+        userId,
+        full_name,
+        email,
+        hashedPassword,
+        branch,
+        department || null,
+        status || "Active",
+        resolvedRoleName,
+        resolvedRoleId,
+        ic_number || null,
+        phone || null,
+        gender || null,
+        safeDob,
+        safeJoinDate,
+        initialAnnualEntitlement,
+        initialMedicalEntitlement,
+        initialUnpaidEntitlement,
+        hasCustomLeaveAllocation,
+      ]
     );
+
+    if (customReplacementDays !== null && customReplacementDays > 0) {
+      try {
+        await connection.query(
+          `INSERT INTO leave_balance_adjustments (employee_id, leave_type, adjustment_days, reason, approved_by)
+           VALUES (?, ?, ?, ?, ?)`,
+          [userId, "Replacement Leave", customReplacementDays, "Initial Leave Allocation", operatorName || "HR Admin"]
+        );
+      } catch (repErr) {
+        console.warn("Could not insert initial replacement leave allocation:", repErr.message);
+      }
+    }
 
     await connection.query(
       "INSERT INTO user_role (user_id, role, department, role_id) VALUES (?, ?, ?, ?)",
@@ -9649,34 +9728,134 @@ app.get("/api/employees/:userId", async (req, res) => {
 
 app.put("/api/employees/:userId/personal-info", async (req, res) => {
   const userId = safeString(req.params.userId);
-  const full_name = safeString(req.body?.full_name);
-  const ic_number = safeString(req.body?.ic_number);
-  const phone = safeString(req.body?.phone);
-  const gender = safeString(req.body?.gender);
-  const dob = safeString(req.body?.dob);
-  const join_date = safeString(req.body?.join_date);
-  const branch = safeString(req.body?.branch);
-  const department = safeString(req.body?.department);
-  const status = safeString(req.body?.status);
+  const body = req.body || {};
+
+  const hasField = (key) => Object.prototype.hasOwnProperty.call(body, key);
+  const full_name = safeString(body.full_name);
+  const ic_number = safeString(body.ic_number);
+  const phone = safeString(body.phone);
+  const gender = safeString(body.gender);
+  const rawDob = safeString(body.dob);
+  const rawJoinDate = safeString(body.join_date);
+  const dob = /^\d{4}-\d{2}-\d{2}$/.test(rawDob) ? rawDob : null;
+  const join_date = /^\d{4}-\d{2}-\d{2}$/.test(rawJoinDate) ? rawJoinDate : null;
+  const branch = safeString(body.branch);
+  const rawDept = safeString(body.department);
+  const department = rawDept && rawDept.toUpperCase() !== "NONE" ? rawDept : "";
+  const status = safeString(body.status);
+
+  if (!userId) {
+    return res.status(400).json({ success: false, error: "Missing userId" });
+  }
 
   try {
+    // Defensive schema guard so personal info columns always exist
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS ic_number VARCHAR(30)`).catch(() => {});
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS phone VARCHAR(50)`).catch(() => {});
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS gender VARCHAR(20)`).catch(() => {});
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS dob DATE`).catch(() => {});
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS join_date DATE`).catch(() => {});
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP`).catch(() => {});
+
+    const setClauses = ["updated_at = CURRENT_TIMESTAMP"];
+    const setParams = [];
+
+    if (full_name) {
+      setClauses.push("full_name = ?");
+      setParams.push(full_name);
+    }
+    if (hasField("ic_number")) {
+      setClauses.push("ic_number = ?");
+      setParams.push(ic_number || null);
+    }
+    if (hasField("phone")) {
+      setClauses.push("phone = ?");
+      setParams.push(phone || null);
+    }
+    if (hasField("gender")) {
+      setClauses.push("gender = ?");
+      setParams.push(gender || null);
+    }
+    if (hasField("dob")) {
+      setClauses.push(dob ? "dob = ?::date" : "dob = NULL");
+      if (dob) setParams.push(dob);
+    }
+    if (hasField("join_date")) {
+      setClauses.push(join_date ? "join_date = ?::date" : "join_date = NULL");
+      if (join_date) setParams.push(join_date);
+    }
+    if (branch) {
+      setClauses.push("branch = ?");
+      setParams.push(branch);
+    }
+    if (hasField("department")) {
+      setClauses.push("department = ?");
+      setParams.push(department || null);
+    }
+    if (status) {
+      setClauses.push("status = ?");
+      setParams.push(status);
+    }
+
+    setParams.push(userId);
+
     await pool.query(
       `UPDATE profiles
-       SET full_name = COALESCE(NULLIF(?, ''), full_name),
-           ic_number = COALESCE(NULLIF(?, ''), ic_number),
-           phone = COALESCE(NULLIF(?, ''), phone),
-           gender = COALESCE(NULLIF(?, ''), gender),
-           dob = COALESCE(NULLIF(?::date, NULL), dob),
-           join_date = COALESCE(NULLIF(?::date, NULL), join_date),
-           branch = COALESCE(NULLIF(?, ''), branch),
-           department = COALESCE(NULLIF(?, ''), department),
-           status = COALESCE(NULLIF(?, ''), status),
-           updated_at = CURRENT_TIMESTAMP
+       SET ${setClauses.join(", ")}
        WHERE LOWER(user_id) = LOWER(?)`,
-      [full_name, ic_number, phone, gender, dob || null, join_date || null, branch, department, status, userId]
+      setParams
     );
 
-    res.json({ success: true, message: "Personal information updated successfully" });
+    // Sync department/branch updates across user_role and company_user_roles
+    if (hasField("department")) {
+      await pool.query(
+        `UPDATE user_role SET department = ? WHERE LOWER(user_id) = LOWER(?)`,
+        [department || null, userId]
+      ).catch(() => {});
+    }
+    if (branch || hasField("department")) {
+      const curClauses = ["updated_at = CURRENT_TIMESTAMP"];
+      const curParams = [];
+      if (branch) {
+        curClauses.push("branch_id = ?");
+        curParams.push(branch);
+      }
+      if (hasField("department")) {
+        curClauses.push("department_id = ?");
+        curParams.push(department || null);
+      }
+      curParams.push(userId);
+      await pool.query(
+        `UPDATE company_user_roles
+         SET ${curClauses.join(", ")}
+         WHERE LOWER(user_id) = LOWER(?) AND status = 'active'`,
+        curParams
+      ).catch(() => {});
+    }
+
+    const [updatedRows] = await pool.query(
+      `SELECT p.user_id, p.full_name AS name, p.full_name, p.email, p.ic_number, p.phone,
+              p.gender, p.dob, p.join_date, p.branch, p.department, p.status, p.created_at, p.updated_at
+       FROM profiles p
+       WHERE LOWER(p.user_id) = LOWER(?)
+       LIMIT 1`,
+      [userId]
+    );
+
+    if (typeof broadcastPresenceUpdate === "function") {
+      broadcastPresenceUpdate({
+        type: "config-change",
+        timestamp: new Date().toISOString(),
+        userId,
+        action: `Updated personal info for ${updatedRows?.[0]?.full_name || userId}`,
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Personal information updated successfully",
+      employee: updatedRows?.[0] || null,
+    });
   } catch (err) {
     console.error("Update personal info error:", err);
     res.status(500).json({ success: false, error: err.message });

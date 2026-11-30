@@ -33,18 +33,29 @@ import { API_BASE_URL } from '@/config/api';
 import { CompanyBranch, CompanyDepartment, CompanyRole } from '../../../types/multiCompany.types';
 import { CompanyTransferWizard } from '../../../employee-assignment/CompanyTransferWizard';
 import { EmployeeCompanyHistory } from '../../../employee-assignment/EmployeeCompanyHistory';
-import { formatMyKad, parseMyKad, formatMalaysianPhone } from '@/utils/mykadUtils';
+import { formatMyKad, parseMyKad, formatMalaysianPhone, calculateWorkExperience, parseLocalDate } from '@/utils/mykadUtils';
 
 export const Tab2_EmployeeConfig: React.FC = () => {
   const navigate = useNavigate();
   const { companies, activeCompany } = useCompany();
   const [subTab, setSubTab] = useState<'onboard' | 'transfer' | 'history'>('onboard');
 
+  const getTodayLocalIso = () => {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+  };
+
   // Form states - Personal & Identity
   const [fullName, setFullName] = useState('');
   const [icNumber, setIcNumber] = useState('');
   const [phone, setPhone] = useState('');
-  const [joinDate, setJoinDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [joinDate, setJoinDate] = useState(getTodayLocalIso);
+
+  // Manual Leave Allocation states
+  const [annualLeaveDays, setAnnualLeaveDays] = useState('');
+  const [medicalLeaveDays, setMedicalLeaveDays] = useState('');
+  const [replacementLeaveDays, setReplacementLeaveDays] = useState('');
+  const [unpaidLeaveDays, setUnpaidLeaveDays] = useState('');
 
   // Form states - Credentials
   const [email, setEmail] = useState('');
@@ -65,6 +76,7 @@ export const Tab2_EmployeeConfig: React.FC = () => {
 
   // Real-time dynamic IC calculations (DOB, Age, Gender)
   const parsedIc = useMemo(() => parseMyKad(icNumber), [icNumber]);
+  const workExperience = useMemo(() => calculateWorkExperience(joinDate), [joinDate]);
 
   // When selected company changes, fetch its branches, departments, and roles dynamically
   useEffect(() => {
@@ -105,7 +117,11 @@ export const Tab2_EmployeeConfig: React.FC = () => {
     setFullName('');
     setIcNumber('');
     setPhone('');
-    setJoinDate(new Date().toISOString().split('T')[0]);
+    setJoinDate(getTodayLocalIso());
+    setAnnualLeaveDays('');
+    setMedicalLeaveDays('');
+    setReplacementLeaveDays('');
+    setUnpaidLeaveDays('');
     setEmail('');
     setPassword('');
     setEmploymentStatus('Active');
@@ -146,6 +162,10 @@ export const Tab2_EmployeeConfig: React.FC = () => {
           gender: parsedIc.gender || null,
           dob: parsedIc.dob || null,
           join_date: joinDate || null,
+          annual_leave_days: annualLeaveDays.trim() !== '' ? Number(annualLeaveDays) : null,
+          medical_leave_days: medicalLeaveDays.trim() !== '' ? Number(medicalLeaveDays) : null,
+          replacement_leave_days: replacementLeaveDays.trim() !== '' ? Number(replacementLeaveDays) : null,
+          unpaid_leave_days: unpaidLeaveDays.trim() !== '' ? Number(unpaidLeaveDays) : null,
         })
       });
 
@@ -279,8 +299,8 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                         className="flex items-center justify-between w-full h-9 px-3 bg-background dark:bg-neutral-900 border border-border dark:border-neutral-800 focus:border-[#942392] focus:ring-2 focus:ring-[#942392]/10 rounded-lg text-xs font-bold text-black dark:text-white text-left shadow-xs hover:bg-muted/50 transition-colors"
                       >
                         <span>
-                          {joinDate
-                            ? new Date(joinDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()
+                          {joinDate && parseLocalDate(joinDate)
+                            ? parseLocalDate(joinDate)!.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()
                             : "SELECT DATE"}
                         </span>
                         <CalendarDays className="w-3.5 h-3.5 text-muted-foreground" />
@@ -289,7 +309,7 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                     <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden z-[80]" align="start">
                       <Calendar
                         mode="single"
-                        selected={joinDate ? new Date(joinDate) : undefined}
+                        selected={parseLocalDate(joinDate)}
                         onSelect={(d) => {
                           if (d) {
                             const localIso = new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
@@ -324,6 +344,115 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                   </div>
                 </div>
               )}
+
+              {/* Real-time Dynamic Work Experience Bar from Date of Join */}
+              {joinDate && workExperience.isValid && (
+                <div className="p-3 bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/60 rounded-xl flex items-center justify-between flex-wrap gap-2 animate-in fade-in slide-in-from-top-1 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Work Experience</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Total Days:</span>
+                    <span className="font-black text-[#942392]">{workExperience.totalDaysLabel}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Duration:</span>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-purple-900 border border-purple-200 text-[#942392] dark:text-purple-200">
+                      {workExperience.durationLabel}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Manual Leave Allocation */}
+              <div className="p-3.5 rounded-xl border border-border/80 dark:border-neutral-800 bg-background/60 dark:bg-neutral-900/60 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#942392]">
+                    Leave Allocation
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white">
+                      Annual &amp; Emergency Leave
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        placeholder="0"
+                        value={annualLeaveDays}
+                        onChange={(e) => setAnnualLeaveDays(e.target.value)}
+                        className="text-xs h-9 pr-12 bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 font-bold text-black dark:text-white"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                        Days
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white">
+                      Medical Leave
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        placeholder="0"
+                        value={medicalLeaveDays}
+                        onChange={(e) => setMedicalLeaveDays(e.target.value)}
+                        className="text-xs h-9 pr-12 bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 font-bold text-black dark:text-white"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                        Days
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white">
+                      Replacement Leave
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        placeholder="0"
+                        value={replacementLeaveDays}
+                        onChange={(e) => setReplacementLeaveDays(e.target.value)}
+                        className="text-xs h-9 pr-12 bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 font-bold text-black dark:text-white"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                        Days
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white">
+                      Unpaid Leave
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        placeholder="0"
+                        value={unpaidLeaveDays}
+                        onChange={(e) => setUnpaidLeaveDays(e.target.value)}
+                        className="text-xs h-9 pr-12 bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 font-bold text-black dark:text-white"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
+                        Days
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Section 2: Account & Access Credentials */}
