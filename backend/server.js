@@ -30,6 +30,7 @@ const {
   findApproverForStep,
   resolveEffectiveWorkflowForApplicant,
   findStepIndexForStatus,
+  canApproverActOnPendingLeave,
 } = require("./utils/leaveWorkflowResolver");
 const attendanceVerificationService = require("./services/attendanceVerificationService");
 const {
@@ -4150,8 +4151,8 @@ async function getWorkforceLiveFeed(dateStr, role, branch, department, targetMon
     }
   }
 
-  // Pending approvals — role-filtered
-  let pendingFilters = ["lr.status IN ('Pending', 'Pending Finance', 'Pending MD', 'Pending HOD', 'Pending Assure Leader')"];
+  // Pending approvals — role-filtered (supports all system & custom subsidiary role stages)
+  let pendingFilters = ["lr.status LIKE 'Pending%'"];
   if (companyFilter) pendingFilters.push(companyFilter.replace(/^\s*AND\s+/i, ""));
   let pendingParams = [];
   if (!['hr_admin', 'managing_director', 'operation_manager', 'finance_manager', 'assure_leader'].includes(role)) {
@@ -13113,8 +13114,164 @@ app.get("/api/attendance/history", async (req, res) => {
 // ===============================
 // DASHBOARD STATS
 // ===============================
+async function countActionablePendingLeaveApprovals({
+  userId,
+  role = "",
+  roleName = "",
+  branch = "",
+  department = "",
+  companyId = null,
+}) {
+  const cleanUid = safeString(userId);
+  if (!cleanUid) return 0;
+
+  try {
+    const compIdNum = Number.isFinite(Number(companyId)) && Number(companyId) > 0 ? Number(companyId) : null;
+    const roleNamesSet = new Set();
+    if (roleName) roleNamesSet.add(safeString(roleName));
+    if (role) roleNamesSet.add(safeString(role));
+
+    let resolvedBranch = safeString(branch);
+    let resolvedDept = safeString(department);
+    let copiedFromRoleName = "";
+    let roleType = "";
+    let scopeType = "";
+
+    const [profRows] = await pool.query(
+      `SELECT p.user_id, p.branch, p.department, p.role AS profile_role,
+              r_p.name AS profile_role_name, r_p.copied_from_role_name AS profile_copied_from,
+              r_p.role_type AS profile_role_type, r_p.scope_type AS profile_scope_type,
+              ur.role AS ur_role, r_ur.name AS ur_role_name
+         FROM profiles p
+         LEFT JOIN roles r_p ON r_p.id = p.role_id
+         LEFT JOIN LATERAL (
+           SELECT ur1.role, ur1.role_id
+             FROM user_role ur1
+            WHERE ur1.user_id = p.user_id
+            ORDER BY ur1.id DESC
+            LIMIT 1
+         ) ur ON TRUE
+         LEFT JOIN roles r_ur ON r_ur.id = ur.role_id
+        WHERE p.user_id = ? OR LOWER(p.email) = LOWER(?)
+        LIMIT 1`,
+      [cleanUid, cleanUid]
+    );
+
+    const prof = profRows?.[0] || null;
+    const canonicalUid = safeString(prof?.user_id || cleanUid);
+
+    if (prof) {
+      if (!resolvedBranch || resolvedBranch.toLowerCase() === "all") {
+        resolvedBranch = safeString(prof.branch);
+      }
+      if (!resolvedDept || resolvedDept.toLowerCase() === "all") {
+        resolvedDept = safeString(prof.department);
+      }
+      [prof.profile_role, prof.profile_role_name, prof.ur_role, prof.ur_role_name]
+        .map(safeString)
+        .filter(Boolean)
+        .forEach((n) => roleNamesSet.add(n));
+      copiedFromRoleName = safeString(prof.profile_copied_from);
+      roleType = safeString(prof.profile_role_type);
+      scopeType = safeString(prof.profile_scope_type);
+    }
+
+    const [curRows] = compIdNum
+      ? await pool.query(
+          `SELECT cur.company_id, cur.department_id, r.name AS role_name,
+                  r.copied_from_role_name, r.role_type, r.scope_type
+             FROM company_user_roles cur
+             JOIN roles r ON r.id = cur.role_id
+            WHERE cur.user_id = ? AND cur.status = 'active'
+            ORDER BY (CASE WHEN cur.company_id = ? THEN 0 ELSE 1 END), cur.is_default DESC`,
+          [canonicalUid, compIdNum]
+        )
+      : await pool.query(
+          `SELECT cur.company_id, cur.department_id, r.name AS role_name,
+                  r.copied_from_role_name, r.role_type, r.scope_type
+             FROM company_user_roles cur
+             JOIN roles r ON r.id = cur.role_id
+            WHERE cur.user_id = ? AND cur.status = 'active'
+            ORDER BY cur.is_default DESC, cur.company_id DESC`,
+          [canonicalUid]
+        );
+
+    if (Array.isArray(curRows) && curRows.length > 0) {
+      const matchingCur = compIdNum
+        ? curRows.filter((r) => Number(r.company_id) === compIdNum)
+        : curRows;
+      const effectiveCurList = matchingCur.length > 0 ? matchingCur : [curRows[0]];
+      for (const cr of effectiveCurList) {
+        if (cr.role_name) roleNamesSet.add(safeString(cr.role_name));
+      }
+      const primaryCur = effectiveCurList[0];
+      if (primaryCur) {
+        if (primaryCur.copied_from_role_name) copiedFromRoleName = safeString(primaryCur.copied_from_role_name);
+        if (primaryCur.role_type) roleType = safeString(primaryCur.role_type);
+        if (primaryCur.scope_type) scopeType = safeString(primaryCur.scope_type);
+        if ((!resolvedDept || resolvedDept.toLowerCase() === "all") && primaryCur.department_id) {
+          resolvedDept = safeString(primaryCur.department_id);
+        }
+      }
+    }
+
+    const effectiveCategory = classifyRoleCategory(
+      roleName || Array.from(roleNamesSet)[0] || role,
+      copiedFromRoleName || role,
+      roleType,
+      scopeType
+    );
+    const userCategoryRole =
+      effectiveCategory && effectiveCategory !== "other" && effectiveCategory !== "employee"
+        ? effectiveCategory
+        : safeLower(role) || effectiveCategory;
+
+    const companyLrFilter = getCompanyUserSqlFilterById(compIdNum, "lr.user_id");
+    const [pendingLeaveRows] = await pool.query(
+      `SELECT lr.leave_id,
+              lr.user_id,
+              COALESCE(lr.created_by, lr.user_id) AS created_by,
+              COALESCE(lr.employee_id, lr.user_id) AS employee_id,
+              lr.status,
+              p_s.branch,
+              p_s.department
+         FROM leave_requests lr
+         JOIN profiles p_s ON p_s.user_id = lr.user_id
+        WHERE lr.status LIKE 'Pending%'
+          AND p_s.status = 'Active'
+          ${companyLrFilter}`
+    );
+
+    const userRoleNames = Array.from(roleNamesSet);
+    let actionableCount = 0;
+    for (const lr of pendingLeaveRows || []) {
+      if (
+        canApproverActOnPendingLeave({
+          userId: canonicalUid,
+          employeeId: cleanUid,
+          userCategoryRole,
+          userRoleNames,
+          userCopiedFromRoleName: copiedFromRoleName,
+          userRoleType: roleType,
+          userScopeType: scopeType,
+          userBranch: resolvedBranch,
+          userDepartment: resolvedDept,
+          leaveRow: lr,
+        })
+      ) {
+        actionableCount++;
+      }
+    }
+    return actionableCount;
+  } catch (err) {
+    console.error("countActionablePendingLeaveApprovals error:", err);
+    return 0;
+  }
+}
+
 app.get("/api/dashboard-stats", async (req, res) => {
   const userId = safeString(req.query.userId);
+  const rawRoleName = safeString(req.query.roleName || req.query.role_name);
   let role = safeLower(req.query.role);
     if (role.includes('hr admin') || role === 'hr_admin' || role.includes('hr ')) role = 'hr_admin';
     else if (role.includes('md') || role.includes('managing director')) role = 'managing_director';
@@ -13158,13 +13315,25 @@ app.get("/api/dashboard-stats", async (req, res) => {
     const isCompanyScope = canonicalScope === "Company Staff Data";
     const isGroupScope = canonicalScope === "Parent Group Data";
     const hasElevatedScope = !isOwnScope && (isDepartmentScope || isBranchScope || isCompanyScope || isGroupScope);
+    const resolvedUserDepartment = await resolveRequesterDepartment(req, userId, safeString(req.query.department));
+    const actionablePendingApprovals =
+      hasElevatedScope || role !== "employee" || Boolean(rawRoleName)
+        ? await countActionablePendingLeaveApprovals({
+            userId,
+            role,
+            roleName: rawRoleName,
+            branch,
+            department: resolvedUserDepartment,
+            companyId,
+          })
+        : 0;
 
     if (hasElevatedScope) {
       try {
         const isBranchLeader = isBranchScope;
         const isHOD = isDepartmentScope;
         const isAssureLeader = isCompanyScope;
-        const department = await resolveRequesterDepartment(req, userId, safeString(req.query.department));
+        const department = resolvedUserDepartment;
 
         const companyUserFilter = getCompanyUserSqlFilterById(companyId, "user_id");
         const companyProfileFilter = getCompanyUserSqlFilterById(companyId, "p.user_id");
@@ -13300,35 +13469,7 @@ app.get("/api/dashboard-stats", async (req, res) => {
         const lateArrivalsCount = rawLateRows.filter(r => !onLeaveUserIdsSet.has(r.user_id)).length;
         const lateRows = [{ late_arrivals: lateArrivalsCount }];
 
-        let pendingRows;
-        if (isHOD || isBranchLeader) {
-          const statusToCount = isHOD ? "Pending HOD%" : "Pending Branch Leader%";
-          [pendingRows] = await pool.query(
-            `SELECT COUNT(*) AS pending_approvals FROM leave_requests WHERE status LIKE ? ${attendanceFilter}`,
-            [statusToCount, ...queryParams]
-          );
-        } else if (role === "managing_director") {
-          [pendingRows] = await pool.query(
-            `SELECT COUNT(*) AS pending_approvals FROM leave_requests lr WHERE (lr.status LIKE 'Pending MD%' OR lr.status LIKE 'Pending Managing Director%') AND lr.user_id IN (SELECT p_s.user_id FROM profiles p_s WHERE p_s.status = 'Active') ${companyLrFilter}`
-          );
-        } else if (role === "operation_manager" || role === "finance_manager") {
-          [pendingRows] = await pool.query(
-            `SELECT COUNT(*) AS pending_approvals FROM leave_requests lr WHERE (lr.status LIKE 'Pending Operation%' OR lr.status LIKE 'Pending Finance%') AND lr.user_id IN (SELECT p_s.user_id FROM profiles p_s WHERE p_s.status = 'Active') ${companyLrFilter}`
-          );
-        } else if (role === "assure_leader") {
-          [pendingRows] = await pool.query(
-            `SELECT COUNT(*) AS pending_approvals FROM leave_requests lr WHERE (lr.status LIKE 'Pending Assure%' OR lr.status = 'Pending Assure Leader') AND lr.user_id IN (SELECT p_s.user_id FROM profiles p_s WHERE p_s.status = 'Active') ${companyLrFilter}`
-          );
-        } else if (role === "hr_admin") {
-          [pendingRows] = await pool.query(
-            `SELECT COUNT(*) AS pending_approvals FROM leave_requests lr WHERE lr.status LIKE 'Pending%' AND lr.user_id IN (SELECT p_s.user_id FROM profiles p_s WHERE p_s.status = 'Active') ${companyLrFilter}`
-          );
-        } else {
-          [pendingRows] = await pool.query(
-            `SELECT COUNT(*) AS pending_approvals FROM leave_requests WHERE status LIKE 'Pending%' ${attendanceFilter}`,
-            [...queryParams]
-          );
-        }
+        const pendingRows = [{ pending_approvals: actionablePendingApprovals }];
 
         const outstationParams = queryDate ? [queryDate, ...queryParams] : queryParams;
         const [outstationTodayRows] = await pool.query(
@@ -14125,6 +14266,7 @@ app.get("/api/dashboard-stats", async (req, res) => {
         annualEntitlement: totalEntitlement,
         annualLeavesUsed: quotaLeavesUsed,
         pendingLeaves,
+        pendingApprovals: actionablePendingApprovals,
         todayStatus,
         clockInTime,
         clockOutTime,

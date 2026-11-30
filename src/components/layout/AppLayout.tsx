@@ -64,16 +64,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
   const navigate = useNavigate();
   const location = useLocation();
-  const { role: resolvedRole, roleName, userBranch, userDepartment, userName, userId, isSystemRole, loading: roleLoading } = useRole();
+  const { role: resolvedRole, roleName, scopeType, hasPermission, userBranch, userDepartment, userName, userId, isSystemRole, loading: roleLoading } = useRole();
   const normRole = (resolvedRole || "").toLowerCase().trim();
   const normRoleName = (roleName || "").toLowerCase().trim();
   const isCustomRole = !isSystemRole || (
     !["hr_admin", "branch_leader", "head_of_department", "managing_director", "operation_manager", "finance_manager", "assure_leader", "employee", "branch_officer"].includes(normRole) ||
     !["hr admin", "branch leader", "head of department", "managing director", "operation manager", "assure leader", "employee", "branch officer"].includes(normRoleName)
   );
-  const hasRightSidebar = Boolean(
-    ["hr_admin", "branch_leader", "head_of_department", "managing_director", "operation_manager", "finance_manager", "assure_leader"].includes(normRole)
+  const canReviewPendingApprovals = Boolean(
+    ["hr_admin", "branch_leader", "head_of_department", "managing_director", "operation_manager", "finance_manager", "assure_leader"].includes(normRole) ||
+    (typeof hasPermission === "function" && hasPermission("leave.approval"))
   );
+  const hasRightSidebar = canReviewPendingApprovals;
   const { theme, toggleTheme } = useTheme();
   useShiftNotifications();
   useBackgroundLocation();
@@ -199,6 +201,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       const params = new URLSearchParams({
         userId: dashboardUserId,
         role: resolvedRole,
+        roleName: roleName || "",
+        scope_type: scopeType || "",
         branch: userBranch || "",
         department: userDepartment || "",
         company_id: String(activeCompany?.id || 1),
@@ -212,9 +216,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       if (requestSeq !== pendingFetchSeqRef.current) return;
 
       if (response.ok && data.success) {
-        setPendingApprovals(
-          Number(data.stats?.pendingApprovals ?? data.stats?.pendingLeaves ?? 0)
-        );
+        setPendingApprovals(Number(data.stats?.pendingApprovals ?? 0));
       }
     } catch (error) {
       console.error("Quick Management sync error:", error);
@@ -250,14 +252,57 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    if (!canReviewPendingApprovals) {
+      setPendingApprovals(0);
+      return;
+    }
+
     const seq = ++pendingFetchSeqRef.current;
     void fetchPendingApprovals(seq);
     const interval = setInterval(() => {
       void fetchPendingApprovals();
     }, 10000);
 
-    return () => clearInterval(interval);
-  }, [resolvedRole, user?.id, user?.user_id, userBranch, userDepartment, activeCompany?.id]);
+    let sse: EventSource | null = null;
+    try {
+      sse = new EventSource(`${API_BASE_URL}/api/presence/stream`);
+      sse.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (
+            data.type === "leave-status" ||
+            data.type === "leave-request" ||
+            data.type === "refresh"
+          ) {
+            void fetchPendingApprovals();
+          }
+        } catch {}
+      };
+    } catch {}
+
+    const handleInstantSync = () => {
+      void fetchPendingApprovals();
+    };
+    window.addEventListener("rayhar_company_switched", handleInstantSync);
+    window.addEventListener("app:refresh", handleInstantSync);
+
+    return () => {
+      clearInterval(interval);
+      if (sse) sse.close();
+      window.removeEventListener("rayhar_company_switched", handleInstantSync);
+      window.removeEventListener("app:refresh", handleInstantSync);
+    };
+  }, [
+    canReviewPendingApprovals,
+    resolvedRole,
+    roleName,
+    scopeType,
+    user?.id,
+    user?.user_id,
+    userBranch,
+    userDepartment,
+    activeCompany?.id,
+  ]);
 
   useEffect(() => {
     try {
@@ -683,7 +728,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 {!sidebarCollapsed ? (
                   <>
                     {/* ═══════ PENDING APPROVALS ═══════ */}
-                    {["hr_admin", "branch_leader", "managing_director", "operation_manager", "finance_manager", "head_of_department", "assure_leader"].includes(resolvedRole) && (
+                    {canReviewPendingApprovals && (
                       <div className="shrink-0 bg-[#942392] p-3.5 rounded-[20px] shadow-lg text-white relative overflow-hidden group w-full transition-all duration-500">
                         <div className="absolute top-0 right-0 w-24 h-24 bg-white/5 rounded-md -mr-8 -mt-8 transition-transform group-hover:scale-110" />
                         
@@ -719,7 +764,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 ) : (
                   /* Unified Collapsed Dock */
                   <div className="bg-white/30 dark:bg-black/30 backdrop-blur-md border border-white/20 dark:border-white/5 rounded-[20px] p-2 flex flex-col items-center gap-3 shadow-[0_2px_12px_rgba(0,0,0,0.06)] w-full py-3.5 overflow-visible">
-                    {["hr_admin", "branch_leader", "managing_director", "operation_manager", "finance_manager", "head_of_department", "assure_leader"].includes(resolvedRole) && (
+                    {canReviewPendingApprovals && (
                       <div 
                         onClick={() => navigate("/leave/admin")}
                         className="cursor-pointer group relative flex flex-col items-center justify-center w-9 h-9 rounded-xl bg-[#942392] hover:bg-[#942392]/90 text-white shadow-sm transition-all shrink-0"

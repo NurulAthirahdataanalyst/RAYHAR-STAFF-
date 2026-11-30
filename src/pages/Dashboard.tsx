@@ -63,7 +63,7 @@ const getStoredUser = () => {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { role, userName, userId, userBranch, userDepartment, scopeType, hasPermission, loading: roleLoading } = useRole();
+  const { role, roleName, userName, userId, userBranch, userDepartment, scopeType, hasPermission, loading: roleLoading } = useRole();
   const { activeCompany } = useCompany();
   const normRole = (role || "").toLowerCase().trim();
   const rawScope = (scopeType || user?.scope_type || "").toLowerCase().trim();
@@ -219,7 +219,7 @@ export default function Dashboard() {
       try {
         const dateStr = selectedDate.toLocaleDateString("en-CA");
         const effectiveDashboardScope = scopeType || user?.scope_type || (isEmployee ? "Own Data Only" : "");
-        const url = `${API_BASE_URL}/api/dashboard-stats?userId=${dashboardUserId}&role=${role}&branch=${encodeURIComponent(userBranch || "")}&department=${encodeURIComponent(userDepartment || "")}&date=${dateStr}&company_id=${activeCompany?.id || 1}&scope_type=${encodeURIComponent(effectiveDashboardScope)}`;
+        const url = `${API_BASE_URL}/api/dashboard-stats?userId=${dashboardUserId}&role=${encodeURIComponent(role || "")}&roleName=${encodeURIComponent(roleName || "")}&branch=${encodeURIComponent(userBranch || "")}&department=${encodeURIComponent(userDepartment || "")}&date=${dateStr}&company_id=${activeCompany?.id || 1}&scope_type=${encodeURIComponent(effectiveDashboardScope)}`;
 
         let response: Response;
         try {
@@ -357,7 +357,7 @@ export default function Dashboard() {
         setIsRefreshing(false);
       }
     },
-    [applyAttendanceUpdate, dashboardUserId, role, userBranch, userDepartment, selectedDate, activeCompany?.id]
+    [applyAttendanceUpdate, dashboardUserId, role, roleName, scopeType, userBranch, userDepartment, selectedDate, activeCompany?.id]
   );
 
   const fetchWhoOutToday = useCallback(async (silent = false) => {

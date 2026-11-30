@@ -77,8 +77,15 @@ export function canUserActOnLeaveStage(params: {
 
   if (!matchesStageRole(userRole, trimmedStatus, userRoleName)) return false;
 
-  const cleanUserDept = String(userDepartment || "").trim().toLowerCase();
-  const cleanReqDept = String(reqDepartment || "").trim().toLowerCase();
+  const stripDeptSuffix = (val?: string) =>
+    String(val || "")
+      .trim()
+      .replace(/\s+department$/i, "")
+      .trim()
+      .toLowerCase();
+
+  const cleanUserDept = stripDeptSuffix(userDepartment);
+  const cleanReqDept = stripDeptSuffix(reqDepartment);
   const isEmptyReqDept = !cleanReqDept || cleanReqDept === "-" || cleanReqDept === "—" || cleanReqDept === "n/a";
 
   if (normUser === "headofdepartment") {

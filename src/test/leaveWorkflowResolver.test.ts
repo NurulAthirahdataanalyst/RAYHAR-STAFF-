@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const {
   resolveEffectiveWorkflowForApplicant,
   findStepIndexForStatus,
+  canApproverActOnPendingLeave,
 } = require("../../backend/utils/leaveWorkflowResolver.js");
 
 describe("Subsidiary leave workflow resolver (Branch Leader vs Head of Department)", () => {
@@ -313,5 +314,97 @@ describe("Subsidiary leave workflow resolver (Branch Leader vs Head of Departmen
         reqDepartment: "-",
       })
     ).toBe(false);
+  });
+
+  it("counts actionable pending approvals accurately for custom subsidiary roles (e.g. Rental Coordinator, Fleet Supervisor)", () => {
+    const pendingLeavesInRayRent = [
+      {
+        leave_id: 101,
+        user_id: "u-faizal",
+        status: "Pending Rental Coordinator",
+        branch: "RAYRENT",
+        department: "Rental Coordinator",
+      },
+      {
+        leave_id: 102,
+        user_id: "u-hafiz",
+        status: "Pending Fleet Supervisor",
+        branch: "RAYRENT",
+        department: null,
+      },
+      {
+        leave_id: 103,
+        user_id: "u-hod", // Amir Hakim's own leave request — must NOT be counted as self-actionable
+        status: "Pending Fleet Supervisor",
+        branch: "RAYRENT",
+        department: "Rental Coordinator",
+      },
+    ];
+
+    // 1. Amir Hakim (Rental Coordinator, copied from Head of Department) -> sees 1 actionable request (Mohd Faizal)
+    const amirCount = pendingLeavesInRayRent.filter((lr) =>
+      canApproverActOnPendingLeave({
+        userId: "u-hod",
+        userCategoryRole: "head_of_department",
+        userRoleNames: ["Rental Coordinator"],
+        userCopiedFromRoleName: "Head of Department",
+        userScopeType: "Department Data Only",
+        userBranch: "RAYRENT",
+        userDepartment: "Rental Coordinator",
+        leaveRow: lr,
+      })
+    ).length;
+    expect(amirCount).toBe(1);
+
+    // 2. Muhammad Aiman (Fleet Supervisor, copied from Branch Leader) -> sees 2 actionable requests (u-hafiz & u-hod)
+    const aimanCount = pendingLeavesInRayRent.filter((lr) =>
+      canApproverActOnPendingLeave({
+        userId: "u-bl",
+        userCategoryRole: "branch_leader",
+        userRoleNames: ["Fleet Supervisor"],
+        userCopiedFromRoleName: "Branch Leader",
+        userScopeType: "Branch Data Only",
+        userBranch: "RAYRENT",
+        userDepartment: "",
+        leaveRow: lr,
+      })
+    ).length;
+    expect(aimanCount).toBe(2);
+
+    // 3. Self-submitted leave with matching status is still excluded
+    expect(
+      canApproverActOnPendingLeave({
+        userId: "u-hod",
+        userCategoryRole: "head_of_department",
+        userRoleNames: ["Rental Coordinator"],
+        userBranch: "RAYRENT",
+        userDepartment: "Rental Coordinator",
+        leaveRow: {
+          leave_id: 104,
+          user_id: "u-hod",
+          status: "Pending Rental Coordinator",
+          branch: "RAYRENT",
+          department: "Rental Coordinator",
+        },
+      })
+    ).toBe(false);
+
+    // 4. HOD from a different department does not count another department's request
+    expect(
+      canApproverActOnPendingLeave({
+        userId: "u-other-hod",
+        userCategoryRole: "head_of_department",
+        userRoleNames: ["Head of Department"],
+        userBranch: "HQ",
+        userDepartment: "IT Department",
+        leaveRow: {
+          leave_id: 105,
+          user_id: "u-it-staff",
+          status: "Pending HOD",
+          branch: "HQ",
+          department: "IT",
+        },
+      })
+    ).toBe(true);
   });
 });

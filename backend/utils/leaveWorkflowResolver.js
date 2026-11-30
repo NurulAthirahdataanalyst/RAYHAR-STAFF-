@@ -121,6 +121,7 @@ function classifyRoleCategory(roleName, copiedFromRoleName, roleType, scopeType)
     return "employee";
   }
 
+  if (st.includes("department")) return "head_of_department";
   if (st.includes("branch")) return "branch_leader";
   if (st.includes("company")) return "operation_manager";
   if (st.includes("parent") || st.includes("group")) return "managing_director";
@@ -786,6 +787,136 @@ function findStepIndexForStatus(effectiveSteps, currentStatus) {
   });
 }
 
+function cleanComparableDepartment(dept) {
+  const norm = normalizeDeptValue(dept);
+  if (!norm) return null;
+  const stripped = norm.replace(/\s+department$/i, "").trim().toLowerCase();
+  return stripped || null;
+}
+
+/**
+ * Checks whether an approver can currently act (approve/reject) on a pending leave request,
+ * supporting both system categories and custom subsidiary role names (e.g. Rental Coordinator, Fleet Supervisor),
+ * excluding self-submitted requests and enforcing department/branch scope.
+ */
+function canApproverActOnPendingLeave({
+  userId,
+  employeeId,
+  userCategoryRole,
+  userRoleNames = [],
+  userCopiedFromRoleName = "",
+  userRoleType = "",
+  userScopeType = "",
+  userBranch = "",
+  userDepartment = "",
+  leaveRow,
+} = {}) {
+  if (!leaveRow) return false;
+  const rawStatus = String(leaveRow.status || "").trim();
+  if (!/^Pending\b/i.test(rawStatus)) return false;
+
+  const currentUid = String(userId || "").trim().toLowerCase();
+  const currentEid = String(employeeId || userId || "").trim().toLowerCase();
+  const reqUserId = String(leaveRow.user_id || leaveRow.userId || "").trim().toLowerCase();
+  const reqCreatedBy = String(leaveRow.created_by || leaveRow.createdBy || reqUserId).trim().toLowerCase();
+  const reqEmployeeId = String(leaveRow.employee_id || leaveRow.employeeId || reqUserId).trim().toLowerCase();
+
+  if (
+    (currentUid && (currentUid === reqUserId || currentUid === reqCreatedBy || currentUid === reqEmployeeId)) ||
+    (currentEid && (currentEid === reqUserId || currentEid === reqCreatedBy || currentEid === reqEmployeeId))
+  ) {
+    return false;
+  }
+
+  const rawCatLower = String(userCategoryRole || "").trim().toLowerCase();
+  const canonicalRoles = new Set([
+    "hr_admin",
+    "managing_director",
+    "operation_manager",
+    "assure_leader",
+    "head_of_department",
+    "branch_leader",
+    "general_manager",
+    "administrative_assistant",
+    "employee",
+  ]);
+  const roleNamesList = Array.isArray(userRoleNames) ? userRoleNames : [userRoleNames];
+  const normCat =
+    rawCatLower === "finance_manager"
+      ? "operation_manager"
+      : canonicalRoles.has(rawCatLower)
+        ? rawCatLower
+        : classifyRoleCategory(
+            userCategoryRole || roleNamesList[0] || "",
+            userCopiedFromRoleName,
+            userRoleType,
+            userScopeType
+          );
+
+  if (normCat === "hr_admin") {
+    return true;
+  }
+
+  const pendingPart = normalizeToken(rawStatus.replace(/^Pending\s*/i, ""));
+  const roleTokens = new Set(
+    [userCategoryRole, ...roleNamesList]
+      .map((r) => normalizeToken(r))
+      .filter(Boolean)
+  );
+
+  let stageMatches = false;
+  if (!pendingPart) {
+    stageMatches = normCat === "head_of_department" || normCat === "branch_leader";
+  } else if (roleTokens.has(pendingPart)) {
+    stageMatches = true;
+  } else if (normCat === "head_of_department") {
+    stageMatches =
+      pendingPart === "hod" ||
+      pendingPart === "headofdepartment" ||
+      pendingPart === "headdepartment";
+  } else if (normCat === "branch_leader") {
+    stageMatches =
+      pendingPart === "branchleader" ||
+      pendingPart === "branchmanager" ||
+      pendingPart.includes("supervisor");
+  } else if (normCat === "managing_director") {
+    stageMatches = pendingPart === "md" || pendingPart === "managingdirector";
+  } else if (normCat === "operation_manager") {
+    stageMatches =
+      pendingPart === "operation" ||
+      pendingPart === "operationmanager" ||
+      pendingPart === "operationsmanager" ||
+      pendingPart === "finance" ||
+      pendingPart === "financemanager";
+  } else if (normCat === "assure_leader") {
+    stageMatches = pendingPart.includes("assure");
+  } else if (normCat === "general_manager") {
+    stageMatches = pendingPart === "gm" || pendingPart.includes("generalmanager");
+  } else if (normCat === "administrative_assistant") {
+    stageMatches =
+      pendingPart.includes("administrative") || pendingPart.includes("travelconsultant");
+  }
+
+  if (!stageMatches) return false;
+
+  if (normCat === "head_of_department") {
+    const cleanUserDept = cleanComparableDepartment(userDepartment);
+    const cleanReqDept = cleanComparableDepartment(leaveRow.department);
+    if (!cleanUserDept || !cleanReqDept) return false;
+    return cleanUserDept === cleanReqDept;
+  }
+
+  if (normCat === "branch_leader") {
+    const cleanUserBranch = String(userBranch || "").trim().toLowerCase();
+    const cleanReqBranch = String(leaveRow.branch || "").trim().toLowerCase();
+    if (cleanUserBranch && cleanReqBranch && cleanUserBranch !== "all") {
+      return cleanUserBranch === cleanReqBranch;
+    }
+  }
+
+  return true;
+}
+
 module.exports = {
   normalizeDeptValue,
   normalizeToken,
@@ -796,4 +927,5 @@ module.exports = {
   findApproverForStep,
   resolveEffectiveWorkflowForApplicant,
   findStepIndexForStatus,
+  canApproverActOnPendingLeave,
 };
