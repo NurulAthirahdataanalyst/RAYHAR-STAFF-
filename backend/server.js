@@ -6463,7 +6463,7 @@ async function runSyncHalfDayAttendanceForUserDate(
                 rest_cutoff_time = ?,
                 verified_by = COALESCE(?, verified_by),
                 verified_by_name = COALESCE(?, verified_by_name),
-                verified_at = CASE WHEN ? IS NOT NULL AND verified_at IS NULL THEN CURRENT_TIMESTAMP ELSE verified_at END,
+                verified_at = CASE WHEN ?::text IS NOT NULL AND verified_at IS NULL THEN CURRENT_TIMESTAMP ELSE verified_at END,
                 updated_at = CURRENT_TIMESTAMP
           WHERE id = ?`,
         [
@@ -7828,7 +7828,7 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
           }
         } else if (initialStatus === "Pending HOD" || initialStatus === "Pending Head of Department") {
           const [hodRows] = await pool.query(
-            `SELECT p.email, p.user_id, p.full_name FROM profiles p LEFT JOIN user_role ur ON p.user_id = ur.user_id LEFT JOIN roles r ON p.role_id = r.id WHERE (LOWER(COALESCE(ur.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(ur.role, '')) = 'hod' OR LOWER(COALESCE(r.name, '')) LIKE '%head%department%' OR LOWER(COALESCE(r.name, '')) = 'hod' OR LOWER(COALESCE(r.copied_from_role_name, '')) LIKE '%head%department%' OR LOWER(COALESCE(p.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(p.role, '')) = 'hod') AND (LOWER(p.department) = LOWER(?) OR ? IS NULL) AND p.status = 'Active' LIMIT 1`,
+            `SELECT p.email, p.user_id, p.full_name FROM profiles p LEFT JOIN user_role ur ON p.user_id = ur.user_id LEFT JOIN roles r ON p.role_id = r.id WHERE (LOWER(COALESCE(ur.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(ur.role, '')) = 'hod' OR LOWER(COALESCE(r.name, '')) LIKE '%head%department%' OR LOWER(COALESCE(r.name, '')) = 'hod' OR LOWER(COALESCE(r.copied_from_role_name, '')) LIKE '%head%department%' OR LOWER(COALESCE(p.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(p.role, '')) = 'hod') AND (LOWER(p.department) = LOWER(?) OR ?::text IS NULL) AND p.status = 'Active' LIMIT 1`,
             [employeeDept, employeeDept]
           );
           if (hodRows && hodRows.length > 0) {
@@ -7908,7 +7908,7 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
           waitingTargetTitle = blName ? `Branch Leader (${blName} • ${employeeBranch})` : `Branch Leader (${employeeBranch})`;
         } else if (initialStatus === "Pending HOD" || initialStatus === "Pending Head of Department") {
           const [hodRows] = await pool.query(
-            `SELECT UPPER(p.full_name) AS full_name, p.department FROM profiles p LEFT JOIN user_role ur ON p.user_id = ur.user_id LEFT JOIN roles r ON p.role_id = r.id WHERE (LOWER(COALESCE(ur.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(ur.role, '')) = 'hod' OR LOWER(COALESCE(r.name, '')) LIKE '%head%department%' OR LOWER(COALESCE(r.name, '')) = 'hod' OR LOWER(COALESCE(p.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(p.role, '')) = 'hod') AND (LOWER(p.department) = LOWER(?) OR ? IS NULL) AND p.status = 'Active' LIMIT 1`,
+            `SELECT UPPER(p.full_name) AS full_name, p.department FROM profiles p LEFT JOIN user_role ur ON p.user_id = ur.user_id LEFT JOIN roles r ON p.role_id = r.id WHERE (LOWER(COALESCE(ur.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(ur.role, '')) = 'hod' OR LOWER(COALESCE(r.name, '')) LIKE '%head%department%' OR LOWER(COALESCE(r.name, '')) = 'hod' OR LOWER(COALESCE(p.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(p.role, '')) = 'hod') AND (LOWER(p.department) = LOWER(?) OR ?::text IS NULL) AND p.status = 'Active' LIMIT 1`,
             [leaveData.department, leaveData.department]
           );
           const dCode = formatDeptForApprover((hodRows && hodRows.length > 0 && hodRows[0].department) ? hodRows[0].department : leaveData.department);
@@ -8524,7 +8524,7 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
             progressMsg = "Your leave application is currently waiting for Operation Manager.";
           } else if (sUpper.includes("HOD") || sUpper.includes("HEAD OF DEPARTMENT")) {
             const [hodRows] = await pool.query(
-              `SELECT UPPER(p.full_name) AS full_name, p.department FROM profiles p LEFT JOIN user_role ur ON p.user_id = ur.user_id LEFT JOIN roles r ON p.role_id = r.id WHERE (LOWER(COALESCE(ur.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(ur.role, '')) = 'hod' OR LOWER(COALESCE(r.name, '')) LIKE '%head%department%' OR LOWER(COALESCE(r.name, '')) = 'hod' OR LOWER(COALESCE(p.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(p.role, '')) = 'hod') AND (LOWER(p.department) = LOWER(?) OR ? IS NULL) AND p.status = 'Active' LIMIT 1`,
+              `SELECT UPPER(p.full_name) AS full_name, p.department FROM profiles p LEFT JOIN user_role ur ON p.user_id = ur.user_id LEFT JOIN roles r ON p.role_id = r.id WHERE (LOWER(COALESCE(ur.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(ur.role, '')) = 'hod' OR LOWER(COALESCE(r.name, '')) LIKE '%head%department%' OR LOWER(COALESCE(r.name, '')) = 'hod' OR LOWER(COALESCE(p.role, '')) LIKE '%head%department%' OR LOWER(COALESCE(p.role, '')) = 'hod') AND (LOWER(p.department) = LOWER(?) OR ?::text IS NULL) AND p.status = 'Active' LIMIT 1`,
               [leaveData.department, leaveData.department]
             );
             const hName = (hodRows && hodRows.length > 0 && hodRows[0].full_name) ? hodRows[0].full_name : "";
