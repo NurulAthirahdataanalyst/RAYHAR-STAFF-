@@ -18,10 +18,15 @@ function formatDMY(d) {
     const m = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (m) return `${m[3]}/${m[2]}/${m[1]}`;
   }
-  const dt = new Date(d);
+  const dt = d instanceof Date ? d : new Date(d);
   if (isNaN(dt.getTime())) return String(d);
   try {
-    return dt.toLocaleDateString('en-GB', { timeZone: 'Asia/Kuala_Lumpur' });
+    return dt.toLocaleDateString('en-GB', {
+      timeZone: 'Asia/Kuala_Lumpur',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
   } catch (e) {
     const dd = String(dt.getDate()).padStart(2, '0');
     const mm = String(dt.getMonth() + 1).padStart(2, '0');

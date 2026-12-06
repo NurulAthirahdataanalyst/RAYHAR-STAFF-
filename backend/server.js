@@ -8160,8 +8160,8 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
         employeeEmail: leaveData.email,
         employeeName: leaveData.full_name,
         leaveType: leaveData.leave_type,
-        startDate: new Date(leaveData.start_date).toLocaleDateString(),
-        endDate: new Date(leaveData.end_date).toLocaleDateString()
+        startDate: emailService.formatDMY(leaveData.start_date),
+        endDate: emailService.formatDMY(leaveData.end_date)
       }).catch(err => {
         console.error("Failed to send leave submitted email to user:", err);
       });
@@ -8235,8 +8235,8 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
             department: leaveData.department || employeeDept,
             branch: leaveData.branch || employeeBranch,
             leaveType: leaveData.leave_type,
-            startDate: new Date(leaveData.start_date).toLocaleDateString(),
-            endDate: new Date(leaveData.end_date).toLocaleDateString(),
+            startDate: emailService.formatDMY(leaveData.start_date),
+            endDate: emailService.formatDMY(leaveData.end_date),
             totalDays: leaveData.days,
             leaveReason: leaveData.reason,
             approvalUrl: `https://rayharstaffportal.vercel.app/leave/admin?leaveId=${result.insertId}`
@@ -8249,7 +8249,7 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
           await notificationService.createNotification({
             userId: approverUserId,
             title: `New Leave Request: ${leaveData.full_name}`,
-            message: `${leaveData.leave_type} (${leaveData.days} day(s)) from ${new Date(leaveData.start_date).toLocaleDateString()} to ${new Date(leaveData.end_date).toLocaleDateString()} requires your approval.`,
+            message: `${leaveData.leave_type} (${leaveData.days} day(s)) from ${emailService.formatDMY(leaveData.start_date)} to ${emailService.formatDMY(leaveData.end_date)} requires your approval.`,
             type: 'leave_approval',
             scope: 'team',
             relatedLeaveId: result.insertId,
@@ -8260,8 +8260,8 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
               approverName: approverTitle,
               employeeName: leaveData.full_name,
               leaveType: leaveData.leave_type,
-              startDate: new Date(leaveData.start_date).toLocaleDateString(),
-              endDate: new Date(leaveData.end_date).toLocaleDateString(),
+              startDate: emailService.formatDMY(leaveData.start_date),
+              endDate: emailService.formatDMY(leaveData.end_date),
               days: leaveData.days,
               reason: leaveData.reason,
               leaveId: result.insertId,
@@ -8806,8 +8806,8 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
               employeeEmail: targetEmail,
               employeeName: leaveData.employee_name,
               leaveType: leaveData.leave_type,
-              startDate: new Date(leaveData.start_date).toLocaleDateString(),
-              endDate: new Date(leaveData.end_date).toLocaleDateString(),
+              startDate: emailService.formatDMY(leaveData.start_date),
+              endDate: emailService.formatDMY(leaveData.end_date),
               rejectionReason: remarks || approver_note || "No reason provided."
             };
             if (nextStatus === "Approved") {
@@ -8967,8 +8967,8 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
               employeeEmail: leaveData.employee_email,
               employeeName: leaveData.employee_name,
               leaveType: leaveData.leave_type,
-              startDate: new Date(leaveData.start_date).toLocaleDateString(),
-              endDate: new Date(leaveData.end_date).toLocaleDateString(),
+              startDate: emailService.formatDMY(leaveData.start_date),
+              endDate: emailService.formatDMY(leaveData.end_date),
               days: leaveData.days,
               approverName: approver_id || 'Management',
             },
@@ -8990,8 +8990,8 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
               employeeEmail: leaveData.employee_email,
               employeeName: leaveData.employee_name,
               leaveType: leaveData.leave_type,
-              startDate: new Date(leaveData.start_date).toLocaleDateString(),
-              endDate: new Date(leaveData.end_date).toLocaleDateString(),
+              startDate: emailService.formatDMY(leaveData.start_date),
+              endDate: emailService.formatDMY(leaveData.end_date),
               approverName: approver_id || 'Management',
               remarks: remarks || approver_note || '',
             },

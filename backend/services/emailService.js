@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { formatDMY } = require('../emailService');
 const { validateEnvelopeRecipients } = require('../utils/emailValidator');
 let mailer = null;
 try {
@@ -76,6 +77,8 @@ async function sendEmail({ to, cc, bcc, subject, html }) {
  * Send New Leave Application Email to Approver (HOD / Branch Leader)
  */
 async function sendLeaveRequestEmail({ approverEmail, approverName, employeeName, leaveType, startDate, endDate, days, reason, leaveId }) {
+  const formattedStartDate = formatDMY(startDate);
+  const formattedEndDate = formatDMY(endDate);
   const subject = `🔔 New Leave Request: ${employeeName} - ${leaveType}`;
   const actionUrl = `${PORTAL_URL}/leave/admin?leaveId=${leaveId}`;
 
@@ -101,7 +104,7 @@ async function sendLeaveRequestEmail({ approverEmail, approverName, employeeName
           </tr>
           <tr style="border-bottom: 1px solid #f1f5f9;">
             <td style="padding: 8px 0; color: #64748b;">Duration</td>
-            <td style="padding: 8px 0; color: #0f172a;">${startDate} to ${endDate} (<strong>${days} day(s)</strong>)</td>
+            <td style="padding: 8px 0; color: #0f172a;">${formattedStartDate} to ${formattedEndDate} (<strong>${days} day(s)</strong>)</td>
           </tr>
           <tr>
             <td style="padding: 8px 0; color: #64748b;">Reason</td>
@@ -127,7 +130,9 @@ async function sendLeaveRequestEmail({ approverEmail, approverName, employeeName
  * Send Leave Approved Email to Employee
  */
 async function sendLeaveApprovedEmail({ employeeEmail, employeeName, leaveType, startDate, endDate, days, approverName }) {
-  const subject = `🟢 Leave Approved: ${leaveType} (${startDate} - ${endDate})`;
+  const formattedStartDate = formatDMY(startDate);
+  const formattedEndDate = formatDMY(endDate);
+  const subject = `🟢 Leave Approved: ${leaveType} (${formattedStartDate} - ${formattedEndDate})`;
   const portalUrl = `${PORTAL_URL}/leave`;
 
   const html = `
@@ -148,7 +153,7 @@ async function sendLeaveApprovedEmail({ employeeEmail, employeeName, leaveType, 
           </tr>
           <tr style="border-bottom: 1px solid #f1f5f9;">
             <td style="padding: 8px 0; color: #64748b;">Approved Dates</td>
-            <td style="padding: 8px 0; color: #0f172a;">${startDate} to ${endDate} (<strong>${days} day(s)</strong>)</td>
+            <td style="padding: 8px 0; color: #0f172a;">${formattedStartDate} to ${formattedEndDate} (<strong>${days} day(s)</strong>)</td>
           </tr>
           <tr>
             <td style="padding: 8px 0; color: #64748b;">Approved By</td>
@@ -174,6 +179,8 @@ async function sendLeaveApprovedEmail({ employeeEmail, employeeName, leaveType, 
  * Send Leave Rejected Email to Employee
  */
 async function sendLeaveRejectedEmail({ employeeEmail, employeeName, leaveType, startDate, endDate, approverName, remarks }) {
+  const formattedStartDate = formatDMY(startDate);
+  const formattedEndDate = formatDMY(endDate);
   const subject = `🔴 Leave Request Rejected: ${leaveType}`;
   const portalUrl = `${PORTAL_URL}/leave`;
 
@@ -186,7 +193,7 @@ async function sendLeaveRejectedEmail({ employeeEmail, employeeName, leaveType, 
       
       <div style="padding: 20px;">
         <p style="font-size: 15px; color: #334155;">Hello <strong>${employeeName}</strong>,</p>
-        <p style="font-size: 14px; color: #475569;">Your leave application for <strong>${leaveType}</strong> (${startDate} to ${endDate}) was not approved.</p>
+        <p style="font-size: 14px; color: #475569;">Your leave application for <strong>${leaveType}</strong> (${formattedStartDate} to ${formattedEndDate}) was not approved.</p>
         
         <div style="background-color: #fef2f2; border-left: 4px solid #ef4444; padding: 12px; margin: 20px 0; border-radius: 4px;">
           <p style="margin: 0; color: #991b1b; font-size: 14px;">
@@ -215,6 +222,8 @@ async function sendLeaveRejectedEmail({ employeeEmail, employeeName, leaveType, 
  * Send Leave Submitted Email to Employee
  */
 async function sendLeaveSubmittedEmailToUser({ employeeEmail, employeeName, leaveType, startDate, endDate }) {
+  const formattedStartDate = formatDMY(startDate);
+  const formattedEndDate = formatDMY(endDate);
   const subject = `dY"" Leave Request Submitted: ${leaveType}`;
   const portalUrl = `${PORTAL_URL}/leave`;
 
@@ -236,7 +245,7 @@ async function sendLeaveSubmittedEmailToUser({ employeeEmail, employeeName, leav
           </tr>
           <tr>
             <td style="padding: 8px 0; color: #64748b;">Dates</td>
-            <td style="padding: 8px 0; color: #0f172a;">${startDate} to ${endDate}</td>
+            <td style="padding: 8px 0; color: #0f172a;">${formattedStartDate} to ${formattedEndDate}</td>
           </tr>
         </table>
         
