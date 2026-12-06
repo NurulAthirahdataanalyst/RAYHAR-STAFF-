@@ -29,7 +29,7 @@ const sampleLeave = {
   telegram_message_id: 38,
 };
 
-test("final Approved updates original message in place AND sends reply alert", async () => {
+test("final Approved keeps original Submitted message untouched and sends a single reply alert", async () => {
   const calls = [];
   const origPost = axios.post;
   axios.post = async (url, payload) => {
@@ -45,46 +45,41 @@ test("final Approved updates original message in place AND sends reply alert", a
       telegramMessageId: 38,
     });
 
-    assert.equal(calls.length, 2);
-    assert.match(calls[0].url, /\/editMessageText$/);
-    assert.equal(calls[0].payload.message_id, 38);
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /\/sendMessage$/);
+    assert.equal(calls[0].payload.reply_parameters.message_id, 38);
     assert.match(calls[0].payload.text, /Leave Request Approved/);
     assert.match(calls[0].payload.text, /<b>Approval Status:<\/b>\nApproved/);
     assert.match(calls[0].payload.text, /MUHAMMAD AIMAN BIN ZULKIFLI \(Fleet Supervisor\)/);
-
-    assert.match(calls[1].url, /\/sendMessage$/);
-    assert.equal(calls[1].payload.reply_parameters.message_id, 38);
-    assert.match(calls[1].payload.text, /Leave Request Approved/);
-    assert.equal(res.originalUpdated, true);
     assert.equal(res.messageId, 99);
+    assert.equal(res.originalMessageId, 38);
   } finally {
     axios.post = origPost;
   }
 });
 
-test("final Approved still sends reply alert if original message cannot be edited", async () => {
+test("final Rejected sends a single reply alert with rejection reason", async () => {
   const calls = [];
   const origPost = axios.post;
   axios.post = async (url, payload) => {
     calls.push({ url, payload });
-    if (url.endsWith("/editMessageText")) {
-      const err = new Error("Bad Request");
-      err.response = { status: 400, data: { description: "Bad Request: message to edit not found" } };
-      throw err;
-    }
     return { data: { ok: true, result: { message_id: 100 } } };
   };
 
   try {
     const res = await sendLeaveStatusUpdateTelegramNotification(sampleLeave, {
-      nextStatus: "Approved",
+      nextStatus: "Rejected",
       approverName: "MUHAMMAD AIMAN BIN ZULKIFLI",
       approverRole: "Fleet Supervisor",
+      remarks: "Insufficient manpower",
       telegramMessageId: 38,
     });
 
-    assert.equal(calls.length, 2);
-    assert.equal(res.originalUpdated, false);
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /\/sendMessage$/);
+    assert.equal(calls[0].payload.reply_parameters.message_id, 38);
+    assert.match(calls[0].payload.text, /Leave Request Rejected/);
+    assert.match(calls[0].payload.text, /Insufficient manpower/);
     assert.equal(res.messageId, 100);
   } finally {
     axios.post = origPost;

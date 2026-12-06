@@ -1280,9 +1280,9 @@ async function sendLeaveMcAttachmentTelegramNotification(
 
 /**
  * Notify HR Telegram group when a leave request changes status:
- * - On final Approved / Rejected / Cancelled (or Updated): edits the original
- *   "Leave Request Submitted" card in place so it never stays stuck on Pending,
- *   AND sends a reply alert so HR receives an instant push notification.
+ * - On final Approved / Rejected / Cancelled (or Updated): keeps the original
+ *   "Leave Request Submitted" message untouched and sends a single reply so HR
+ *   gets an instant alert without duplicating the approved/rejected card.
  * - On intermediate multi-stage endorsement (still Pending next approver): updates the
  *   original Pending message in place (or sends a fresh card if none exists / uneditable).
  */
@@ -1313,25 +1313,11 @@ async function sendLeaveStatusUpdateTelegramNotification(
   });
 
   if (isFinalOrUpdated) {
-    let originalUpdated = false;
-    if (telegramMessageId) {
-      try {
-        const editRes = await editTelegramMessage(telegramMessageId, formattedMessage);
-        originalUpdated = Boolean(editRes && !editRes.skipped);
-      } catch (editErr) {
-        console.warn(
-          "[Telegram] Could not edit original leave message on final status:",
-          editErr?.response?.data || editErr.message
-        );
-      }
-    }
-
     const sendRes = await sendTelegramMessage(formattedMessage, {
       replyToMessageId: telegramMessageId,
     });
     return {
       ...sendRes,
-      originalUpdated,
       originalMessageId: telegramMessageId || null,
     };
   }
