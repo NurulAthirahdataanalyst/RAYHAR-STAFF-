@@ -411,6 +411,59 @@ function getTelegramLeaveHeader(status, { isUpdated = false } = {}) {
 
 let migratedChatIdOverride = null;
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isTransientTelegramError(err) {
+  const status = err?.response?.status;
+  if (!status) return true; // Network timeout / reset / DNS
+  if (status === 429 || status >= 500) return true;
+  return false;
+}
+
+async function withTelegramRetry(operation, label = "Telegram API", maxAttempts = 3) {
+  let lastErr;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await operation();
+    } catch (err) {
+      lastErr = err;
+      const migratedId = err?.response?.data?.parameters?.migrate_to_chat_id;
+      if (migratedId || !isTransientTelegramError(err) || attempt >= maxAttempts) {
+        throw err;
+      }
+      const retryAfterSec = Number(err?.response?.data?.parameters?.retry_after);
+      const delayMs =
+        Number.isFinite(retryAfterSec) && retryAfterSec > 0
+          ? Math.min(retryAfterSec * 1000, 10000)
+          : 500 * Math.pow(2, attempt - 1);
+      console.warn(
+        `[Telegram] ${label} attempt ${attempt}/${maxAttempts} failed (${err?.response?.status || err.code || err.message}); retrying in ${delayMs}ms...`
+      );
+      await sleep(delayMs);
+    }
+  }
+  throw lastErr;
+}
+
+function fitTelegramCaption(htmlMessage) {
+  const raw = String(htmlMessage || "");
+  if (getTelegramPlainTextLength(raw) <= TELEGRAM_CAPTION_MAX_LENGTH && raw.length <= TELEGRAM_CAPTION_MAX_LENGTH) {
+    return raw;
+  }
+  const lines = raw.split("\n");
+  const kept = [];
+  for (const line of lines) {
+    const candidate = [...kept, line].join("\n");
+    if (getTelegramPlainTextLength(candidate) > TELEGRAM_CAPTION_MAX_LENGTH - 3 || candidate.length > TELEGRAM_CAPTION_MAX_LENGTH - 3) {
+      break;
+    }
+    kept.push(line);
+  }
+  return kept.length > 0 ? `${kept.join("\n")}...` : raw.slice(0, TELEGRAM_CAPTION_MAX_LENGTH);
+}
+
 function getTelegramConfig() {
   const token = String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
   const chatId = migratedChatIdOverride || String(process.env.TELEGRAM_CHAT_ID || "").trim();
@@ -419,7 +472,7 @@ function getTelegramConfig() {
 
 /**
  * Send a raw HTML-formatted message to the configured HR Telegram group.
- * Automatically retries with `migrate_to_chat_id` if Telegram upgraded the group to a supergroup.
+ * Automatically retries transient errors and `migrate_to_chat_id` if Telegram upgraded the group to a supergroup.
  * @param {string} message
  * @param {{ replyToMessageId?: number|string|null }} [options]
  */
@@ -434,7 +487,7 @@ async function sendTelegramMessage(message, options = {}) {
   }
 
   const url = `https://api.telegram.org/bot${token}/sendMessage`;
-  const buildPayload = (targetChatId) => {
+  const buildPayload = (targetChatId, includeReply = true) => {
     const payload = {
       chat_id: targetChatId,
       text: message,
@@ -442,7 +495,7 @@ async function sendTelegramMessage(message, options = {}) {
       disable_web_page_preview: true,
     };
     const replyId = Number(options?.replyToMessageId);
-    if (Number.isFinite(replyId) && replyId > 0) {
+    if (includeReply && Number.isFinite(replyId) && replyId > 0) {
       payload.reply_parameters = {
         message_id: replyId,
         allow_sending_without_reply: true,
@@ -451,10 +504,36 @@ async function sendTelegramMessage(message, options = {}) {
     return payload;
   };
 
+  const postWithFallback = async (targetChatId) => {
+    try {
+      return await withTelegramRetry(
+        () => axios.post(url, buildPayload(targetChatId, true), { timeout: 10000 }),
+        "sendMessage"
+      );
+    } catch (err) {
+      const desc = String(err?.response?.data?.description || "").toLowerCase();
+      if (
+        options?.replyToMessageId &&
+        err?.response?.status === 400 &&
+        (desc.includes("reply") ||
+          desc.includes("replied") ||
+          desc.includes("message_id_invalid") ||
+          desc.includes("thread"))
+      ) {
+        console.warn("[Telegram] Reply target rejected, resending without reply_parameters:", desc);
+        return await withTelegramRetry(
+          () => axios.post(url, buildPayload(targetChatId, false), { timeout: 10000 }),
+          "sendMessage(no-reply)"
+        );
+      }
+      throw err;
+    }
+  };
+
   let response;
   let activeChatId = chatId;
   try {
-    response = await axios.post(url, buildPayload(activeChatId), { timeout: 10000 });
+    response = await postWithFallback(activeChatId);
   } catch (err) {
     const migratedId = err?.response?.data?.parameters?.migrate_to_chat_id;
     if (migratedId && String(migratedId) !== String(activeChatId)) {
@@ -463,7 +542,7 @@ async function sendTelegramMessage(message, options = {}) {
       );
       migratedChatIdOverride = String(migratedId);
       activeChatId = migratedChatIdOverride;
-      response = await axios.post(url, buildPayload(activeChatId), { timeout: 10000 });
+      response = await postWithFallback(activeChatId);
     } else {
       throw err;
     }
@@ -597,28 +676,36 @@ async function editTelegramMessage(messageId, message) {
   const editCaptionUrl = `https://api.telegram.org/bot${token}/editMessageCaption`;
 
   const postEditText = (targetChatId) =>
-    axios.post(
-      editTextUrl,
-      {
-        chat_id: targetChatId,
-        message_id: numericMessageId,
-        text: message,
-        parse_mode: "HTML",
-        disable_web_page_preview: true,
-      },
-      { timeout: 10000 }
+    withTelegramRetry(
+      () =>
+        axios.post(
+          editTextUrl,
+          {
+            chat_id: targetChatId,
+            message_id: numericMessageId,
+            text: message,
+            parse_mode: "HTML",
+            disable_web_page_preview: true,
+          },
+          { timeout: 10000 }
+        ),
+      "editMessageText"
     );
 
   const postEditCaption = (targetChatId) =>
-    axios.post(
-      editCaptionUrl,
-      {
-        chat_id: targetChatId,
-        message_id: numericMessageId,
-        caption: message,
-        parse_mode: "HTML",
-      },
-      { timeout: 10000 }
+    withTelegramRetry(
+      () =>
+        axios.post(
+          editCaptionUrl,
+          {
+            chat_id: targetChatId,
+            message_id: numericMessageId,
+            caption: fitTelegramCaption(message),
+            parse_mode: "HTML",
+          },
+          { timeout: 10000 }
+        ),
+      "editMessageCaption"
     );
 
   const runEdit = async (targetChatId) => {
@@ -1193,11 +1280,11 @@ async function sendLeaveMcAttachmentTelegramNotification(
 
 /**
  * Notify HR Telegram group when a leave request changes status:
- * - On final Approved / Rejected / Cancelled (or Updated): keeps the original
- *   "Leave Request Submitted" message untouched and sends a reply so HR gets
- *   an instant alert without duplicating the card.
+ * - On final Approved / Rejected / Cancelled (or Updated): edits the original
+ *   "Leave Request Submitted" card in place so it never stays stuck on Pending,
+ *   AND sends a reply alert so HR receives an instant push notification.
  * - On intermediate multi-stage endorsement (still Pending next approver): updates the
- *   original Pending message in place without sending an extra reply.
+ *   original Pending message in place (or sends a fresh card if none exists / uneditable).
  */
 async function sendLeaveStatusUpdateTelegramNotification(
   leaveData,
@@ -1210,48 +1297,71 @@ async function sendLeaveStatusUpdateTelegramNotification(
     status: nextStatus || leaveData.status,
   };
   const statusLower = String(updatedData.status || "").trim().toLowerCase();
-
-  // Final status or explicit update: keep original Submitted message as-is and reply to it
-  if (
+  const isFinalOrUpdated =
     isUpdated ||
     statusLower === "approved" ||
     statusLower === "rejected" ||
     statusLower === "cancelled" ||
-    statusLower === "canceled"
-  ) {
-    const replyMessage = buildLeaveRequestMessage(updatedData, {
-      header: getTelegramLeaveHeader(updatedData.status, { isUpdated }),
-      approverName,
-      approverRole,
-      remarks,
-      isUpdated,
-    });
+    statusLower === "canceled";
 
-    return sendTelegramMessage(replyMessage, {
+  const formattedMessage = buildLeaveRequestMessage(updatedData, {
+    header: getTelegramLeaveHeader(updatedData.status, { isUpdated }),
+    approverName,
+    approverRole,
+    remarks,
+    isUpdated,
+  });
+
+  if (isFinalOrUpdated) {
+    let originalUpdated = false;
+    if (telegramMessageId) {
+      try {
+        const editRes = await editTelegramMessage(telegramMessageId, formattedMessage);
+        originalUpdated = Boolean(editRes && !editRes.skipped);
+      } catch (editErr) {
+        console.warn(
+          "[Telegram] Could not edit original leave message on final status:",
+          editErr?.response?.data || editErr.message
+        );
+      }
+    }
+
+    const sendRes = await sendTelegramMessage(formattedMessage, {
       replyToMessageId: telegramMessageId,
     });
+    return {
+      ...sendRes,
+      originalUpdated,
+      originalMessageId: telegramMessageId || null,
+    };
   }
 
   // Intermediate stage (still Pending next approver): update original Pending message in place
   if (telegramMessageId) {
-    const pendingMessage = buildLeaveRequestMessage(updatedData, {
-      header: getTelegramLeaveHeader(updatedData.status),
-      approverName,
-      approverRole,
-      remarks,
-    });
     try {
-      await editTelegramMessage(telegramMessageId, pendingMessage);
+      const editRes = await editTelegramMessage(telegramMessageId, formattedMessage);
+      if (editRes?.skipped) return editRes;
+      return { updated: true, messageId: Number(telegramMessageId) };
     } catch (editErr) {
+      const desc = String(editErr?.response?.data?.description || "").toLowerCase();
+      const isPermanentMissingTarget =
+        editErr?.response?.status === 400 &&
+        (desc.includes("message to edit not found") ||
+          desc.includes("message_id_invalid") ||
+          desc.includes("message can't be edited"));
+      if (!isPermanentMissingTarget) {
+        throw editErr;
+      }
       console.warn(
-        "[Telegram] Could not edit original leave message:",
+        "[Telegram] Original leave message could not be edited; sending fresh intermediate status message:",
         editErr?.response?.data || editErr.message
       );
     }
-    return { updated: true };
   }
 
-  return { updated: false };
+  const fallbackRes = await sendTelegramMessage(formattedMessage);
+  if (fallbackRes?.skipped) return fallbackRes;
+  return { ...fallbackRes, updated: true, fallbackSent: true };
 }
 
 const DIGEST_LEAVE_TYPE_ORDER = [

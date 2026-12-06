@@ -25,7 +25,10 @@ import {
 } from "@/lib/leaveStorage";
 import {
   formatLeaveDays,
+  formatLatestApplicationDate,
   getCompactSessionBadge,
+  getLatestApplicationBySubmission,
+  getLeaveSubmissionDateValue,
   isExpiredPendingLeave,
   resolveEffectiveLeaveStatus,
   ensureAutoRejectApprovalHistory,
@@ -254,7 +257,7 @@ export default function LeaveOverview() {
 
         const formattedRequests = data.leaveRequests.map((request: any) => {
           const type = request.leave_type as LeaveType;
-          const appliedAt = request.created_at || new Date().toISOString();
+          const appliedAt = request.created_at || request.submitted_date || request.applied_at || "";
           const reqBranch = request.branch || "HQ";
           const reqCompany = request.company_name || (reqBranch.toUpperCase() === "RAYRENT" ? "RayRent" : "Rayhar Travels");
 
@@ -320,7 +323,7 @@ export default function LeaveOverview() {
             approverName: request.approver_name,
             reason: request.reason || "",
             appliedAt,
-            formFileName: getLeaveFormFileName(appliedAt, type, request.full_name || userName),
+            formFileName: getLeaveFormFileName(appliedAt || request.start_date || new Date().toISOString(), type, request.full_name || userName),
             replacement_validations: request.replacement_validations || [],
             halfDayTracking: request.half_day_tracking || [],
             approvalHistory: historyList,
@@ -442,11 +445,10 @@ export default function LeaveOverview() {
       let replacementForDate = null;
 
       if (apps > 0) {
-        const sorted = [...relatedApps].sort((a, b) => new Date(b.from).getTime() - new Date(a.from).getTime());
-        const latest = sorted[0];
-        latestAppDate = latest.from;
+        const latest = getLatestApplicationBySubmission(relatedApps);
+        latestAppDate = getLeaveSubmissionDateValue(latest);
         
-        if (leaveTypeLabels[item.type] === "REPLACEMENT LEAVE" && latest.reason) {
+        if (latest && leaveTypeLabels[item.type] === "REPLACEMENT LEAVE" && latest.reason) {
           const match = latest.reason.match(/\[CUTI_GANTI_DATA:([\s\S]*?)\]\]/);
           if (match) {
             try {
@@ -547,7 +549,7 @@ export default function LeaveOverview() {
                   <div className="pt-1 mt-auto">
                     <div className="flex flex-col gap-0.5">
                       <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Latest Application</span>
-                      <span className="text-[11px] font-black leading-none uppercase">{item.latestAppDate ? new Date(item.latestAppDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No Record'}</span>
+                      <span className="text-[11px] font-black leading-none uppercase">{formatLatestApplicationDate(item.latestAppDate)}</span>
                     </div>
                   </div>
               </div>

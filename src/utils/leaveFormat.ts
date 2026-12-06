@@ -462,3 +462,86 @@ export function ensureAutoRejectApprovalHistory<T extends Record<string, any>>(
   } as unknown as T);
   return list;
 }
+
+export interface SubmissionTimestampBearingRequest {
+  id?: string | number | null;
+  leave_id?: string | number | null;
+  appliedAt?: string | Date | null;
+  applied_at?: string | Date | null;
+  created_at?: string | Date | null;
+  submitted_date?: string | Date | null;
+}
+
+/**
+ * Extracts the application submission timestamp (created_at / submitted_date / appliedAt),
+ * never using leave start_date / from.
+ */
+export function getLeaveSubmissionDateValue(
+  req?: SubmissionTimestampBearingRequest | null
+): string | Date | null {
+  if (!req) return null;
+  return req.appliedAt || req.created_at || req.submitted_date || req.applied_at || null;
+}
+
+/**
+ * Returns the most recently submitted leave application based on submission timestamp
+ * (created_at / submitted_date / appliedAt), never leave start_date.
+ */
+export function getLatestApplicationBySubmission<T extends SubmissionTimestampBearingRequest>(
+  requests: T[] | null | undefined
+): T | null {
+  if (!Array.isArray(requests) || requests.length === 0) return null;
+
+  const parseTimestamp = (req: T): number => {
+    const raw = getLeaveSubmissionDateValue(req);
+    if (!raw) return Number.NEGATIVE_INFINITY;
+    const ts = raw instanceof Date ? raw.getTime() : new Date(raw).getTime();
+    return Number.isFinite(ts) ? ts : Number.NEGATIVE_INFINITY;
+  };
+
+  const parseId = (req: T): number => {
+    const num = Number(req?.leave_id ?? req?.id);
+    return Number.isFinite(num) ? num : 0;
+  };
+
+  const sorted = [...requests].sort((a, b) => {
+    const diff = parseTimestamp(b) - parseTimestamp(a);
+    if (diff !== 0) return diff;
+    return parseId(b) - parseId(a);
+  });
+
+  return sorted[0] ?? null;
+}
+
+/**
+ * Formats a leave submission timestamp for the "Latest Application" card in Malaysia time.
+ */
+export function formatLatestApplicationDate(
+  value?: string | Date | null,
+  emptyLabel = "No Record"
+): string {
+  if (!value) return emptyLabel;
+  if (typeof value === "string") {
+    const isoDateOnly = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (isoDateOnly) {
+      const [, y, m, day] = isoDateOnly;
+      const localNoon = new Date(Date.UTC(Number(y), Number(m) - 1, Number(day), 4, 0, 0));
+      if (!Number.isNaN(localNoon.getTime())) {
+        return localNoon.toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "Asia/Kuala_Lumpur",
+        });
+      }
+    }
+  }
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return emptyLabel;
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kuala_Lumpur",
+  });
+}

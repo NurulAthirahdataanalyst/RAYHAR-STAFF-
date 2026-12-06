@@ -3100,8 +3100,15 @@ process.env.PGTZ = 'Asia/Kuala_Lumpur';
       await connection.query("ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS created_by VARCHAR(100)");
       await connection.query("ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS employee_id VARCHAR(100)");
       await connection.query("ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP");
+      await connection.query("ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS telegram_message_id BIGINT");
+      await connection.query("ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS telegram_notified_status VARCHAR(120)");
+      await connection.query("ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS telegram_status_message_id BIGINT");
       await connection.query("UPDATE leave_requests SET created_by = user_id WHERE created_by IS NULL");
       await connection.query("UPDATE leave_requests SET employee_id = user_id WHERE employee_id IS NULL");
+      // Backfill historical records prior to status-sync tracking so boot reconciliation never spams old leaves
+      await connection.query(
+        "UPDATE leave_requests SET telegram_notified_status = status WHERE telegram_notified_status IS NULL AND created_at < '2026-12-06T08:00:00Z'"
+      );
       console.log('🚀 Successfully migrated: Removed telegram_chat_id, reset_token, and ensured leave_requests created_by & employee_id columns.');
     } catch (migErr) {
       console.error('âš ï¸ Migration warning during cleanup of unused columns:', migErr.message);
@@ -5810,6 +5817,15 @@ async function runAutoRejectPendingLeavesPass() {
           userId: row.user_id,
         });
       } catch (_bcastErr) {}
+
+      // Sync Telegram card/reply so auto-rejected leaves do not stay Pending in Telegram
+      syncLeaveRequestTelegramStatus(leaveId, {
+        approverId: 'SYSTEM',
+        approverRole: 'System',
+        remarks: AUTO_REJECT_LEAVE_NOTE,
+      }).catch((tgErr) => {
+        console.warn('Auto-reject Telegram sync warning:', tgErr?.message || tgErr);
+      });
     }
 
     if (rejectedCount > 0) {
@@ -5820,6 +5836,241 @@ async function runAutoRejectPendingLeavesPass() {
     console.error('Error auto-rejecting pending leaves:', error);
     return { rejectedCount: 0, error: error.message };
   }
+}
+
+const pendingLeaveTelegramInitPromises = new Map();
+const inFlightLeaveTelegramSyncIds = new Set();
+let leaveTelegramColumnsEnsured = false;
+let inFlightLeaveTelegramReconcilePromise = null;
+
+async function ensureLeaveTelegramTrackingColumns() {
+  if (leaveTelegramColumnsEnsured) return;
+  try {
+    await pool.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS telegram_message_id BIGINT`);
+    await pool.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS telegram_notified_status VARCHAR(120)`);
+    await pool.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS telegram_status_message_id BIGINT`);
+    await pool.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP`);
+    leaveTelegramColumnsEnsured = true;
+  } catch (err) {
+    console.warn("ensureLeaveTelegramTrackingColumns warning:", err.message);
+  }
+}
+
+async function syncLeaveRequestTelegramStatus(
+  leaveId,
+  { approverId = null, approverRole = "", remarks = "" } = {}
+) {
+  const key = String(leaveId || "").trim();
+  if (!key) return { ok: false, skipped: true };
+
+  // Wait briefly if POST /api/leave-requests is still sending/saving initial telegram_message_id
+  const pendingInit = pendingLeaveTelegramInitPromises.get(key);
+  if (pendingInit) {
+    try {
+      await Promise.race([
+        pendingInit,
+        new Promise((resolve) => setTimeout(resolve, 15000)),
+      ]);
+    } catch (_) {}
+  }
+
+  if (inFlightLeaveTelegramSyncIds.has(key)) {
+    return { ok: false, inFlight: true };
+  }
+
+  inFlightLeaveTelegramSyncIds.add(key);
+  try {
+    await ensureLeaveTelegramTrackingColumns();
+
+    const [fullLeaveRows] = await pool.query(
+      `SELECT lr.*, p.full_name as employee_name, p.email as employee_email, p.branch, p.department, COALESCE(lr.phone, p.phone, '') AS phone
+       FROM leave_requests lr
+       JOIN profiles p ON p.user_id = lr.user_id
+       WHERE lr.leave_id = ?
+       LIMIT 1`,
+      [leaveId]
+    );
+
+    if (!fullLeaveRows || fullLeaveRows.length === 0) {
+      return { ok: false, notFound: true };
+    }
+
+    const leaveData = fullLeaveRows[0];
+    const currentStatus = String(leaveData.status || "").trim();
+    const notifiedStatus = String(leaveData.telegram_notified_status || "").trim();
+    if (notifiedStatus && notifiedStatus === currentStatus) {
+      return { ok: true, alreadySynced: true };
+    }
+
+    let companyId = null;
+    let companyName = "";
+    const [compRows] = await pool.query(
+      `SELECT c.id AS company_id, c.company_name
+       FROM profiles p
+       LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
+       LEFT JOIN companies c ON c.id = (
+         CASE WHEN UPPER(COALESCE(p.branch, '')) LIKE 'RV%' THEN 3
+              ELSE COALESCE(
+                (SELECT cur.company_id FROM company_user_roles cur WHERE cur.user_id = p.user_id AND cur.status = 'active' ORDER BY cur.company_id DESC LIMIT 1),
+                b.company_id,
+                CASE WHEN UPPER(COALESCE(p.branch, '')) = 'RAYRENT' THEN 2 ELSE 1 END
+              )
+         END
+       )
+       WHERE p.user_id = ?
+       LIMIT 1`,
+      [leaveData.user_id]
+    );
+    companyId = compRows?.[0]?.company_id || null;
+    companyName = compRows?.[0]?.company_name || "";
+
+    let effectiveApproverId = approverId || leaveData.approver_id || null;
+    let effectiveApproverRole = approverRole || "";
+    let effectiveRemarks = remarks || leaveData.approver_note || "";
+
+    if (!effectiveApproverId || !effectiveApproverRole) {
+      try {
+        const [apprRows] = await pool.query(
+          `SELECT approver_id, approver_role, remarks
+           FROM leave_approvals
+           WHERE leave_id = ?
+           ORDER BY created_at DESC, id DESC
+           LIMIT 1`,
+          [leaveId]
+        );
+        if (apprRows && apprRows.length > 0) {
+          if (!effectiveApproverId) effectiveApproverId = apprRows[0].approver_id || null;
+          if (!effectiveApproverRole) effectiveApproverRole = apprRows[0].approver_role || "";
+          if (!effectiveRemarks) effectiveRemarks = apprRows[0].remarks || "";
+        }
+      } catch (_) {}
+    }
+
+    let approverName = "";
+    let resolvedApproverRole = "";
+    if (String(effectiveApproverId || "").toUpperCase() === "SYSTEM") {
+      approverName = "System";
+      resolvedApproverRole = "Automated Policy";
+    } else if (effectiveApproverId || effectiveApproverRole) {
+      const info = await resolveApproverDisplayInfo(
+        effectiveApproverId,
+        effectiveApproverRole,
+        companyId
+      );
+      approverName = info.approverName;
+      resolvedApproverRole = info.approverRole;
+    }
+
+    let balanceDays = null;
+    if (isAnnualOrEmergencyLeave(leaveData.leave_type)) {
+      balanceDays = await getAnnualLeaveBalanceForUser(leaveData.user_id);
+    }
+
+    let replacementMeta = {};
+    if (isReplacementLeave(leaveData.leave_type)) {
+      replacementMeta = await fetchReplacementMetaForLeave(leaveId, {
+        ...leaveData,
+        status: currentStatus,
+      });
+    }
+
+    const enrichedLeave = {
+      ...leaveData,
+      full_name: leaveData.employee_name,
+      company_name: companyName,
+      balance_days: balanceDays,
+      ...replacementMeta,
+    };
+
+    let tgRes;
+    const isStillPending = currentStatus.toLowerCase().startsWith("pending");
+    if (!leaveData.telegram_message_id && isStillPending && !effectiveApproverId) {
+      tgRes = await sendNewLeaveRequestTelegramNotification(enrichedLeave);
+    } else {
+      tgRes = await sendLeaveStatusUpdateTelegramNotification(enrichedLeave, {
+        nextStatus: currentStatus,
+        approverName,
+        approverRole: resolvedApproverRole,
+        remarks: effectiveRemarks,
+        telegramMessageId: leaveData.telegram_message_id || null,
+      });
+    }
+
+    if (tgRes?.skipped) {
+      return { ok: false, skipped: true };
+    }
+
+    const returnedMsgId = tgRes?.messageId ? Number(tgRes.messageId) : null;
+    const initialMsgId =
+      !leaveData.telegram_message_id && Number.isFinite(returnedMsgId) && returnedMsgId > 0
+        ? returnedMsgId
+        : null;
+    const statusMsgId =
+      Number.isFinite(returnedMsgId) && returnedMsgId > 0 ? returnedMsgId : null;
+
+    await pool.query(
+      `UPDATE leave_requests
+       SET telegram_notified_status = ?,
+           telegram_message_id = COALESCE(telegram_message_id, ?),
+           telegram_status_message_id = COALESCE(?, telegram_status_message_id)
+       WHERE leave_id = ?`,
+      [currentStatus, initialMsgId, statusMsgId, leaveId]
+    );
+
+    return { ok: true, tgRes, status: currentStatus };
+  } catch (tgStatusErr) {
+    console.error(
+      `Failed to sync Telegram leave status for leave ${leaveId}:`,
+      tgStatusErr?.response?.data || tgStatusErr.message
+    );
+    return { ok: false, error: tgStatusErr.message };
+  } finally {
+    inFlightLeaveTelegramSyncIds.delete(key);
+  }
+}
+
+async function reconcileLeaveTelegramNotifications() {
+  if (inFlightLeaveTelegramReconcilePromise) {
+    return inFlightLeaveTelegramReconcilePromise;
+  }
+
+  inFlightLeaveTelegramReconcilePromise = (async () => {
+    try {
+      await ensureLeaveTelegramTrackingColumns();
+      const [unsyncedRows] = await pool.query(
+        `SELECT leave_id, status, telegram_notified_status, telegram_message_id
+         FROM leave_requests
+         WHERE telegram_notified_status IS DISTINCT FROM status
+           AND COALESCE(updated_at, created_at) >= NOW() - INTERVAL '7 days'
+           AND (telegram_message_id IS NOT NULL OR created_at >= NOW() - INTERVAL '2 days')
+         ORDER BY leave_id ASC
+         LIMIT 25`
+      );
+
+      if (!unsyncedRows || unsyncedRows.length === 0) {
+        return { syncedCount: 0 };
+      }
+
+      let syncedCount = 0;
+      for (const row of unsyncedRows) {
+        const res = await syncLeaveRequestTelegramStatus(row.leave_id);
+        if (res?.ok && !res?.alreadySynced) {
+          syncedCount++;
+        }
+      }
+      if (syncedCount > 0) {
+        console.log(`[Telegram] Reconciled ${syncedCount} out-of-sync leave notification(s).`);
+      }
+      return { syncedCount };
+    } catch (err) {
+      console.warn("reconcileLeaveTelegramNotifications warning:", err.message);
+      return { syncedCount: 0, error: err.message };
+    } finally {
+      inFlightLeaveTelegramReconcilePromise = null;
+    }
+  })();
+
+  return inFlightLeaveTelegramReconcilePromise;
 }
 
 async function autoRejectPendingLeaves({ force = false } = {}) {
@@ -5865,6 +6116,7 @@ cron.schedule(
 // 1) Auto-Expire unapproved Pending Verification submissions, auto-reject expired pending leaves & reconcile pins + half-day cutoffs (every 5 minutes)
 cron.schedule('*/5 * * * *', async () => {
   await autoRejectPendingLeaves();
+  await reconcileLeaveTelegramNotifications();
   await attendanceVerificationService.runAttendanceExpiryJob(pgPool, notificationService);
   await reconcileStaffOnLeavePinAndDigest();
   await reconcileHalfDayAttendanceTracking();
@@ -5875,9 +6127,11 @@ cron.schedule('0 * * * *', async () => {
   await attendanceVerificationService.runPhotoRetentionCleanupJob(pgPool);
 });
 
-// Run initial pass shortly after server boot to catch any missed windows (including expired pending leaves, past-date Telegram pins & half-day tracking)
+// Run initial pass shortly after server boot to catch any missed windows (including expired pending leaves, unsynced leave Telegram statuses, past-date Telegram pins & half-day tracking)
 setTimeout(() => {
-  autoRejectPendingLeaves({ force: true }).catch(() => {});
+  autoRejectPendingLeaves({ force: true })
+    .then(() => reconcileLeaveTelegramNotifications())
+    .catch(() => {});
   reconcileStaffOnLeavePinAndDigest({ forceLiveChatCheck: true }).catch(() => {});
   reconcileHalfDayAttendanceTracking({ includeYesterday: true }).catch(() => {});
   attendanceVerificationService.runAttendanceExpiryJob(pgPool, notificationService).catch(() => {});
@@ -7730,7 +7984,7 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
       await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS phone VARCHAR(50)`);
       await pool.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS created_by VARCHAR(100)`);
       await pool.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS employee_id VARCHAR(100)`);
-      await pool.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS telegram_message_id BIGINT`);
+      await ensureLeaveTelegramTrackingColumns();
       await pool.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS leave_session VARCHAR(30) DEFAULT 'FULL'`);
       await pool.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS start_session VARCHAR(20) DEFAULT 'FULL'`);
       await pool.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS end_session VARCHAR(20) DEFAULT 'FULL'`);
@@ -7820,7 +8074,8 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
     broadcastPresenceUpdate({ type: 'leave-status', leaveId: result.insertId, status: leaveData?.status || initialStatus, userId: user_id });
 
     // --- SEND TELEGRAM NOTIFICATION TO HR GROUP (NOTIFICATION ONLY) ---
-    (async () => {
+    const leaveIdKey = String(result.insertId);
+    const telegramInitPromise = (async () => {
       try {
         let companyName = "";
         if (applicantCompanyId) {
@@ -7847,14 +8102,18 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
           mc_mime_type: mcMimeType,
           mc_original_name: mcOriginalName,
         });
-        if (tgRes?.messageId) {
+        if (!tgRes?.skipped) {
+          const notifiedStatus = String(leaveData?.status || initialStatus || "").trim();
           await pool.query(
-            `UPDATE leave_requests SET telegram_message_id = ? WHERE leave_id = ?`,
-            [tgRes.messageId, result.insertId]
+            `UPDATE leave_requests
+             SET telegram_message_id = COALESCE(telegram_message_id, ?),
+                 telegram_notified_status = CASE WHEN status = ? THEN ? ELSE telegram_notified_status END
+             WHERE leave_id = ?`,
+            [tgRes?.messageId || null, notifiedStatus, notifiedStatus, result.insertId]
           ).catch(() => {});
         }
         if (
-          String(initialStatus || "").trim().toLowerCase() === "approved"
+          String(leaveData?.status || initialStatus || "").trim().toLowerCase() === "approved"
         ) {
           const entries = await ensureHalfDayTrackingRowsForLeave(leaveData);
           if (isLeaveActiveOnDate(leaveData?.start_date, leaveData?.end_date)) {
@@ -7870,8 +8129,11 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
         }
       } catch (tgErr) {
         console.error("Failed to send Telegram leave notification:", tgErr?.response?.data || tgErr.message);
+      } finally {
+        pendingLeaveTelegramInitPromises.delete(leaveIdKey);
       }
     })();
+    pendingLeaveTelegramInitPromises.set(leaveIdKey, telegramInitPromise);
     
     // Generate and save the leave form PDF locally and on Supabase Storage
     generateAndSaveLeaveFormPDF(result.insertId);
@@ -8371,8 +8633,9 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
       }
     }
 
+    await ensureLeaveTelegramTrackingColumns();
     await pool.query(
-      `UPDATE leave_requests SET status = ?, approver_id = ?, approver_note = ? WHERE leave_id = ?`,
+      `UPDATE leave_requests SET status = ?, approver_id = ?, approver_note = ?, updated_at = NOW() WHERE leave_id = ?`,
       [nextStatus, approver_id || null, remarks || approver_note || null, leaveId]
     );
 
@@ -8438,63 +8701,11 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
         // --- UPDATE & NOTIFY HR TELEGRAM GROUP ON STATUS CHANGE ---
         (async () => {
           try {
-            let companyId = null;
-            let companyName = "";
-            const [compRows] = await pool.query(
-              `SELECT c.id AS company_id, c.company_name
-               FROM profiles p
-               LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
-               LEFT JOIN companies c ON c.id = (
-                 CASE WHEN UPPER(COALESCE(p.branch, '')) LIKE 'RV%' THEN 3
-                      ELSE COALESCE(
-                        (SELECT cur.company_id FROM company_user_roles cur WHERE cur.user_id = p.user_id AND cur.status = 'active' ORDER BY cur.company_id DESC LIMIT 1),
-                        b.company_id,
-                        CASE WHEN UPPER(COALESCE(p.branch, '')) = 'RAYRENT' THEN 2 ELSE 1 END
-                      )
-                 END
-               )
-               WHERE p.user_id = ?
-               LIMIT 1`,
-              [leaveData.user_id]
-            );
-            companyId = compRows?.[0]?.company_id || null;
-            companyName = compRows?.[0]?.company_name || "";
-
-            const { approverName, approverRole } = await resolveApproverDisplayInfo(
-              approver_id,
-              role,
-              companyId
-            );
-
-            let balanceDays = null;
-            if (isAnnualOrEmergencyLeave(leaveData.leave_type)) {
-              balanceDays = await getAnnualLeaveBalanceForUser(leaveData.user_id);
-            }
-
-            let replacementMeta = {};
-            if (isReplacementLeave(leaveData.leave_type)) {
-              replacementMeta = await fetchReplacementMetaForLeave(leaveId, {
-                ...leaveData,
-                status: nextStatus,
-              });
-            }
-
-            await sendLeaveStatusUpdateTelegramNotification(
-              {
-                ...leaveData,
-                full_name: leaveData.employee_name,
-                company_name: companyName,
-                balance_days: balanceDays,
-                ...replacementMeta,
-              },
-              {
-                nextStatus,
-                approverName,
-                approverRole,
-                remarks: remarks || approver_note || "",
-                telegramMessageId: leaveData.telegram_message_id || null,
-              }
-            );
+            await syncLeaveRequestTelegramStatus(leaveId, {
+              approverId: approver_id,
+              approverRole: role,
+              remarks: remarks || approver_note || "",
+            });
 
             const normalizedNextStatus = String(nextStatus || "").trim().toLowerCase();
             if (normalizedNextStatus === "approved") {
