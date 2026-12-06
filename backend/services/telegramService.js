@@ -400,13 +400,15 @@ function formatTelegramLeaveStatus(status, { isAutoApproved = false } = {}) {
   return raw;
 }
 
-function getTelegramLeaveHeader(status, { isUpdated = false } = {}) {
-  if (isUpdated) return "🔄 <b>Leave Request Updated</b>";
+function getTelegramLeaveHeader(status, { isUpdated = false, leaveId = null } = {}) {
+  const cleanId = String(leaveId ?? "").trim();
+  const idSuffix = cleanId ? ` ( ID: ${escapeTelegramHtml(cleanId)} )` : "";
+  if (isUpdated) return `🔄 <b>Leave Request Updated${idSuffix}</b>`;
   const lower = String(status || "").trim().toLowerCase();
-  if (lower === "approved") return "✅ <b>Leave Request Approved</b>";
-  if (lower === "rejected") return "❌ <b>Leave Request Rejected</b>";
-  if (lower === "cancelled" || lower === "canceled") return "⚪ <b>Leave Request Cancelled</b>";
-  return "🟡 <b>Leave Request Submitted</b>";
+  if (lower === "approved") return `✅ <b>Leave Request Approved${idSuffix}</b>`;
+  if (lower === "rejected") return `❌ <b>Leave Request Rejected${idSuffix}</b>`;
+  if (lower === "cancelled" || lower === "canceled") return `⚪ <b>Leave Request Cancelled${idSuffix}</b>`;
+  return `🟡 <b>Leave Request Submitted${idSuffix}</b>`;
 }
 
 let migratedChatIdOverride = null;
@@ -1018,9 +1020,13 @@ function buildLeaveRequestMessage(leaveData, meta = {}) {
     })
   );
 
+  const resolvedLeaveId = meta.leaveId ?? leaveData?.leave_id ?? leaveData?.id ?? null;
   const header =
     meta.header ||
-    getTelegramLeaveHeader(leaveData?.status, { isUpdated: Boolean(meta.isUpdated) });
+    getTelegramLeaveHeader(leaveData?.status, {
+      isUpdated: Boolean(meta.isUpdated),
+      leaveId: resolvedLeaveId,
+    });
 
   const lines = [
     header,
@@ -1152,9 +1158,11 @@ function buildLeaveRequestMessage(leaveData, meta = {}) {
 
 function buildNewLeaveRequestMessage(leaveData) {
   const isAutoApproved = String(leaveData?.status || "").trim().toLowerCase() === "approved";
+  const resolvedLeaveId = leaveData?.leave_id ?? leaveData?.id ?? null;
   return buildLeaveRequestMessage(leaveData, {
-    header: getTelegramLeaveHeader(leaveData?.status),
+    header: getTelegramLeaveHeader(leaveData?.status, { leaveId: resolvedLeaveId }),
     isAutoApproved,
+    leaveId: resolvedLeaveId,
   });
 }
 
@@ -1169,9 +1177,11 @@ function buildMcAttachmentMessage(leaveData) {
   const startDate = formatTelegramDate(leaveData?.start_date);
   const endDate = formatTelegramDate(leaveData?.end_date);
   const leavePeriod = `${startDate} – ${endDate}`;
+  const cleanLeaveId = String(leaveData?.leave_id ?? leaveData?.id ?? "").trim();
+  const idSuffix = cleanLeaveId ? ` ( ID: ${escapeTelegramHtml(cleanLeaveId)} )` : "";
 
   const lines = [
-    "📎 <b>MC Attachment Uploaded</b>",
+    `📎 <b>MC Attachment Uploaded${idSuffix}</b>`,
     "",
     "<b>Employee:</b>",
     employeeName,
@@ -1304,12 +1314,17 @@ async function sendLeaveStatusUpdateTelegramNotification(
     statusLower === "cancelled" ||
     statusLower === "canceled";
 
+  const resolvedLeaveId = leaveData?.leave_id ?? leaveData?.id ?? null;
   const formattedMessage = buildLeaveRequestMessage(updatedData, {
-    header: getTelegramLeaveHeader(updatedData.status, { isUpdated }),
+    header: getTelegramLeaveHeader(updatedData.status, {
+      isUpdated,
+      leaveId: resolvedLeaveId,
+    }),
     approverName,
     approverRole,
     remarks,
     isUpdated,
+    leaveId: resolvedLeaveId,
   });
 
   if (isFinalOrUpdated) {

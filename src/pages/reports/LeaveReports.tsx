@@ -14,7 +14,7 @@ import PageActions, { PageToolbar } from "@/components/layout/PageActions";
 import { YearPopover } from "@/components/shared/YearPopover";
 import { MonthPicker } from "@/components/shared/MonthPicker";
 import { CustomDatePicker, TablePagination } from "@/components/common/TablePagination";
-import { formatLeaveBalance, formatLeaveDays, getCompactSessionBadge } from "@/utils/leaveFormat";
+import { formatLeaveBalance, formatLeaveDays, getCompactSessionBadge, matchesLeaveSearchQuery } from "@/utils/leaveFormat";
 
 const formatDate = (value: string) => (value ? value.slice(0, 10) : "");
 
@@ -158,10 +158,7 @@ export default function LeaveReports() {
   };
 
   const filteredList = leaveData.filter(e => {
-    const matchesSearch =
-      (e.full_name || e.user_id)?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.user_id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.branch?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = matchesLeaveSearchQuery(e, searchQuery);
 
     const matchesStatus = (() => {
       if (statusFilter === "All Status" || statusFilter === "All" || !statusFilter) return true;
@@ -196,10 +193,7 @@ export default function LeaveReports() {
 
   // Base list for current time period and search to compute KPI statistics
   const baseListForKpi = leaveData.filter(e => {
-    const matchesSearch =
-      (e.full_name || e.user_id)?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.user_id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.branch?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = matchesLeaveSearchQuery(e, searchQuery);
 
     const matchesLeaveType = (() => {
       if (leaveTypeFilter === "All Leave Types" || leaveTypeFilter === "All" || !leaveTypeFilter) return true;
@@ -454,11 +448,11 @@ export default function LeaveReports() {
         <Card className="border border-gray-200 dark:border-slate-800 rounded-xl shadow-sm">
           <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <CardTitle className="text-lg">Leave Utilisation Log</CardTitle>
-            <div className="relative w-full sm:w-64">
+            <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-foreground" />
               <Input
-                placeholder="Search name, ID, or branch..."
-                className="pl-8"
+                placeholder="Search employees or leave ID"
+                className="pl-8 pr-8"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />

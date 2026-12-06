@@ -37,6 +37,8 @@ import {
   formatLeaveDays,
   getCompactSessionBadge,
   isExpiredPendingLeave,
+  isPureLeaveIdSearch,
+  matchesLeaveSearchQuery,
   resolveEffectiveLeaveStatus,
   ensureAutoRejectApprovalHistory,
 } from "@/utils/leaveFormat";
@@ -432,10 +434,7 @@ export default function LeaveAdmin() {
       const matchName = reqEmpName && empNames.has(reqEmpName);
       if (!matchId && !matchName) return false;
     } else if (empSearch.trim()) {
-      const q = empSearch.toLowerCase().trim();
-      const matchName = req.employee && req.employee.toLowerCase().includes(q);
-      const matchId = req.userId && req.userId.toLowerCase().includes(q);
-      if (!matchName && !matchId) return false;
+      if (!matchesLeaveSearchQuery(req, empSearch)) return false;
     }
 
     return true;
@@ -912,8 +911,8 @@ export default function LeaveAdmin() {
       {/* Main Content Area */}
       <div className="mb-4 space-y-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Employee Search Filter */}
-          <div className="w-full sm:w-[200px] lg:w-[240px] shrink-0">
+          {/* Employee / Leave ID Search Filter */}
+          <div className="w-full sm:w-[270px] lg:w-[290px] shrink-0">
             <Popover open={empSearchOpen} onOpenChange={setEmpSearchOpen}>
               <PopoverTrigger asChild>
                 <div className="relative w-full cursor-pointer">
@@ -926,11 +925,20 @@ export default function LeaveAdmin() {
                         : empSearch
                     }
                     onChange={(e) => {
-                      setEmpSearch(e.target.value);
-                      if (!empSearchOpen) setEmpSearchOpen(true);
+                      const val = e.target.value;
+                      setEmpSearch(val);
+                      if (isPureLeaveIdSearch(val)) {
+                        setEmpSearchOpen(false);
+                      } else if (!empSearchOpen) {
+                        setEmpSearchOpen(true);
+                      }
                     }}
-                    onClick={() => setEmpSearchOpen(true)}
-                    placeholder="Search employees..."
+                    onClick={() => {
+                      if (!isPureLeaveIdSearch(empSearch)) {
+                        setEmpSearchOpen(true);
+                      }
+                    }}
+                    placeholder="Search employees or leave ID"
                     className={`pl-9 pr-9 h-9 text-xs rounded-md bg-card cursor-pointer transition-all ${
                       selectedEmps.length > 0
                         ? "border-[#942392] text-[#942392] font-bold bg-[#942392]/5 focus-visible:ring-[#942392]"
@@ -962,7 +970,17 @@ export default function LeaveAdmin() {
                       <X className="w-3.5 h-3.5" />
                     </button>
                   ) : (
-                    <Users className="w-4 h-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEmpSearchOpen((prev) => !prev);
+                      }}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-muted text-muted-foreground transition-colors cursor-pointer"
+                      title="Select employees"
+                    >
+                      <Users className="w-4 h-4" />
+                    </button>
                   )}
                 </div>
               </PopoverTrigger>
@@ -1169,6 +1187,7 @@ export default function LeaveAdmin() {
             <ExportDropdown 
               onExportCSV={() => {
                 const exportData = filteredRequests.map(req => ({
+                  "Leave ID": req.id,
                   "Date Submitted": req.createdAt || "-",
                   "Employee": req.employee,
                   "Company": req.companyName || (req.branch?.toUpperCase() === "RAYRENT" ? "RayRent" : "Rayhar Travels"),
@@ -1311,7 +1330,10 @@ export default function LeaveAdmin() {
                               >
                                 {req.employee}
                               </span>
-                              <span className="text-[11px] text-foreground mt-0.5">{req.branch}</span>
+                              <span className="text-[11px] text-foreground mt-0.5">
+                                {req.branch}
+                                {req.id ? <span className="text-muted-foreground"> • ID: {req.id}</span> : null}
+                              </span>
                             </div>
                           </div>
                         </TableCell>

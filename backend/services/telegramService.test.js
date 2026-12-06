@@ -7,29 +7,35 @@ process.env.TELEGRAM_CHAT_ID = "-1001234567890";
 
 const {
   sendLeaveStatusUpdateTelegramNotification,
+  buildNewLeaveRequestMessage,
   sendTelegramMessage,
   editTelegramMessage,
 } = require("./telegramService");
 
 const sampleLeave = {
-  leave_id: 75,
-  user_id: "E049",
-  employee_id: "E049",
-  full_name: "NUR AINA BINTI MOHD RAZALI",
+  leave_id: 77,
+  user_id: "E050",
+  employee_id: "E050",
+  full_name: "MOHD FAIZAL BIN ISMAIL",
   company_name: "Ray Rent Travels",
   branch: "RAYRENT",
   department: "Rental Coordinator",
   leave_type: "Annual/Emergency Leave",
-  balance_days: 6,
+  balance_days: 6.5,
   start_date: "2026-12-12",
-  end_date: "2026-12-13",
-  days: 2,
+  end_date: "2026-12-12",
+  days: 1,
   waris_phone: "0168479541",
   status: "Pending Fleet Supervisor",
   telegram_message_id: 38,
 };
 
-test("final Approved keeps original Submitted message untouched and sends a single reply alert", async () => {
+test("new leave request message includes ( ID: <leave_id> ) in Submitted header", () => {
+  const msg = buildNewLeaveRequestMessage(sampleLeave);
+  assert.match(msg, /^🟡 <b>Leave Request Submitted \( ID: 77 \)<\/b>/);
+});
+
+test("final Approved keeps original Submitted message untouched and sends a single reply alert with ( ID: <leave_id> )", async () => {
   const calls = [];
   const origPost = axios.post;
   axios.post = async (url, payload) => {
@@ -48,7 +54,7 @@ test("final Approved keeps original Submitted message untouched and sends a sing
     assert.equal(calls.length, 1);
     assert.match(calls[0].url, /\/sendMessage$/);
     assert.equal(calls[0].payload.reply_parameters.message_id, 38);
-    assert.match(calls[0].payload.text, /Leave Request Approved/);
+    assert.match(calls[0].payload.text, /^✅ <b>Leave Request Approved \( ID: 77 \)<\/b>/);
     assert.match(calls[0].payload.text, /<b>Approval Status:<\/b>\nApproved/);
     assert.match(calls[0].payload.text, /MUHAMMAD AIMAN BIN ZULKIFLI \(Fleet Supervisor\)/);
     assert.equal(res.messageId, 99);
@@ -58,7 +64,7 @@ test("final Approved keeps original Submitted message untouched and sends a sing
   }
 });
 
-test("final Rejected sends a single reply alert with rejection reason", async () => {
+test("final Rejected sends a single reply alert with ( ID: <leave_id> ) and rejection reason", async () => {
   const calls = [];
   const origPost = axios.post;
   axios.post = async (url, payload) => {
@@ -78,7 +84,7 @@ test("final Rejected sends a single reply alert with rejection reason", async ()
     assert.equal(calls.length, 1);
     assert.match(calls[0].url, /\/sendMessage$/);
     assert.equal(calls[0].payload.reply_parameters.message_id, 38);
-    assert.match(calls[0].payload.text, /Leave Request Rejected/);
+    assert.match(calls[0].payload.text, /^❌ <b>Leave Request Rejected \( ID: 77 \)<\/b>/);
     assert.match(calls[0].payload.text, /Insufficient manpower/);
     assert.equal(res.messageId, 100);
   } finally {

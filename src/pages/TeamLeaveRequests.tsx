@@ -24,6 +24,7 @@ import {
   getCompactSessionBadge,
   getLeaveSessionLabel,
   isExpiredPendingLeave,
+  matchesLeaveSearchQuery,
   resolveEffectiveLeaveStatus,
   ensureAutoRejectApprovalHistory,
 } from "@/utils/leaveFormat";
@@ -287,10 +288,7 @@ export default function TeamLeaveRequests() {
   const approvedCount = leaveRequests.filter(r => r.status === "Approved").length;
   const rejectedCount = leaveRequests.filter(r => r.status === "Rejected").length;
 
-  const filteredList = leaveRequests.filter(r => 
-    (r.employee)?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    r.user_id?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredList = leaveRequests.filter((r) => matchesLeaveSearchQuery(r, searchQuery));
 
   return (
     <div className="min-h-screen bg-background">
@@ -353,11 +351,11 @@ export default function TeamLeaveRequests() {
         <Card className="border-border shadow-sm">
           <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <CardTitle className="text-lg">Team Leave Requests Log</CardTitle>
-            <div className="relative w-full sm:w-64">
+            <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-foreground" />
               <Input
-                placeholder="Search employee..."
-                className="pl-8"
+                placeholder="Search employees or leave ID"
+                className="pl-8 pr-8"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />

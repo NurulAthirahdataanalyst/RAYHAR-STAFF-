@@ -545,3 +545,62 @@ export function formatLatestApplicationDate(
     timeZone: "Asia/Kuala_Lumpur",
   });
 }
+
+export interface SearchableLeaveRecord {
+  id?: string | number | null;
+  leave_id?: string | number | null;
+  employee?: string | null;
+  full_name?: string | null;
+  userId?: string | null;
+  user_id?: string | null;
+  employee_id?: string | null;
+  branch?: string | null;
+  department?: string | null;
+}
+
+const EXPLICIT_LEAVE_ID_PREFIX_REGEX =
+  /^\(?\s*(?:hr\s*approval\s*registry\s*[•·-]?\s*)?(?:leave\s*)?(?:id\s*:?\s*|#)\s*(\d+)\s*\)?$/i;
+
+/**
+ * Returns true when the search query is purely targeting a numeric Leave ID (e.g. "77", "#77", "ID: 77", "( ID: 77 )").
+ */
+export function isPureLeaveIdSearch(rawQuery?: string | null): boolean {
+  const q = String(rawQuery ?? "").trim();
+  if (!q) return false;
+  return /^\d+$/.test(q) || EXPLICIT_LEAVE_ID_PREFIX_REGEX.test(q);
+}
+
+/**
+ * Matches a leave request against a search query by employee name, employee ID, branch, department, or leave ID.
+ */
+export function matchesLeaveSearchQuery(
+  req?: SearchableLeaveRecord | null,
+  rawQuery?: string | null
+): boolean {
+  const q = String(rawQuery ?? "").trim().toLowerCase();
+  if (!q) return true;
+  if (!req) return false;
+
+  const leaveIdStr = String(req.id ?? req.leave_id ?? "").trim().toLowerCase();
+
+  const explicitIdMatch = q.match(EXPLICIT_LEAVE_ID_PREFIX_REGEX);
+  if (explicitIdMatch) {
+    return Boolean(leaveIdStr && leaveIdStr === explicitIdMatch[1].toLowerCase());
+  }
+
+  if (leaveIdStr && leaveIdStr.includes(q)) return true;
+
+  const empName = String(req.employee ?? req.full_name ?? "").toLowerCase();
+  if (empName && empName.includes(q)) return true;
+
+  const empId = String(req.userId ?? req.user_id ?? req.employee_id ?? "").toLowerCase();
+  if (empId && empId.includes(q)) return true;
+
+  const branch = String(req.branch ?? "").toLowerCase();
+  if (branch && branch.includes(q)) return true;
+
+  const dept = String(req.department ?? "").toLowerCase();
+  if (dept && dept.includes(q)) return true;
+
+  return false;
+}
