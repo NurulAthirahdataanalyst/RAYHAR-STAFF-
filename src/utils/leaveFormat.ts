@@ -348,3 +348,117 @@ export function getHalfDayStatusMeta(status?: string | null): {
       };
   }
 }
+
+export const AUTO_REJECT_LEAVE_REASON =
+  "Automatically rejected because the leave was not approved before the leave start date.";
+
+/**
+ * Returns today's date in YYYY-MM-DD format in Malaysia Time (Asia/Kuala_Lumpur).
+ */
+export function getMalaysiaTodayIso(): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kuala_Lumpur",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+}
+
+/**
+ * Normalizes a date value (YYYY-MM-DD, DD/MM/YYYY, or ISO string) to YYYY-MM-DD.
+ */
+export function normalizeLeaveIsoDate(value?: string | Date | null): string {
+  if (!value) return "";
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+      return trimmed.slice(0, 10);
+    }
+    const dmy = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if (dmy) {
+      return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+    }
+  }
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kuala_Lumpur",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
+}
+
+/**
+ * Returns true if the leave status is still Pending/Awaiting and the start date (DARI)
+ * is today or any past date in Malaysia Time.
+ */
+export function isExpiredPendingLeave(
+  status?: string | null,
+  startDate?: string | Date | null,
+  todayIso: string = getMalaysiaTodayIso()
+): boolean {
+  const s = String(status || "").trim();
+  if (!/^(Pending|Awaiting)/i.test(s)) return false;
+  const startIso = normalizeLeaveIsoDate(startDate);
+  if (!startIso) return false;
+  return startIso <= todayIso;
+}
+
+/**
+ * Resolves effective status to "Rejected" if a leave request is still Pending
+ * and its start date (DARI) is today or earlier.
+ */
+export function resolveEffectiveLeaveStatus(
+  status?: string | null,
+  startDate?: string | Date | null,
+  fallbackStatus = "Pending HOD"
+): string {
+  const raw = String(status || "").trim() || fallbackStatus;
+  if (isExpiredPendingLeave(raw, startDate)) {
+    return "Rejected";
+  }
+  return raw;
+}
+
+/**
+ * Ensures an approvalHistory array contains a System Auto-Rejected record when a
+ * pending leave has been auto-rejected on or after its start date.
+ */
+export function ensureAutoRejectApprovalHistory<T extends Record<string, any>>(
+  history: T[] | null | undefined,
+  priorStatus?: string | null
+): T[] {
+  const list = Array.isArray(history) ? [...history] : [];
+  const hasRejected = list.some((h) => String(h?.status || "").toLowerCase() === "rejected");
+  if (hasRejected) return list;
+
+  const rolePart =
+    String(priorStatus || "")
+      .replace(/^(Pending|Awaiting)\s+/i, "")
+      .replace(/\s+Approval$/i, "")
+      .trim() || "System";
+
+  list.push({
+    id: -1,
+    approver_id: "SYSTEM",
+    approver_name: "SYSTEM",
+    approver_role: rolePart,
+    status: "Rejected",
+    remarks: AUTO_REJECT_LEAVE_REASON,
+    created_at: new Date().toISOString(),
+  } as unknown as T);
+  return list;
+}

@@ -33,7 +33,15 @@ import {
   parseCutiGantiRows,
   getCleanReason,
 } from "@/lib/leaveStorage";
-import { formatLeaveDays, formatNullableLeaveDays, getCompactSessionBadge, getLeaveSessionLabel } from "@/utils/leaveFormat";
+import {
+  formatLeaveDays,
+  formatNullableLeaveDays,
+  getCompactSessionBadge,
+  getLeaveSessionLabel,
+  isExpiredPendingLeave,
+  resolveEffectiveLeaveStatus,
+  ensureAutoRejectApprovalHistory,
+} from "@/utils/leaveFormat";
 
 const getDisplayStatus = (status: string, branch?: string, companyName?: string) => {
   const isRayRent = 
@@ -343,6 +351,12 @@ export default function LeaveFormView() {
       const formatted = data.leaveRequests.map((request: any) => {
         const type = request.leave_type as LeaveType;
         const appliedAt = request.created_at || new Date().toISOString();
+        const rawStatus = request.status || "Pending HOD";
+        const expired = isExpiredPendingLeave(rawStatus, request.start_date);
+        const effectiveStatus = resolveEffectiveLeaveStatus(rawStatus, request.start_date, "Pending HOD");
+        const effectiveHistory = expired
+          ? ensureAutoRejectApprovalHistory(request.approval_history, rawStatus)
+          : (request.approval_history || []);
 
         return {
           id: request.leave_id,
@@ -360,7 +374,7 @@ export default function LeaveFormView() {
           startSession: request.start_session,
           endSession: request.end_session,
           reason: request.reason || "-",
-          status: request.status || "Pending HOD",
+          status: effectiveStatus,
           appliedAt,
           formFileName: getLeaveFormFileName(appliedAt, type, request.full_name || userName),
           warisNama: request.waris_nama || "N/A",
@@ -377,7 +391,7 @@ export default function LeaveFormView() {
           mcFileUrl: request.mc_file_url,
           balance: request.balance !== undefined && request.balance !== null ? Number(request.balance) : (request.annual_leave_balance !== undefined ? Number(request.annual_leave_balance) : undefined),
           phone: request.phone || "N/A",
-          approvalHistory: request.approval_history || [],
+          approvalHistory: effectiveHistory,
           replacementValidations: request.replacement_validations || [],
           halfDayTracking: request.half_day_tracking || [],
           workflowSteps: request.workflow_steps || [],

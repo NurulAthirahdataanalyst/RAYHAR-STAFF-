@@ -23,7 +23,13 @@ import {
   type LeaveType,
   
 } from "@/lib/leaveStorage";
-import { formatLeaveDays, getCompactSessionBadge } from "@/utils/leaveFormat";
+import {
+  formatLeaveDays,
+  getCompactSessionBadge,
+  isExpiredPendingLeave,
+  resolveEffectiveLeaveStatus,
+  ensureAutoRejectApprovalHistory,
+} from "@/utils/leaveFormat";
 
 const leaveTypes: Array<{ type: LeaveType; total?: number }> = [
   { type: "Annual/Emergency Leave", total: 14 },
@@ -289,6 +295,12 @@ export default function LeaveOverview() {
             } catch (_) {
               historyList = [];
             }
+          }
+
+          const expired = isExpiredPendingLeave(reqStatus, request.start_date);
+          reqStatus = resolveEffectiveLeaveStatus(reqStatus, request.start_date, reqStatus);
+          if (expired) {
+            historyList = ensureAutoRejectApprovalHistory(historyList, request.status || reqStatus);
           }
 
           return {

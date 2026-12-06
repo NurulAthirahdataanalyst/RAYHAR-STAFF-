@@ -98,6 +98,7 @@ export interface FinalDecisionActor {
   action: "Approved" | "Rejected";
   name?: string;
   roleLabel: string;
+  isSystemAutoReject?: boolean;
 }
 
 /**
@@ -128,7 +129,16 @@ export function getFinalDecisionActor({
     reversed.find((h) => String(h.status || "").toLowerCase().includes(targetKey)) ||
     reversed[0];
 
+  const rawId = String(matched?.approver_id || "").trim().toUpperCase();
   const rawName = String(matched?.approver_name || matched?.approver_id || "").trim();
+  if (isRejected && (rawId === "SYSTEM" || rawName.toUpperCase() === "SYSTEM")) {
+    return {
+      action: "Rejected",
+      roleLabel: "Not approved before leave start date",
+      isSystemAutoReject: true,
+    };
+  }
+
   const name =
     rawName && rawName.toUpperCase() !== "APPROVER" && rawName.toUpperCase() !== "MANAGEMENT"
       ? rawName.toUpperCase()
@@ -164,7 +174,11 @@ export const LeaveStatusDecisionBy: React.FC<{
       }`}
     >
       <span className="block font-medium print:font-normal opacity-80 print:opacity-100">
-        {actor.action === "Approved" ? "Approved by" : "Reviewed by"}
+        {actor.isSystemAutoReject
+          ? "Auto-rejected by System"
+          : actor.action === "Approved"
+            ? "Approved by"
+            : "Reviewed by"}
       </span>
       {actor.name && <span className="block">{toTitleCase(actor.name)}</span>}
       <span className="block">{actor.roleLabel}</span>
@@ -199,11 +213,18 @@ export const ApprovalHistoryTimeline: React.FC<ApprovalHistoryTimelineProps> = (
       const d = h.created_at ? new Date(h.created_at) : null;
       const dateFormatted = d ? `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}` : "";
       
-      const roleText = formatRoleWithContext(h.approver_role, h.approver_department, h.approver_branch);
+      const isSystemActor =
+        String(h.approver_id || "").trim().toUpperCase() === "SYSTEM" ||
+        String(h.approver_name || "").trim().toUpperCase() === "SYSTEM";
+      const roleText = isSystemActor
+        ? h.approver_role && String(h.approver_role).toLowerCase() !== "system"
+          ? `Expired at ${formatRoleWithContext(h.approver_role, h.approver_department, h.approver_branch)}`
+          : "Not approved before leave start date"
+        : formatRoleWithContext(h.approver_role, h.approver_department, h.approver_branch);
 
       return {
         status: isRejected ? 'Rejected' : (isApproved ? 'Approved' : 'Pending'),
-        name: h.approver_name || h.approver_id || "Approver",
+        name: isSystemActor ? "System (Auto-Rejected)" : (h.approver_name || h.approver_id || "Approver"),
         roleLabel: roleText,
         dateStr: dateFormatted,
         dateLong: formatLongDate(d),

@@ -32,7 +32,14 @@ import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
 import { API_BASE_URL } from "../config/api";
 import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
 import { canUserActOnLeaveStage } from "@/utils/leaveDiscussionPermissions";
-import { formatLeaveBalance, formatLeaveDays, getCompactSessionBadge } from "@/utils/leaveFormat";
+import {
+  formatLeaveBalance,
+  formatLeaveDays,
+  getCompactSessionBadge,
+  isExpiredPendingLeave,
+  resolveEffectiveLeaveStatus,
+  ensureAutoRejectApprovalHistory,
+} from "@/utils/leaveFormat";
 
 const getDisplayStatus = (status: string, branch?: string, companyName?: string) => {
   const isRayRent = 
@@ -666,7 +673,15 @@ export default function LeaveAdmin() {
           throw new Error(data.error || "Failed to fetch leave requests");
         }
 
-        const formatted = data.leaveRequests.map((request: any) => ({
+        const formatted = data.leaveRequests.map((request: any) => {
+          const rawStatus = request.status || "Pending HOD";
+          const expired = isExpiredPendingLeave(rawStatus, request.start_date);
+          const effectiveStatus = resolveEffectiveLeaveStatus(rawStatus, request.start_date, "Pending HOD");
+          const effectiveHistory = expired
+            ? ensureAutoRejectApprovalHistory(request.approval_history, rawStatus)
+            : (request.approval_history || []);
+
+          return {
           createdAt: request.created_at ? formatDate(request.created_at) : "-",
           id: request.leave_id,
           userId: request.user_id,
@@ -693,7 +708,7 @@ export default function LeaveAdmin() {
           medical_leave_balance: request.medical_leave_balance,
           replacement_leave_balance: request.replacement_leave_balance,
           reason: request.reason || "-",
-          status: request.status || "Pending HOD",
+          status: effectiveStatus,
           // Mapped from backend snake_case to frontend camelCase
           warisNama: request.waris_nama || "N/A",
           warisPhone: request.waris_phone || "N/A",
@@ -706,7 +721,7 @@ export default function LeaveAdmin() {
           cutiTanpaGajiPhone: request.cuti_tanpa_gaji_phone,
           cutiTanpaGajiSignature: request.cuti_tanpa_gaji_signature,
           mcFileUrl: request.mc_file_url,
-          approvalHistory: request.approval_history || [],
+          approvalHistory: effectiveHistory,
           pendingApproverName: request.pending_approver_name,
           pendingApproverContext: request.pending_approver_context,
           replacementValidations: request.replacement_validations || [],
@@ -714,7 +729,8 @@ export default function LeaveAdmin() {
           workflowSteps: request.workflow_steps || [],
           discussionCount: Number(request.discussion_count || 0),
           unreadDiscussionCount: Number(request.unread_discussion_count || 0),
-        }));
+        };
+        });
 
         setRequests(formatted);
         setLoading(false);

@@ -592,7 +592,15 @@ export function ApprovalStatusTracker({
         const stepHist = stepHists[i];
 
         let roleTitle = formatRoleName(step.role_name || step.step_label || `STEP ${step.step_order}`);
-        if (stepHist?.approver_role && normRoleStr(stepHist.approver_role) !== 'branch leader' && normRoleStr(stepHist.approver_role) !== 'head of department') {
+        const isSystemStepHist =
+          String(stepHist?.approver_id || '').trim().toUpperCase() === 'SYSTEM' ||
+          String(stepHist?.approver_name || '').trim().toUpperCase() === 'SYSTEM';
+        if (
+          !isSystemStepHist &&
+          stepHist?.approver_role &&
+          normRoleStr(stepHist.approver_role) !== 'branch leader' &&
+          normRoleStr(stepHist.approver_role) !== 'head of department'
+        ) {
           roleTitle = formatRoleName(stepHist.approver_role);
         } else if (isApproved && i === applicableSteps.length - 1 && approverRole && (approvalHistory || []).length === 0) {
           roleTitle = formatRoleName(approverRole);
@@ -614,7 +622,9 @@ export function ApprovalStatusTracker({
         } else if (isRejected) {
           if (currentIdx === i) {
             stepStatus = 'Rejected';
-            const rejName = stepHist?.approver_name || approverName;
+            const rejName = isSystemStepHist
+              ? 'System (Auto-Rejected)'
+              : stepHist?.approver_name || approverName;
             stepSub = rejName ? `${rejName} • ${stepLoc}` : `Rejected • ${stepLoc}`;
             if (stepHist?.created_at) stepDate = new Date(stepHist.created_at).toLocaleDateString('en-GB');
           } else if (i < currentIdx) {

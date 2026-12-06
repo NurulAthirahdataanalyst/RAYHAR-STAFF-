@@ -20,7 +20,13 @@ import { FileText, Printer, PhoneCall, Clock, Check, X, Download, Loader2, User 
 import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
 import { API_BASE_URL } from "@/config/api";
 import { canUserActOnLeaveStage } from "@/utils/leaveDiscussionPermissions";
-import { formatLeaveDays, formatNullableLeaveDays, getLeaveSessionLabel } from "@/utils/leaveFormat";
+import {
+  formatLeaveDays,
+  formatNullableLeaveDays,
+  getLeaveSessionLabel,
+  isExpiredPendingLeave,
+  ensureAutoRejectApprovalHistory,
+} from "@/utils/leaveFormat";
 
 const formatRole = (role: string) => {
   if (!role) return "APPROVER";
@@ -167,9 +173,20 @@ export function LeaveDetailsModal({ selectedRequest, onClose, role, onApprove, o
     (currentEid && (currentEid === reqEmployeeId || currentEid === reqCreatedBy || currentEid === reqUserId))
   );
 
-  const reqStatus = String(selectedRequest?.status || "").trim();
+  const rawReqStatus = String(selectedRequest?.status || "").trim();
+  const reqStartDate = selectedRequest?.from || selectedRequest?.start_date;
+  const expiredPending = isExpiredPendingLeave(rawReqStatus, reqStartDate);
+  const reqStatus = expiredPending ? "Rejected" : rawReqStatus;
+  const effectiveApprovalHistory = expiredPending
+    ? ensureAutoRejectApprovalHistory(
+        selectedRequest?.approvalHistory || selectedRequest?.approval_history,
+        rawReqStatus
+      )
+    : selectedRequest?.approvalHistory || selectedRequest?.approval_history || [];
+
   const canModalApprove =
     !isOwnRequest &&
+    !expiredPending &&
     canUserActOnLeaveStage({
       userRole: role,
       userRoleName: roleName,
@@ -327,14 +344,14 @@ export function LeaveDetailsModal({ selectedRequest, onClose, role, onApprove, o
                     <div className="space-y-1 col-start-2">
                       <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Status</span>
                       <div className={`font-black print:font-bold uppercase print:normal-case print:text-[12.5px] print:text-[#111] ${
-                        selectedRequest.status === "Rejected" ? "text-rose-600" :
-                        selectedRequest.status === "Approved" ? "text-emerald-600" :
+                        reqStatus === "Rejected" ? "text-rose-600" :
+                        reqStatus === "Approved" ? "text-emerald-600" :
                         "text-amber-600 dark:text-amber-400"
                       }`}>
-                        {getDisplayStatus(selectedRequest.status, selectedRequest.branch, selectedRequest.companyName)}
+                        {getDisplayStatus(reqStatus, selectedRequest.branch, selectedRequest.companyName)}
                         <LeaveStatusDecisionBy
-                          status={selectedRequest.status}
-                          approvalHistory={selectedRequest.approvalHistory}
+                          status={reqStatus}
+                          approvalHistory={effectiveApprovalHistory}
                           approverRole={selectedRequest.approverRole}
                           branch={selectedRequest.branch}
                           department={selectedRequest.department}
@@ -571,32 +588,38 @@ export function LeaveDetailsModal({ selectedRequest, onClose, role, onApprove, o
                 {/* Approval History Timeline (Vertical Flow) */}
                 <div className="space-y-4 print:space-y-0 pt-4 border-t border-border/50 print:border-t-0 print:pt-0">
                   <ApprovalHistoryTimeline 
-                    status={selectedRequest.status} 
-                    approverRole={selectedRequest.approverRole || (selectedRequest.approvalHistory && selectedRequest.approvalHistory.length > 0 ? selectedRequest.approvalHistory[selectedRequest.approvalHistory.length - 1].approver_role : "")} 
-                    approvalHistory={selectedRequest.approvalHistory}
+                    status={reqStatus} 
+                    approverRole={selectedRequest.approverRole || (effectiveApprovalHistory.length > 0 ? effectiveApprovalHistory[effectiveApprovalHistory.length - 1].approver_role : "")} 
+                    approvalHistory={effectiveApprovalHistory}
                     branch={selectedRequest.branch || "HQ"} 
                     department={selectedRequest.department || ""}
                     pendingApproverName={selectedRequest.pendingApproverName || selectedRequest.pending_approver_name}
                   />
                   
                   {/* Render remarks below the timeline if they exist */}
-                  {selectedRequest.approvalHistory && selectedRequest.approvalHistory.length > 0 && selectedRequest.approvalHistory.some((h: any) => h.remarks) && (
+                  {effectiveApprovalHistory.length > 0 && effectiveApprovalHistory.some((h: any) => h.remarks) && (
                     <div className="mt-4 space-y-2">
-                      {selectedRequest.approvalHistory.filter((h: any) => h.remarks).map((history: any, idx: number) => (
-                        <div key={idx} className="bg-muted/30 rounded-xl p-3 border border-border/40">
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-[10px] print:text-[13px] font-black text-foreground/70">
-                              Remark by {history.approver_name || history.approver_id}
-                            </span>
-                            <span className="text-[10px] print:text-[13px] font-black text-foreground/50">
-                              {new Date(history.created_at).toLocaleDateString('ms-MY')}
-                            </span>
+                      {effectiveApprovalHistory.filter((h: any) => h.remarks).map((history: any, idx: number) => {
+                        const isSys =
+                          String(history.approver_id || history.approver_name || "")
+                            .trim()
+                            .toUpperCase() === "SYSTEM";
+                        return (
+                          <div key={idx} className="bg-muted/30 rounded-xl p-3 border border-border/40">
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className="text-[10px] print:text-[13px] font-black text-foreground/70">
+                                {isSys ? "System Auto-Rejection" : `Remark by ${history.approver_name || history.approver_id}`}
+                              </span>
+                              <span className="text-[10px] print:text-[13px] font-black text-foreground/50">
+                                {history.created_at ? new Date(history.created_at).toLocaleDateString('ms-MY') : ""}
+                              </span>
+                            </div>
+                            <p className="text-[8px] print:text-[13px] italic text-foreground bg-white/50 dark:bg-black/20 p-2 rounded-lg mt-1">
+                              "{history.remarks}"
+                            </p>
                           </div>
-                          <p className="text-[8px] print:text-[13px] italic text-foreground bg-white/50 dark:bg-black/20 p-2 rounded-lg mt-1">
-                            "{history.remarks}"
-                          </p>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>

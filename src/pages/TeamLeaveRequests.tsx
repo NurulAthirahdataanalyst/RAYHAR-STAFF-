@@ -17,7 +17,16 @@ import { Button } from "@/components/ui/button";
 import { ApprovalHistoryTimeline, LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
 import { LeaveDiscussionCard } from "@/components/leave/LeaveDiscussionCard";
 import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
-import { formatLeaveBalance, formatLeaveDays, formatNullableLeaveDays, getCompactSessionBadge, getLeaveSessionLabel } from "@/utils/leaveFormat";
+import {
+  formatLeaveBalance,
+  formatLeaveDays,
+  formatNullableLeaveDays,
+  getCompactSessionBadge,
+  getLeaveSessionLabel,
+  isExpiredPendingLeave,
+  resolveEffectiveLeaveStatus,
+  ensureAutoRejectApprovalHistory,
+} from "@/utils/leaveFormat";
 
 const formatDate = (value: string) => (value ? value.slice(0, 10) : "");
 
@@ -184,7 +193,15 @@ export default function TeamLeaveRequests() {
              filtered = filtered.filter((r: any) => r.department === userDepartment && r.branch === userBranch);
           }
           
-          const formatted = filtered.map((request: any) => ({
+          const formatted = filtered.map((request: any) => {
+            const rawStatus = request.status || "Pending HOD";
+            const expired = isExpiredPendingLeave(rawStatus, request.start_date);
+            const effectiveStatus = resolveEffectiveLeaveStatus(rawStatus, request.start_date, "Pending HOD");
+            const effectiveHistory = expired
+              ? ensureAutoRejectApprovalHistory(request.approval_history, rawStatus)
+              : (request.approval_history || []);
+
+            return {
             id: request.leave_id,
             employee: request.full_name || request.user_id,
             user_id: request.user_id,
@@ -202,7 +219,7 @@ export default function TeamLeaveRequests() {
             endSession: request.end_session,
             balance: request.balance !== undefined && request.balance !== null ? Number(request.balance) : (request.annual_leave_balance !== undefined ? Number(request.annual_leave_balance) : undefined),
             reason: request.reason || "-",
-            status: request.status || "Pending HOD",
+            status: effectiveStatus,
             warisNama: request.waris_nama || "N/A",
             warisPhone: request.waris_phone || "N/A",
             warisAlamat: request.waris_alamat || "N/A",
@@ -215,13 +232,14 @@ export default function TeamLeaveRequests() {
             cutiTanpaGajiPhone: request.cuti_tanpa_gaji_phone,
             cutiTanpaGajiSignature: request.cuti_tanpa_gaji_signature,
             mcFileUrl: request.mc_file_url,
-            approvalHistory: request.approval_history || [],
+            approvalHistory: effectiveHistory,
             replacementValidations: request.replacement_validations || [],
             halfDayTracking: request.half_day_tracking || [],
             workflowSteps: request.workflow_steps || [],
             discussionCount: Number(request.discussion_count || 0),
             unreadDiscussionCount: Number(request.unread_discussion_count || 0),
-          }));
+          };
+          });
 
           setLeaveRequests(formatted);
         }

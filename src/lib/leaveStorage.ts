@@ -1,3 +1,5 @@
+import { resolveEffectiveLeaveStatus } from "@/utils/leaveFormat";
+
 export type LeaveType = 
   | "Annual/Emergency Leave" 
   | "Replacement Leave" 
@@ -71,7 +73,11 @@ export const getLeaveRequests = (): LeaveRequest[] => {
 
   try {
     const storedRequests = window.localStorage.getItem(LEAVE_STORAGE_KEY);
-    return storedRequests ? (JSON.parse(storedRequests) as LeaveRequest[]) : [];
+    const parsed = storedRequests ? (JSON.parse(storedRequests) as LeaveRequest[]) : [];
+    return parsed.map((req) => ({
+      ...req,
+      status: resolveEffectiveLeaveStatus(req.status, req.from, req.status),
+    }));
   } catch (error) {
     console.error("Unable to read leave requests:", error);
     return [];

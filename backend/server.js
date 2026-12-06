@@ -3099,6 +3099,7 @@ process.env.PGTZ = 'Asia/Kuala_Lumpur';
       await connection.query("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS phone VARCHAR(50)");
       await connection.query("ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS created_by VARCHAR(100)");
       await connection.query("ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS employee_id VARCHAR(100)");
+      await connection.query("ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP");
       await connection.query("UPDATE leave_requests SET created_by = user_id WHERE created_by IS NULL");
       await connection.query("UPDATE leave_requests SET employee_id = user_id WHERE employee_id IS NULL");
       console.log('🚀 Successfully migrated: Removed telegram_chat_id, reset_token, and ensured leave_requests created_by & employee_id columns.');
@@ -3958,7 +3959,8 @@ async function computeDynamicWorkforceMetrics(dateStr, role, branch, department,
     headcount: { current: totalEmployeesCur, previous: totalEmployeesPrev }
   };
 
-  const [pendingLeaves] = await pool.query(`SELECT COUNT(*) as total FROM leave_requests lr JOIN profiles p ON p.user_id = lr.user_id WHERE lr.status = 'Pending' AND p.status = 'Active' ${profileFilter}`, pFilterParams);
+  await autoRejectPendingLeaves();
+  const [pendingLeaves] = await pool.query(`SELECT COUNT(*) as total FROM leave_requests lr JOIN profiles p ON p.user_id = lr.user_id WHERE lr.status LIKE 'Pending%' AND p.status = 'Active' ${profileFilter}`, pFilterParams);
   const pendingLeavesCount = parseInt(pendingLeaves[0].total || 0);
 
   const hrAlerts = [];
@@ -5720,25 +5722,128 @@ async function validateReplacementLeaves() {
 // Scheduled Cron Job
 const cron = require('node-cron');
 
-async function autoRejectPendingLeaves() {
+const AUTO_REJECT_LEAVE_NOTE =
+  'Automatically rejected because the leave was not approved before the leave start date.';
+let inFlightAutoRejectPromise = null;
+let lastAutoRejectCheckedDateStr = '';
+let lastAutoRejectCheckedAt = 0;
+
+async function runAutoRejectPendingLeavesPass() {
+  const todayMyt = getMalaysiaTodayDateStr();
   try {
-    await pool.query(`
-      UPDATE leave_requests
-      SET 
-        status = 'Rejected', 
-        approver_note = 'Automatically rejected: Leave start date reached without approval',
-        updated_at = NOW()
-      WHERE status LIKE 'Pending%' AND start_date <= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date
-    `);
+    const [expiredRows] = await pool.query(
+      `SELECT leave_id, user_id, status
+       FROM leave_requests
+       WHERE (status ILIKE 'Pending%' OR status ILIKE 'Awaiting%')
+         AND start_date::date <= ?::date`,
+      [todayMyt]
+    );
+
+    lastAutoRejectCheckedDateStr = todayMyt;
+    lastAutoRejectCheckedAt = Date.now();
+
+    if (!expiredRows || expiredRows.length === 0) {
+      return { rejectedCount: 0 };
+    }
+
+    let rejectedCount = 0;
+    for (const row of expiredRows) {
+      const leaveId = row.leave_id;
+      const priorStatus = String(row.status || '');
+      const pendingRoleLabel =
+        priorStatus
+          .replace(/^(Pending|Awaiting)\s+/i, '')
+          .replace(/\s+Approval$/i, '')
+          .trim() || 'System';
+
+      const [updatedRows] = await pool.query(
+        `UPDATE leave_requests
+         SET status = 'Rejected',
+             approver_note = ?,
+             updated_at = NOW()
+         WHERE leave_id = ?
+           AND (status ILIKE 'Pending%' OR status ILIKE 'Awaiting%')
+         RETURNING leave_id, user_id`,
+        [AUTO_REJECT_LEAVE_NOTE, leaveId]
+      );
+
+      if (!updatedRows || updatedRows.length === 0) continue;
+      rejectedCount++;
+
+      try {
+        await pool.query(
+          `UPDATE replacement_leave_requests
+           SET validation_status = 'Cancelled'
+           WHERE leave_request_id = ?
+             AND validation_status IN ('Pending', 'Awaiting Replacement Date', 'Waiting for Replacement Date')`,
+          [leaveId]
+        );
+      } catch (_repErr) {}
+
+      try {
+        const [existingRej] = await pool.query(
+          `SELECT id FROM leave_approvals WHERE leave_id = ? AND LOWER(status) = 'rejected' LIMIT 1`,
+          [leaveId]
+        );
+        if (!existingRej || existingRej.length === 0) {
+          await pool.query(
+            `INSERT INTO leave_approvals (leave_id, approver_id, approver_role, status, remarks)
+             VALUES (?, ?, ?, 'Rejected', ?)`,
+            [leaveId, 'SYSTEM', String(pendingRoleLabel).slice(0, 50), AUTO_REJECT_LEAVE_NOTE]
+          );
+        }
+      } catch (_apprErr) {}
+
+      try {
+        await logLeaveDiscussionSystemActivity(
+          leaveId,
+          'System automatically rejected the leave because it was not approved before the leave start date.'
+        );
+        await logLeaveDiscussionSystemActivity(leaveId, 'Leave request closed.');
+      } catch (_discErr) {}
+
+      try {
+        broadcastPresenceUpdate({
+          type: 'leave-status',
+          leaveId,
+          status: 'Rejected',
+          userId: row.user_id,
+        });
+      } catch (_bcastErr) {}
+    }
+
+    if (rejectedCount > 0) {
+      console.log(`Auto-rejected ${rejectedCount} pending leave request(s) with start_date <= ${todayMyt}.`);
+    }
+    return { rejectedCount };
   } catch (error) {
     console.error('Error auto-rejecting pending leaves:', error);
+    return { rejectedCount: 0, error: error.message };
   }
 }
 
-// Immediately unpin yesterday's "Staff On Leave Today" digest at 00:00 Malaysia Time
+async function autoRejectPendingLeaves({ force = false } = {}) {
+  const todayMyt = getMalaysiaTodayDateStr();
+  if (
+    !force &&
+    lastAutoRejectCheckedDateStr === todayMyt &&
+    Date.now() - lastAutoRejectCheckedAt < 5000
+  ) {
+    return inFlightAutoRejectPromise || { rejectedCount: 0, cached: true };
+  }
+  if (!inFlightAutoRejectPromise) {
+    inFlightAutoRejectPromise = runAutoRejectPendingLeavesPass().finally(() => {
+      inFlightAutoRejectPromise = null;
+    });
+  }
+  return inFlightAutoRejectPromise;
+}
+
+// Immediately auto-reject start-date-reached pending leaves & unpin yesterday's digest at 00:00 Malaysia Time
 cron.schedule(
   '0 0 * * *',
   async () => {
+    await autoRejectPendingLeaves({ force: true });
     await clearStaleStaffOnLeavePin(getMalaysiaTodayDateStr(), { checkLiveChat: true });
   },
   { timezone: 'Asia/Kuala_Lumpur' }
@@ -5750,15 +5855,16 @@ cron.schedule(
   async () => {
     await validateReplacementLeaves();
     await reconcileHalfDayAttendanceTracking({ includeYesterday: true });
-    await autoRejectPendingLeaves();
+    await autoRejectPendingLeaves({ force: true });
     await clearStaleStaffOnLeavePin(getMalaysiaTodayDateStr(), { checkLiveChat: true });
   },
   { timezone: 'Asia/Kuala_Lumpur' }
 );
 
 // Subsidiary Attendance Verification & Stale Telegram Pin Reconciliation Jobs:
-// 1) Auto-Expire unapproved Pending Verification submissions & reconcile past-date pins + half-day cutoffs (every 5 minutes)
+// 1) Auto-Expire unapproved Pending Verification submissions, auto-reject expired pending leaves & reconcile pins + half-day cutoffs (every 5 minutes)
 cron.schedule('*/5 * * * *', async () => {
+  await autoRejectPendingLeaves();
   await attendanceVerificationService.runAttendanceExpiryJob(pgPool, notificationService);
   await reconcileStaffOnLeavePinAndDigest();
   await reconcileHalfDayAttendanceTracking();
@@ -5769,8 +5875,9 @@ cron.schedule('0 * * * *', async () => {
   await attendanceVerificationService.runPhotoRetentionCleanupJob(pgPool);
 });
 
-// Run initial pass shortly after server boot to catch any missed windows (including past-date Telegram pins & half-day tracking)
+// Run initial pass shortly after server boot to catch any missed windows (including expired pending leaves, past-date Telegram pins & half-day tracking)
 setTimeout(() => {
+  autoRejectPendingLeaves({ force: true }).catch(() => {});
   reconcileStaffOnLeavePinAndDigest({ forceLiveChatCheck: true }).catch(() => {});
   reconcileHalfDayAttendanceTracking({ includeYesterday: true }).catch(() => {});
   attendanceVerificationService.runAttendanceExpiryJob(pgPool, notificationService).catch(() => {});
@@ -6721,6 +6828,7 @@ function formatDeptForApprover(dept) {
 
 app.get("/api/leave-requests", async (req, res) => {
   await ensureHalfDayAttendanceTrackingTable();
+  await autoRejectPendingLeaves();
   let userId = safeString(req.query.userId || req.query.user_id);
   const viewerId = safeString(
     req.query.viewerId ||
@@ -7674,7 +7782,7 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
       }
     }
 
-    const leaveData = rows[0];
+    let leaveData = rows[0];
 
     // Log System Activity for Leave Discussion timeline
     try {
@@ -7691,8 +7799,25 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
       console.warn("Leave discussion initial system activity warning:", sysLogErr.message);
     }
 
+    lastAutoRejectCheckedAt = 0;
+    const submittedStartIso = toIsoDateOnly(start_date);
+    if (
+      /^(Pending|Awaiting)/i.test(String(initialStatus || "")) &&
+      submittedStartIso &&
+      submittedStartIso <= getMalaysiaTodayDateStr()
+    ) {
+      await autoRejectPendingLeaves({ force: true });
+      const [refreshedRows] = await pool.query(
+        `SELECT lr.*, p.full_name, p.branch, p.department, p.email, COALESCE(lr.phone, p.phone, '') AS phone FROM leave_requests lr JOIN profiles p ON p.user_id = lr.user_id WHERE lr.leave_id = ?`,
+        [result.insertId]
+      );
+      if (refreshedRows && refreshedRows[0]) {
+        leaveData = refreshedRows[0];
+      }
+    }
+
     res.status(201).json({ success: true, leaveRequest: leaveData });
-    broadcastPresenceUpdate({ type: 'leave-status', leaveId: result.insertId, status: initialStatus, userId: user_id });
+    broadcastPresenceUpdate({ type: 'leave-status', leaveId: result.insertId, status: leaveData?.status || initialStatus, userId: user_id });
 
     // --- SEND TELEGRAM NOTIFICATION TO HR GROUP (NOTIFICATION ONLY) ---
     (async () => {
@@ -8068,6 +8193,28 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
     const user_id = leaveRows[0].user_id;
     const leaveCreatedBy = leaveRows[0].created_by || user_id;
     const leaveEmployeeId = leaveRows[0].employee_id || user_id;
+
+    // Auto-reject if still Pending when leave start date is today or earlier (not approved before start date)
+    const targetLeaveStartIso = toIsoDateOnly(leaveRows[0].start_date);
+    if (
+      /^(Pending|Awaiting)/i.test(String(currentStatus || "")) &&
+      targetLeaveStartIso &&
+      targetLeaveStartIso <= getMalaysiaTodayDateStr()
+    ) {
+      await autoRejectPendingLeaves({ force: true });
+      if (action === "Approve" || status === "Approved") {
+        return res.status(400).json({
+          success: false,
+          error:
+            "Leave request has been automatically rejected because it was not approved before the leave start date.",
+        });
+      }
+      return res.json({
+        success: true,
+        status: "Rejected",
+        message: AUTO_REJECT_LEAVE_NOTE,
+      });
+    }
 
     // --- SECURITY CHECK: PREVENT SELF-APPROVAL / SELF-REJECTION ---
     // A user who submits their own leave request MUST NOT be able to Approve or Reject their own leave request.
@@ -13924,6 +14071,7 @@ app.get("/api/dashboard-stats", async (req, res) => {
     const totalEntitlement = Math.max(baseEntitlement + annualAdjustment, 0);
     const leaveBalance = empProfile.length > 0 ? Math.max(totalEntitlement - quotaLeavesUsed, 0) : 0;
 
+    await autoRejectPendingLeaves();
     const [pendingRows] = await pool.query(
       `SELECT COUNT(*) AS pending FROM leave_requests WHERE user_id = ? ${personalCompUserFilter} AND status LIKE 'Pending%'`,
       [userId]
