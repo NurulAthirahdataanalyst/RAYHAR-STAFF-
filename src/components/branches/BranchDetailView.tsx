@@ -389,14 +389,14 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({
             <div className="divide-y divide-border/50">
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div key={idx} className="p-5 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-4 w-56 sm:w-64 shrink-0">
                     <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
                     <div className="space-y-1.5">
                       <Skeleton className={`h-4 ${idx % 2 === 0 ? 'w-44' : 'w-36'} rounded`} />
                       <Skeleton className="h-2.5 w-28 rounded" />
                     </div>
                   </div>
-                  <Skeleton className={`h-3.5 ${idx % 2 === 0 ? 'w-28' : 'w-24'} rounded hidden sm:block`} />
+                  <div className="w-28 hidden sm:block"><Skeleton className={`h-3.5 ${idx % 2 === 0 ? 'w-28' : 'w-24'} rounded`} /></div>
                   <Skeleton className="h-4 w-20 rounded hidden md:block" />
                   <Skeleton className="h-6 w-24 rounded-full" />
                 </div>

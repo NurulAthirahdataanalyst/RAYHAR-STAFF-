@@ -347,7 +347,7 @@ export default function DepartmentReports() {
                 <div className="space-y-3 py-2">
                   {Array.from({ length: 5 }).map((_, idx) => (
                     <div key={idx} className="flex items-center justify-between p-3 border-b border-border/50">
-                      <Skeleton className={`h-4 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} />
+                      <div className="w-40 shrink-0"><Skeleton className={`h-4 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} /></div>
                       <Skeleton className="h-4 w-10 rounded" />
                       <Skeleton className="h-4 w-10 rounded" />
                     </div>
@@ -395,7 +395,7 @@ export default function DepartmentReports() {
                 <div className="space-y-3 py-2">
                   {Array.from({ length: 5 }).map((_, idx) => (
                     <div key={idx} className="flex items-center justify-between p-3 border-b border-border/50">
-                      <Skeleton className={`h-4 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} />
+                      <div className="w-40 shrink-0"><Skeleton className={`h-4 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} /></div>
                       <Skeleton className="h-4 w-10 rounded" />
                       <Skeleton className="h-4 w-10 rounded" />
                     </div>

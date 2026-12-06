@@ -261,7 +261,7 @@ export default function TeamAttendance() {
         <Card className="p-4 space-y-3">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div key={idx} className="flex items-center justify-between py-3 border-b border-border/50">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 w-52 sm:w-60 shrink-0">
                 <Skeleton className="w-9 h-9 rounded-full shrink-0" />
                 <div className="space-y-1.5">
                   <Skeleton className={`h-4 ${idx % 2 === 0 ? "w-40" : "w-32"} rounded`} />

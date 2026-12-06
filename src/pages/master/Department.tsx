@@ -162,7 +162,7 @@ export default function Department() {
           <Card className="border-none shadow-sm overflow-hidden bg-card/60 backdrop-blur-md p-4 space-y-3">
             {Array.from({ length: 5 }).map((_, idx) => (
               <div key={idx} className="flex items-center justify-between py-3 border-b border-border/50">
-                <Skeleton className={`h-4 ${idx % 2 === 0 ? "w-44" : "w-32"} rounded`} />
+                <div className="w-48 shrink-0"><Skeleton className={`h-4 ${idx % 2 === 0 ? "w-44" : "w-32"} rounded`} /></div>
                 <Skeleton className="h-5 w-16 rounded-full" />
                 <Skeleton className="h-7 w-20 rounded-lg" />
               </div>

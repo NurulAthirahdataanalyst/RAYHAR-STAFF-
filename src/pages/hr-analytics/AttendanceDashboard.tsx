@@ -176,6 +176,9 @@ export default function AttendanceDashboard() {
   };
 
   const liveEsRef = useRef<EventSource | null>(null);
+  const liveUpdatedForViewRef = useRef(false);
+  const fetchSeqRef = useRef(0);
+  const prevViewKeyRef = useRef<string | null>(null);
 
   // Attendance & Punctuality State
   const hasLoadedRef = useRef(false);
@@ -352,14 +355,27 @@ export default function AttendanceDashboard() {
   useEffect(() => {
     try {
       const cachedDaily = sessionStorage.getItem(`attendance_dashboard_daily${companyCacheSuffix}`);
-      setDailyAttendance(cachedDaily ? JSON.parse(cachedDaily) : []);
       const cachedAbsent = sessionStorage.getItem(`attendance_dashboard_absent${companyCacheSuffix}`);
+      const hasCached = Boolean(cachedDaily);
+      setDailyAttendance(cachedDaily ? JSON.parse(cachedDaily) : []);
       setAbsentEmployees(cachedAbsent ? JSON.parse(cachedAbsent) : []);
-      hasLoadedRef.current = Boolean(cachedDaily);
+      hasLoadedRef.current = hasCached;
+      setLoadingDaily(!hasCached);
+      setLoadingAbsent(!hasCached);
+      liveUpdatedForViewRef.current = false;
+      setLiveLastUpdated(null);
+      setLiveStats({
+        present: 0, late: 0, absent: 0, onLeave: 0, companyLeave: 0,
+        weekend: 0, total: 0, expectedWorking: 0, hasCompanyLeave: false,
+      });
     } catch {
       setDailyAttendance([]);
       setAbsentEmployees([]);
       hasLoadedRef.current = false;
+      setLoadingDaily(true);
+      setLoadingAbsent(true);
+      liveUpdatedForViewRef.current = false;
+      setLiveLastUpdated(null);
     }
   }, [companyCacheSuffix]);
 
@@ -374,8 +390,9 @@ export default function AttendanceDashboard() {
   }, [fetchLists, activeCompany?.id]);
 
   // Fetch Attendance Data
-  const fetchDailyAttendance = async (isInitial = false) => {
-    if (isInitial && !hasLoadedRef.current) {
+  const fetchDailyAttendance = async (showSkeleton = false) => {
+    const requestSeq = ++fetchSeqRef.current;
+    if (showSkeleton) {
       setLoadingDaily(true);
       setLoadingAbsent(true);
     }
@@ -396,6 +413,8 @@ export default function AttendanceDashboard() {
       const leaveData = await resLeave.json();
       const workAssignData = await resWorkAssign.json();
       const multiLocData = await resMultiLoc.json();
+
+      if (requestSeq !== fetchSeqRef.current) return;
 
       if (multiLocData.success && Array.isArray(multiLocData.users)) {
         setMultiLocationUsers(multiLocData.users);
@@ -475,13 +494,37 @@ export default function AttendanceDashboard() {
         try {
           sessionStorage.setItem(`attendance_dashboard_stats${companyCacheSuffix}`, JSON.stringify(newStats));
         } catch {}
+
+        // Seed liveStats from dashboard-stats if SSE snapshot hasn't arrived for this view yet
+        setLiveStats((prev) => {
+          if (liveUpdatedForViewRef.current && prev.total > 0) return prev;
+          const outstationCount = s.outstationToday ?? s.outstation ?? 0;
+          const weekendCount = s.restDayToday || 0;
+          const companyLeaveCount = s.companyLeave || 0;
+          return {
+            ...prev,
+            present,
+            late,
+            absent: s.absentToday || 0,
+            onLeave,
+            companyLeave: companyLeaveCount,
+            outstation: outstationCount,
+            weekend: weekendCount,
+            total,
+            expectedWorking: Math.max(0, total - onLeave - companyLeaveCount - weekendCount - outstationCount),
+            hasCompanyLeave: companyLeaveCount > 0,
+          };
+        });
       }
       hasLoadedRef.current = true;
     } catch (error) {
+      if (requestSeq !== fetchSeqRef.current) return;
       console.error("Error fetching daily attendance & stats:", error);
     } finally {
-      setLoadingDaily(false);
-      setLoadingAbsent(false);
+      if (requestSeq === fetchSeqRef.current) {
+        setLoadingDaily(false);
+        setLoadingAbsent(false);
+      }
     }
   };
 
@@ -556,7 +599,13 @@ export default function AttendanceDashboard() {
   useEffect(() => {
     if (loading) return;
     if (activeTab === "attendance") {
-      void fetchDailyAttendance(!hasLoadedRef.current);
+      const viewKey = `${selectedDate}|${activeCompany?.id || 1}|${role || ""}|${queryBranch}|${queryDept}`;
+      const viewChanged = prevViewKeyRef.current !== null && prevViewKeyRef.current !== viewKey;
+      prevViewKeyRef.current = viewKey;
+      if (viewChanged) {
+        liveUpdatedForViewRef.current = false;
+      }
+      void fetchDailyAttendance(!hasLoadedRef.current || viewChanged);
       fetchAnalytics();
       fetchTotalLeaveRequests();
 
@@ -577,6 +626,7 @@ export default function AttendanceDashboard() {
       try {
         const data = JSON.parse(event.data);
         if (data.type === 'presence_update') {
+          liveUpdatedForViewRef.current = true;
           setLiveStats(data.stats);
           setLiveEmployees(data.employees || []);
           setLiveLastUpdated(data.timestamp);
@@ -1322,37 +1372,7 @@ export default function AttendanceDashboard() {
     value: parseInt(r.total_days)
   }));
 
-  if (loading) {
-    return (
-      <div className="space-y-6 w-full pt-2 pb-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <Card key={i} className="p-4 space-y-2.5 rounded-2xl">
-              <Skeleton className="h-3 w-20 rounded" />
-              <Skeleton className={`h-7 ${i % 2 === 0 ? "w-14" : "w-20"} rounded-lg`} />
-              <Skeleton className="h-2.5 w-24 rounded" />
-            </Card>
-          ))}
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="p-6 rounded-2xl space-y-4">
-            <Skeleton className="h-5 w-48 rounded" />
-            <div className="h-56 flex items-end justify-between gap-3 pt-6 px-4 border-b border-l border-border/60">
-              {[45, 70, 55, 85, 60, 90, 50].map((h, idx) => (
-                <Skeleton key={idx} className="flex-1 rounded-t-md" style={{ height: `${h}%` }} />
-              ))}
-            </div>
-          </Card>
-          <Card className="p-6 rounded-2xl space-y-4">
-            <Skeleton className="h-5 w-44 rounded" />
-            <div className="h-56 flex items-center justify-center">
-              <Skeleton className="w-40 h-40 rounded-full" />
-            </div>
-          </Card>
-        </div>
-      </div>
-    );
-  }
+  const isDashboardSyncLoading = loading || loadingDaily || loadingAbsent;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 w-full pt-2 pb-6">
@@ -1477,19 +1497,33 @@ export default function AttendanceDashboard() {
                   </div>
                 </div>
                 <div className="flex-1 flex flex-col justify-end">
-                  <p className="text-2xl font-black text-slate-800 dark:text-gray-100 leading-none mt-2">{k.val}</p>
-                  <p className="text-[10px] font-semibold text-foreground uppercase tracking-wide mt-1 line-clamp-1">{k.label}</p>
-                  <div className="flex flex-col mt-1 space-y-1 mb-2">
-                    <p className={`text-[9px] font-medium ${k.trend.includes('↑') ? 'text-emerald-600' : 'text-foreground'}`}>{k.trend}</p>
-                    <p className="text-[10px] text-slate-700 dark:text-slate-300 font-bold whitespace-nowrap">{k.sub}</p>
-                  </div>
-                  {/* Pill-shaped Progress Bar */}
-                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden flex items-center">
-                    <div 
-                      className={`h-full ${k.barBg} transition-all duration-500`} 
-                      style={{ width: k.val }}
-                    />
-                  </div>
+                  {isDashboardSyncLoading ? (
+                    <>
+                      <Skeleton className={`h-7 ${i % 2 === 0 ? "w-14" : "w-16"} rounded-lg mt-2`} />
+                      <p className="text-[10px] font-semibold text-foreground uppercase tracking-wide mt-1 line-clamp-1">{k.label}</p>
+                      <div className="flex flex-col mt-1 space-y-1.5 mb-2">
+                        <Skeleton className="h-2.5 w-16 rounded" />
+                        <Skeleton className="h-2.5 w-24 rounded" />
+                      </div>
+                      <Skeleton className="w-full h-2 rounded-full" />
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-2xl font-black text-slate-800 dark:text-gray-100 leading-none mt-2">{k.val}</p>
+                      <p className="text-[10px] font-semibold text-foreground uppercase tracking-wide mt-1 line-clamp-1">{k.label}</p>
+                      <div className="flex flex-col mt-1 space-y-1 mb-2">
+                        <p className={`text-[9px] font-medium ${k.trend.includes('↑') ? 'text-emerald-600' : 'text-foreground'}`}>{k.trend}</p>
+                        <p className="text-[10px] text-slate-700 dark:text-slate-300 font-bold whitespace-nowrap">{k.sub}</p>
+                      </div>
+                      {/* Pill-shaped Progress Bar */}
+                      <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden flex items-center">
+                        <div 
+                          className={`h-full ${k.barBg} transition-all duration-500`} 
+                          style={{ width: k.val }}
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             ))}
@@ -1503,7 +1537,11 @@ export default function AttendanceDashboard() {
               <Filter className="w-4 h-4 text-foreground" /> Analytics Filters
             </h2>
             <p className="text-[10px] text-foreground font-medium ml-6 mt-0.5 uppercase tracking-widest">
-              {filteredDailyAttendance.length} Records Found
+              {isDashboardSyncLoading ? (
+                <Skeleton className="h-3 w-28 rounded inline-block align-middle" />
+              ) : (
+                `${filteredDailyAttendance.length} Records Found`
+              )}
             </p>
           </div>
             
@@ -1628,23 +1666,23 @@ export default function AttendanceDashboard() {
             <div className="flex flex-wrap items-center gap-3 mt-1">
               <div className="bg-pink-50/80 dark:bg-pink-950/40 border border-pink-100 dark:border-pink-900/50 px-3 py-1.5 rounded-md flex items-center gap-2">
                 <span className="text-[10px] font-bold text-pink-500 dark:text-pink-400 uppercase tracking-wider">Total Outstation</span>
-                <span className="text-[13px] font-black text-pink-700 dark:text-pink-300">{liveStats.outstation || 0}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-pink-700 dark:text-pink-300">{liveStats.outstation || 0}</span>}
               </div>
               <div className="bg-red-50/80 dark:bg-red-950/40 border border-red-100 dark:border-red-900/50 px-3 py-1.5 rounded-md flex items-center gap-2">
                 <span className="text-[10px] font-bold text-red-500 dark:text-red-400 uppercase tracking-wider">Total Absent</span>
-                <span className="text-[13px] font-black text-red-700 dark:text-red-300">{liveStats.absent || 0}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-red-700 dark:text-red-300">{liveStats.absent || 0}</span>}
               </div>
               <div className="bg-blue-50/80 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 px-3 py-1.5 rounded-md flex items-center gap-2">
                 <span className="text-[10px] font-bold text-blue-500 dark:text-blue-400 uppercase tracking-wider">Total On Leave</span>
-                <span className="text-[13px] font-black text-blue-700 dark:text-blue-300">{liveStats.onLeave || 0}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-blue-700 dark:text-blue-300">{liveStats.onLeave || 0}</span>}
               </div>
               <div className="bg-purple-50/80 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/50 px-3 py-1.5 rounded-md flex items-center gap-2">
                 <span className="text-[10px] font-bold text-purple-500 dark:text-purple-400 uppercase tracking-wider">Total Temporary</span>
-                <span className="text-[13px] font-black text-purple-700 dark:text-purple-300">{Object.keys(activeTempUsers).length}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-purple-700 dark:text-purple-300">{Object.keys(activeTempUsers).length}</span>}
               </div>
               <div className="bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-md flex items-center gap-2">
                 <span className="text-[10px] font-bold text-foreground uppercase tracking-wider">Multi Location</span>
-                <span className="text-[13px] font-black text-slate-700 dark:text-slate-200">{multiLocationUsers.length}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-slate-700 dark:text-slate-200">{multiLocationUsers.length}</span>}
               </div>
               {isSubsidiaryView && (
                 <button
@@ -1663,9 +1701,13 @@ export default function AttendanceDashboard() {
                   <span className="text-[10px] font-bold text-yellow-700 dark:text-yellow-300 uppercase tracking-wider">
                     Pending Photo Review
                   </span>
-                  <span className="text-[13px] font-black text-yellow-800 dark:text-yellow-200">
-                    {pendingPhotoReviewCount}
-                  </span>
+                  {isDashboardSyncLoading ? (
+                    <Skeleton className="h-4 w-5 rounded" />
+                  ) : (
+                    <span className="text-[13px] font-black text-yellow-800 dark:text-yellow-200">
+                      {pendingPhotoReviewCount}
+                    </span>
+                  )}
                 </button>
               )}
             </div>
@@ -1673,24 +1715,46 @@ export default function AttendanceDashboard() {
         </div>
 
         <CardContent className="p-0">
-          {loadingDaily ? (
-            <div className="divide-y divide-gray-100 dark:divide-slate-800">
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="flex items-center justify-between px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="w-8 h-8 rounded-full shrink-0" />
-                    <div className="space-y-1.5">
-                      <Skeleton className={`h-4 ${idx % 2 === 0 ? "w-40" : "w-32"} rounded`} />
-                      <Skeleton className="h-2.5 w-24 rounded" />
-                    </div>
-                  </div>
-                  <Skeleton className="h-5 w-20 rounded-full" />
-                  <Skeleton className="h-4 w-16 rounded" />
-                  <Skeleton className="h-4 w-16 rounded" />
-                  <Skeleton className="h-4 w-14 rounded" />
-                  <Skeleton className="h-4 w-16 rounded" />
-                </div>
-              ))}
+          {isDashboardSyncLoading ? (
+            <div className="relative overflow-x-auto max-h-[360px] overflow-y-auto custom-scrollbar">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-gray-50 dark:bg-slate-900 text-foreground uppercase text-[9px] font-bold tracking-wider border-b border-gray-200 dark:border-slate-800 sticky top-0 z-10">
+                  <tr>
+                    <th className="pl-6 pr-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Employee</th>
+                    <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Status</th>
+                    <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Time In</th>
+                    <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Time Out</th>
+                    <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Late</th>
+                    <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Working Hours</th>
+                    {isSubsidiaryView && (
+                      <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Verification</th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <tr key={idx}>
+                      <td className="pl-6 pr-4 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <Skeleton className="w-8 h-8 rounded-md shrink-0" />
+                          <div className="space-y-1.5">
+                            <Skeleton className={`h-3.5 ${idx % 2 === 0 ? "w-40" : "w-32"} rounded`} />
+                            <Skeleton className="h-2.5 w-24 rounded" />
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3"><Skeleton className="h-5 w-24 rounded-full" /></td>
+                      <td className="px-4 py-3"><Skeleton className="h-3.5 w-16 rounded" /></td>
+                      <td className="px-4 py-3"><Skeleton className="h-3.5 w-16 rounded" /></td>
+                      <td className="px-4 py-3"><Skeleton className="h-3.5 w-12 rounded" /></td>
+                      <td className="px-4 py-3"><Skeleton className="h-6 w-20 rounded-full" /></td>
+                      {isSubsidiaryView && (
+                        <td className="px-4 py-3"><Skeleton className="h-5 w-20 rounded-full" /></td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : (
             <div className="relative overflow-x-auto max-h-[360px] overflow-y-auto custom-scrollbar">
@@ -1923,7 +1987,7 @@ export default function AttendanceDashboard() {
             </div>
           )}
           
-          {filteredDailyAttendance.length > 0 && !loadingDaily && (
+          {filteredDailyAttendance.length > 0 && !isDashboardSyncLoading && (
             <TablePagination
               currentPage={currentPage}
               totalItems={filteredDailyAttendance.length}
@@ -1941,7 +2005,11 @@ export default function AttendanceDashboard() {
           <div className="flex items-center gap-3">
             <h2 className="text-base font-bold text-gray-800 dark:text-gray-200">Employee Absenteeism & On Leave</h2>
             <span className="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/50">
-              {filteredAbsentEmployees.length} Employees
+              {isDashboardSyncLoading ? (
+                <Skeleton className="h-3.5 w-20 rounded inline-block align-middle" />
+              ) : (
+                `${filteredAbsentEmployees.length} Employees`
+              )}
             </span>
           </div>
           
@@ -1960,17 +2028,38 @@ export default function AttendanceDashboard() {
         </div>
 
         <CardContent className="p-0">
-          {loadingAbsent ? (
-            <div className="divide-y divide-gray-100 dark:divide-slate-800">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <div key={idx} className="flex items-center justify-between px-4 py-3">
-                  <Skeleton className={`h-4 ${idx % 2 === 0 ? "w-40" : "w-32"} rounded`} />
-                  <Skeleton className="h-3.5 w-16 rounded" />
-                  <Skeleton className="h-3.5 w-24 rounded" />
-                  <Skeleton className="h-3.5 w-24 rounded" />
-                  <Skeleton className="h-5 w-20 rounded-full" />
-                </div>
-              ))}
+          {isDashboardSyncLoading ? (
+            <div className="relative overflow-x-auto max-h-[320px] overflow-y-auto custom-scrollbar">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-gray-50 dark:bg-slate-900 text-foreground uppercase text-[9px] font-bold tracking-wider border-b border-gray-100 dark:border-slate-800 sticky top-0 z-10">
+                  <tr>
+                    <th className="px-4 py-2 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Employee</th>
+                    <th className="px-4 py-2 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Branch</th>
+                    <th className="px-4 py-2 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Department</th>
+                    <th className="px-4 py-2 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Role</th>
+                    <th className="px-4 py-2 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+                  {Array.from({ length: 5 }).map((_, idx) => (
+                    <tr key={idx}>
+                      <td className="px-4 py-2">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="w-8 h-8 rounded-md shrink-0" />
+                          <div className="space-y-1.5">
+                            <Skeleton className={`h-3.5 ${idx % 2 === 0 ? "w-40" : "w-32"} rounded`} />
+                            <Skeleton className="h-2.5 w-16 rounded" />
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2"><Skeleton className="h-3.5 w-14 rounded" /></td>
+                      <td className="px-4 py-2"><Skeleton className="h-3.5 w-24 rounded" /></td>
+                      <td className="px-4 py-2"><Skeleton className="h-3.5 w-24 rounded" /></td>
+                      <td className="px-4 py-2"><Skeleton className="h-5 w-20 rounded-full" /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : (
             <>
@@ -2109,7 +2198,7 @@ export default function AttendanceDashboard() {
           <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Employees on Rest Day (Zone A)</h2>
             <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-slate-700">
-              {zoneARestEmployees.length}
+              {isDashboardSyncLoading ? <Skeleton className="h-3.5 w-5 rounded inline-block align-middle" /> : zoneARestEmployees.length}
             </span>
           </div>
           <CardContent className="p-0">
@@ -2122,7 +2211,17 @@ export default function AttendanceDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                  {zoneARestEmployees.length > 0 ? (
+                  {isDashboardSyncLoading ? (
+                    Array.from({ length: 3 }).map((_, idx) => (
+                      <tr key={idx}>
+                        <td className="px-4 py-2.5">
+                          <Skeleton className={`h-3.5 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} />
+                          <Skeleton className="h-2.5 w-16 rounded mt-1" />
+                        </td>
+                        <td className="px-4 py-2.5"><Skeleton className="h-3.5 w-12 rounded" /></td>
+                      </tr>
+                    ))
+                  ) : zoneARestEmployees.length > 0 ? (
                     zoneARestEmployees.map(emp => (
                       <tr key={emp.user_id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50 transition-colors">
                         <td className="px-4 py-2">
@@ -2150,7 +2249,7 @@ export default function AttendanceDashboard() {
           <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Employees on Rest Day (Zone B)</h2>
             <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-slate-700">
-              {zoneBRestEmployees.length}
+              {isDashboardSyncLoading ? <Skeleton className="h-3.5 w-5 rounded inline-block align-middle" /> : zoneBRestEmployees.length}
             </span>
           </div>
           <CardContent className="p-0">
@@ -2163,7 +2262,17 @@ export default function AttendanceDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                  {zoneBRestEmployees.length > 0 ? (
+                  {isDashboardSyncLoading ? (
+                    Array.from({ length: 3 }).map((_, idx) => (
+                      <tr key={idx}>
+                        <td className="px-4 py-2.5">
+                          <Skeleton className={`h-3.5 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} />
+                          <Skeleton className="h-2.5 w-16 rounded mt-1" />
+                        </td>
+                        <td className="px-4 py-2.5"><Skeleton className="h-3.5 w-12 rounded" /></td>
+                      </tr>
+                    ))
+                  ) : zoneBRestEmployees.length > 0 ? (
                     zoneBRestEmployees.map(emp => (
                       <tr key={emp.user_id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50 transition-colors">
                         <td className="px-4 py-2">
@@ -2198,8 +2307,23 @@ export default function AttendanceDashboard() {
           </CardHeader>
           <CardContent className="pt-6 px-6 pb-6 flex-1 flex flex-col justify-between">
             <div className={`space-y-4 flex-1 pr-2 ${liveBranchRanking.length > 5 ? 'overflow-y-auto max-h-[220px]' : 'overflow-y-visible'}`}>
-              <TooltipProvider>
-                {liveBranchRanking.map((branch: any, idx: number) => {
+              {isDashboardSyncLoading || (loadingAnalytics && liveBranchRanking.length === 0) ? (
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <div key={idx} className="flex flex-col gap-1.5">
+                    <div className="flex justify-between items-end">
+                      <div className="space-y-1">
+                        <Skeleton className={`h-3.5 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} />
+                        <Skeleton className="h-2.5 w-16 rounded" />
+                      </div>
+                      <Skeleton className="h-3.5 w-10 rounded" />
+                    </div>
+                    <Skeleton className="w-full h-2 rounded-full" />
+                  </div>
+                ))
+              ) : (
+                <>
+                  <TooltipProvider>
+                    {liveBranchRanking.map((branch: any, idx: number) => {
                   return (
                     <div key={idx} className="flex flex-col gap-1">
                       <div className="flex justify-between items-end">
@@ -2297,15 +2421,23 @@ export default function AttendanceDashboard() {
               {liveBranchRanking.length === 0 && (
                 <div className="text-center text-foreground text-xs py-10 font-medium">No branches found in this region.</div>
               )}
+                </>
+              )}
             </div>
             <div className="mt-4 pt-3 border-t border-gray-100 dark:border-slate-800 flex justify-between items-center">
               <p className="text-[10px] font-semibold text-foreground flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                Showing {liveBranchRanking.length} locations
-                {liveBranchRanking.filter((b: any) => b.isWeekend).length > 0 && (
-                  <span className="ml-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700">
-                    {liveBranchRanking.filter((b: any) => b.isWeekend).length} on Weekend
-                  </span>
+                {isDashboardSyncLoading || (loadingAnalytics && liveBranchRanking.length === 0) ? (
+                  <Skeleton className="h-3 w-28 rounded inline-block" />
+                ) : (
+                  <>
+                    Showing {liveBranchRanking.length} locations
+                    {liveBranchRanking.filter((b: any) => b.isWeekend).length > 0 && (
+                      <span className="ml-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700">
+                        {liveBranchRanking.filter((b: any) => b.isWeekend).length} on Weekend
+                      </span>
+                    )}
+                  </>
                 )}
               </p>
               <p 
@@ -2329,27 +2461,27 @@ export default function AttendanceDashboard() {
             <div className="grid grid-cols-6 gap-3 mb-6">
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors border-l-4 border-transparent hover:border-blue-500 hover:-translate-y-1 hover:shadow-lg hover:bg-slate-50 dark:hover:bg-slate-800">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Total<br/>Employees</span>
-                <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.total || 0}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.total || 0}</span>}
               </div>
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors border-l-4 border-transparent hover:border-emerald-500 hover:-translate-y-1 hover:shadow-lg hover:bg-slate-50 dark:hover:bg-slate-800">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Total<br/>Present</span>
-                <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.present || 0}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.present || 0}</span>}
               </div>
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors hover:border-purple-200 dark:hover:border-purple-900/50">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Present<br/>(On Time)</span>
-                <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{Math.max(0, (liveStats.present || 0) - (liveStats.late || 0))}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{Math.max(0, (liveStats.present || 0) - (liveStats.late || 0))}</span>}
               </div>
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors hover:border-purple-200 dark:hover:border-purple-900/50">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Present<br/>(Late)</span>
-                <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.late || 0}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.late || 0}</span>}
               </div>
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors border-l-4 border-transparent hover:border-rose-500 hover:-translate-y-1 hover:shadow-lg hover:bg-slate-50 dark:hover:bg-slate-800">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Absent<br/>&nbsp;</span>
-                <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.absent || 0}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.absent || 0}</span>}
               </div>
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors border-l-4 border-transparent hover:border-purple-500 hover:-translate-y-1 hover:shadow-lg hover:bg-slate-50 dark:hover:bg-slate-800">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Outstation<br/>&nbsp;</span>
-                <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.outstation || 0}</span>
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.outstation || 0}</span>}
               </div>
             </div>
 
@@ -2357,7 +2489,7 @@ export default function AttendanceDashboard() {
             <div className="flex flex-col gap-6">
 
               {/* Weekend Banner */}
-              {!isSelectedDateFuture && (liveStats.weekend || 0) > 0 && (
+              {!isDashboardSyncLoading && !isSelectedDateFuture && (liveStats.weekend || 0) > 0 && (
                 <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5">
                   <span className="w-2 h-2 rounded-full bg-slate-400 flex-shrink-0"></span>
                   <p className="text-[11px] font-semibold text-slate-600 dark:text-foreground">
@@ -2367,7 +2499,7 @@ export default function AttendanceDashboard() {
               )}
 
               {/* Upcoming Banner */}
-              {isSelectedDateFuture && (
+              {!isDashboardSyncLoading && isSelectedDateFuture && (
                 <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5">
                   <span className="w-2 h-2 rounded-full bg-slate-400 flex-shrink-0"></span>
                   <p className="text-[11px] font-semibold text-slate-600 dark:text-foreground">
@@ -2377,7 +2509,22 @@ export default function AttendanceDashboard() {
               )}
               
               {/* Top: Donut Chart & Breakdown */}
-              {(() => {
+              {isDashboardSyncLoading ? (
+                <div className="flex flex-row items-center gap-8">
+                  <Skeleton className="h-[160px] w-[160px] rounded-full shrink-0" />
+                  <div className="flex-1 flex flex-col justify-center space-y-3">
+                    {Array.from({ length: 6 }).map((_, idx) => (
+                      <div key={idx} className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <Skeleton className="w-3 h-3 rounded-full shrink-0" />
+                          <Skeleton className={`h-3.5 ${idx % 2 === 0 ? "w-28" : "w-24"} rounded`} />
+                        </div>
+                        <Skeleton className="h-3.5 w-12 rounded" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (() => {
                 const donutData = isSelectedDateFuture
                   ? [{ name: 'Upcoming', value: liveStats.total || 1, color: '#CBD5E1' }]
                   : [
@@ -2476,7 +2623,7 @@ export default function AttendanceDashboard() {
               })()}
 
               {/* Anomaly Insight Section */}
-              {!isSelectedDateFuture && ((liveStats.absent || 0) / (liveStats.total || 1)) > 0.2 && (
+              {!isDashboardSyncLoading && !isSelectedDateFuture && ((liveStats.absent || 0) / (liveStats.total || 1)) > 0.2 && (
                 <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/40 rounded-lg p-4 flex flex-col gap-2">
                   <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
                     <AlertCircle className="w-4 h-4 shrink-0" />

@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useRole } from "@/contexts/RoleContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -58,11 +59,6 @@ function getStatusBadge(status: string) {
     default:          return <Badge variant="outline" className="text-[10px] shadow-none">{status}</Badge>;
   }
 }
-
-// Skeleton Component
-const Skeleton = ({ className }: { className?: string }) => (
-  <div className={`animate-pulse bg-gray-200 rounded ${className}`} />
-);
 
 // Global module cache & latch to guarantee skeleton shimmer NEVER repeats
 let globalOutstationLoaded = false;

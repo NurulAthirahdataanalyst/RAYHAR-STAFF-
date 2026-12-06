@@ -1017,6 +1017,7 @@ div[role="dialog"]:focus-visible,
     rgba(255, 255, 255, 0) 100%
   );
   animation: skeleton-shimmer-wave 1.4s ease-in-out infinite;
+  animation-delay: var(--skeleton-delay, 0ms);
 }
 
 .dark .skeleton-shimmer::after {

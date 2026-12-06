@@ -697,7 +697,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
             <div className="p-4 space-y-3">
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div key={idx} className="flex items-center justify-between py-2.5 border-b border-border/50">
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 w-48 sm:w-56 shrink-0">
                     <Skeleton className={`h-4 ${idx % 2 === 0 ? "w-40" : "w-32"} rounded`} />
                     <Skeleton className="h-2.5 w-24 rounded" />
                   </div>
