@@ -102,7 +102,7 @@ export const CompanyModuleManagement: React.FC = () => {
   const { companies, activeCompany, refreshCompanyModules } = useCompany();
   const { userName } = useRole();
 
-  const [selectedCompanyId, setSelectedCompanyId] = useState<number>(activeCompany?.id || 1);
+  const selectedCompanyId = activeCompany?.id || 1;
   const [selectedRoleId, setSelectedRoleId] = useState<string>('all');
   const [modules, setModules] = useState<CompanyModuleSetting[]>([]);
   const [companyRoles, setCompanyRoles] = useState<CompanyRole[]>([]);
@@ -119,13 +119,6 @@ export const CompanyModuleManagement: React.FC = () => {
   const [roleScope, setRoleScope] = useState<string>('Own Data Only');
   const [copyCompanyId, setCopyCompanyId] = useState<number>(1);
   const [selectedCopyTemplate, setSelectedCopyTemplate] = useState<string>('');
-
-  // Sync selected company when active company changes
-  useEffect(() => {
-    if (activeCompany?.id) {
-      setSelectedCompanyId(activeCompany.id);
-    }
-  }, [activeCompany?.id]);
 
   // Load modules, target company roles, and main company template roles
   const loadData = async (companyId: number) => {
@@ -204,7 +197,7 @@ export const CompanyModuleManagement: React.FC = () => {
     setHasChanges(false);
   }, [selectedRoleId, companyRoles, mainCompanyRoles, modules, selectedCompanyId]);
 
-  const currentCompany = companies.find(c => c.id === selectedCompanyId) || activeCompany;
+  const currentCompany = activeCompany || companies.find(c => c.id === selectedCompanyId);
   const isMainCompany = currentCompany?.company_type === 'main';
 
   // Toggle module collapse
@@ -539,33 +532,23 @@ export const CompanyModuleManagement: React.FC = () => {
       {/* Top Filter & Actions Bar - In One Line */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3.5 bg-muted/30 dark:bg-neutral-900/40 rounded-xl border border-border dark:border-neutral-800">
         <div className="flex flex-wrap items-center gap-4">
-          {/* Target Entity Selector */}
+          {/* Target Entity (Fixed to Active Workspace) */}
           <div className="flex items-center gap-2">
             <Building2 className="w-4 h-4 text-[#942392]" />
             <span className="text-[11px] font-black uppercase tracking-wider text-black dark:text-white whitespace-nowrap">
               Target Entity:
             </span>
-            <Select 
-              value={String(selectedCompanyId)} 
-              onValueChange={(val) => setSelectedCompanyId(parseInt(val, 10))}
-            >
-              <SelectTrigger className="w-[230px] h-9 rounded-xl font-bold text-xs bg-background dark:bg-neutral-900 border-border text-black dark:text-white shadow-2xs">
-                <SelectValue placeholder="Select Company" />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl">
-                {companies.map(c => (
-                  <SelectItem key={c.id} value={String(c.id)} className="font-bold text-xs">
-                    <div className="flex items-center gap-2">
-                      <Building2 className="w-3.5 h-3.5 text-[#942392]" />
-                      <span>{c.company_name}</span>
-                      {c.company_type === 'main' && (
-                        <span className="text-[9px] bg-purple-100 text-[#942392] px-1.5 py-0.2 rounded font-extrabold uppercase">HQ</span>
-                      )}
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="h-9 px-3.5 rounded-xl font-bold text-xs bg-[#942392]/10 dark:bg-purple-950/40 border border-[#942392]/25 text-black dark:text-white inline-flex items-center gap-2 shadow-2xs">
+              <Building2 className="w-3.5 h-3.5 text-[#942392] dark:text-purple-300 shrink-0" />
+              <span className="font-black text-[#942392] dark:text-purple-200 truncate max-w-[200px]">
+                {currentCompany?.company_name || 'Rayhar Travels'}
+              </span>
+              {isMainCompany && (
+                <span className="text-[9px] bg-purple-100 dark:bg-purple-900/60 text-[#942392] dark:text-purple-200 px-1.5 py-0.5 rounded font-extrabold uppercase">
+                  HQ
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Role Selector */}
