@@ -127,6 +127,18 @@ export const HalfDayScheduleNotice: React.FC<HalfDayScheduleNoticeProps> = ({
     }
   };
 
+  const leaveSessionStatus =
+    details.sessionCode === "HALF_PM"
+      ? details.afternoonSessionStatus
+      : details.morningSessionStatus;
+
+  const hasFooterExtras =
+    isApproved &&
+    Boolean(statusMeta) &&
+    (Boolean(primaryTrack?.verified_by_name && statusMeta?.label === "Leave Verified") ||
+      showVerifyAction ||
+      details.timelineSteps.length > 0);
+
   return (
     <div className="rounded-[20px] border border-[#942392]/25 bg-[#942392]/[0.04] dark:bg-purple-950/20 p-4 space-y-3.5 print:border print:border-[#111] print:bg-transparent print:rounded-lg print:p-3 print:space-y-2">
       {/* Header & Live Workflow Status Badge */}
@@ -156,107 +168,72 @@ export const HalfDayScheduleNotice: React.FC<HalfDayScheduleNoticeProps> = ({
         )}
       </div>
 
-      {/* Clear Explanation Statement */}
-      <p className="text-xs print:text-[11.5px] font-semibold text-foreground/90 print:text-[#222] leading-relaxed">
-        {details.noticeText}
-      </p>
-
-      {/* Morning vs Afternoon Session Split */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-2.5">
-        <div
-          className={`rounded-xl border p-3 print:p-2 ${
-            details.morningIsWorking
-              ? "border-amber-300/70 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-950/20"
-              : "border-sky-300/70 bg-sky-50/70 dark:border-sky-500/30 dark:bg-sky-950/20"
-          } print:border-[#ccc] print:bg-transparent`}
-        >
-          <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 print:text-[#111]">
-            <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0 print:hidden" />
-            {details.morningSessionTitle}
-          </div>
-          <p
-            className={`mt-1 text-xs font-extrabold ${
-              details.morningIsWorking
-                ? "text-amber-800 dark:text-amber-300"
-                : "text-sky-800 dark:text-sky-300"
-            } print:text-[#111] print:font-semibold`}
-          >
-            {details.morningSessionStatus}
+      {/* Clock In, Clock Out & On Leave Session Boxes */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-2.5">
+        <div className="rounded-xl border border-amber-300/70 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-950/20 p-3 print:p-2 print:border-[#ccc] print:bg-transparent flex items-center gap-2">
+          <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0 print:hidden" />
+          <p className="text-xs print:text-[11px] font-extrabold text-amber-900 dark:text-amber-200 print:text-[#111] print:font-semibold">
+            <span className="uppercase tracking-wider">CLOCK IN - </span>
+            <span>{clockInText}</span>
           </p>
         </div>
 
-        <div
-          className={`rounded-xl border p-3 print:p-2 ${
-            details.afternoonIsWorking
-              ? "border-amber-300/70 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-950/20"
-              : "border-sky-300/70 bg-sky-50/70 dark:border-sky-500/30 dark:bg-sky-950/20"
-          } print:border-[#ccc] print:bg-transparent`}
-        >
-          <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 print:text-[#111]">
-            <Palmtree className="w-3.5 h-3.5 text-sky-600 shrink-0 print:hidden" />
-            {details.afternoonSessionTitle}
-          </div>
-          <p
-            className={`mt-1 text-xs font-extrabold ${
-              details.afternoonIsWorking
-                ? "text-amber-800 dark:text-amber-300"
-                : "text-sky-800 dark:text-sky-300"
-            } print:text-[#111] print:font-semibold`}
-          >
-            {details.afternoonSessionStatus}
+        <div className="rounded-xl border border-amber-300/70 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-950/20 p-3 print:p-2 print:border-[#ccc] print:bg-transparent flex items-center gap-2">
+          <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0 print:hidden" />
+          <p className="text-xs print:text-[11px] font-extrabold text-amber-900 dark:text-amber-200 print:text-[#111] print:font-semibold">
+            <span className="uppercase tracking-wider">CLOCK OUT - </span>
+            <span
+              className={
+                statusMeta?.isIncomplete && !primaryTrack?.clock_out_at
+                  ? "text-rose-600 dark:text-rose-400 print:text-[#111]"
+                  : undefined
+              }
+            >
+              {clockOutText}
+            </span>
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-sky-300/70 bg-sky-50/70 dark:border-sky-500/30 dark:bg-sky-950/20 p-3 print:p-2 print:border-[#ccc] print:bg-transparent flex items-center gap-2">
+          <Palmtree className="w-3.5 h-3.5 text-sky-600 shrink-0 print:hidden" />
+          <p className="text-xs print:text-[11px] font-extrabold text-sky-800 dark:text-sky-300 print:text-[#111] print:font-semibold">
+            {leaveSessionStatus}
           </p>
         </div>
       </div>
 
-      {/* Live Working Session Clock Record + 5-Step HR Timeline (Screen Only) */}
-      {isApproved && statusMeta && (
+      {/* Verification Info & 5-Step HR Timeline (Screen Only) */}
+      {hasFooterExtras && statusMeta && (
         <div className="pt-2.5 border-t border-[#942392]/15 space-y-3 print:hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-4">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground mr-1.5">
-                  Clock In:
-                </span>
-                <span className="font-bold text-foreground">{clockInText}</span>
-              </div>
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground mr-1.5">
-                  Clock Out:
-                </span>
-                <span
-                  className={`font-bold ${
-                    statusMeta.isIncomplete && !primaryTrack?.clock_out_at
-                      ? "text-rose-600 dark:text-rose-400"
-                      : "text-foreground"
-                  }`}
-                >
-                  {clockOutText}
-                </span>
-              </div>
-              {primaryTrack?.verified_by_name && statusMeta.label === "Leave Verified" && (
+          {(showVerifyAction ||
+            (primaryTrack?.verified_by_name && statusMeta.label === "Leave Verified")) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+              {primaryTrack?.verified_by_name && statusMeta.label === "Leave Verified" ? (
                 <div className="text-[11px] font-bold text-[#942392] dark:text-purple-300">
                   Verified by {primaryTrack.verified_by_name}
                 </div>
+              ) : (
+                <div />
+              )}
+
+              {showVerifyAction && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={verifying}
+                  onClick={handleVerifyHalfDay}
+                  className="h-8 px-3.5 rounded-xl bg-[#942392] hover:bg-[#7a1c78] text-white text-[10px] font-black uppercase tracking-wider gap-1.5 cursor-pointer"
+                >
+                  {verifying ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                  )}
+                  {verifying ? "Verifying..." : "Verify Half-Day Leave"}
+                </Button>
               )}
             </div>
-
-            {showVerifyAction && (
-              <Button
-                type="button"
-                size="sm"
-                disabled={verifying}
-                onClick={handleVerifyHalfDay}
-                className="h-8 px-3.5 rounded-xl bg-[#942392] hover:bg-[#7a1c78] text-white text-[10px] font-black uppercase tracking-wider gap-1.5 cursor-pointer"
-              >
-                {verifying ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                )}
-                {verifying ? "Verifying..." : "Verify Half-Day Leave"}
-              </Button>
-            )}
-          </div>
+          )}
 
           {/* 5-Step Timeline: Leave Approved -> Staff Clock In -> Working Session -> Clock Out -> Afternoon Leave Confirmed */}
           <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">

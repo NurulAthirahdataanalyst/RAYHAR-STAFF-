@@ -14,25 +14,25 @@ function formatDMY(d) {
   if (!d) return '';
   if (typeof d === 'string') {
     const trimmed = d.trim();
-    if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) return trimmed;
-    const m = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+    const s = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (s) {
+      let a = Number(s[1]), b = Number(s[2]);
+      // If second part > 12 it must be MM/DD/YYYY -> swap to DD/MM/YYYY
+      if (b > 12 && a <= 12) [a, b] = [b, a];
+      return `${String(a).padStart(2, '0')}/${String(b).padStart(2, '0')}/${s[3]}`;
+    }
+    const m = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m && trimmed.length === 10) return `${m[3]}/${m[2]}/${m[1]}`;
   }
   const dt = d instanceof Date ? d : new Date(d);
   if (isNaN(dt.getTime())) return String(d);
-  try {
-    return dt.toLocaleDateString('en-GB', {
-      timeZone: 'Asia/Kuala_Lumpur',
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch (e) {
-    const dd = String(dt.getDate()).padStart(2, '0');
-    const mm = String(dt.getMonth() + 1).padStart(2, '0');
-    const yyyy = dt.getFullYear();
-    return `${dd}/${mm}/${yyyy}`;
-  }
+  // Build DD/MM/YYYY manually in Malaysia time (UTC+8) — avoids locale/ICU
+  // fallbacks that can produce MM/DD/YYYY.
+  const kl = new Date(dt.getTime() + 8 * 60 * 60 * 1000);
+  const dd = String(kl.getUTCDate()).padStart(2, '0');
+  const mm = String(kl.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = kl.getUTCFullYear();
+  return `${dd}/${mm}/${yyyy}`;
 }
 
 function getLeaveApprovalHtml(data) {
