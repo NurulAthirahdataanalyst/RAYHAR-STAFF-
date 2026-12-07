@@ -561,9 +561,9 @@ export default function LeaveOverview() {
 
       {/* Leave Requests Table */}
       <Card className="border-none shadow-[0_18px_42px_rgba(0,0,0,0.04)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.18)] bg-card/80 backdrop-blur-md rounded-[24px] sm:rounded-[28px] overflow-hidden">
-        <CardHeader className="space-y-0 flex flex-col items-start gap-4 border-b border-border/50 pb-4 px-4 sm:px-5">
+        <CardHeader className="space-y-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/50 py-3.5 px-4 sm:px-6">
           <CardTitle className="text-base sm:text-lg font-black text-foreground whitespace-nowrap">Recent Applications</CardTitle>
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
             <Select value={leaveTypeFilter} onValueChange={setLeaveTypeFilter}>
               <SelectTrigger className="h-9 px-3 w-[calc(50%-0.25rem)] sm:w-[165px] shrink-0 bg-card border border-[#942392]/20 text-foreground text-xs font-bold rounded-xl shadow-sm outline-none cursor-pointer">
                 <SelectValue placeholder="All Leave Type" />
