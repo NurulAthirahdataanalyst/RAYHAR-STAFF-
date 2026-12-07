@@ -2708,27 +2708,27 @@ export function StaffProfileDialog({
 
       {/* LEAVE APPLICATION DETAIL DIALOG (MATCHES LEAVE ADMIN) */}
       <Dialog open={!!selectedLeaveFormDetail} onOpenChange={(open) => !open && setSelectedLeaveFormDetail(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto border-none shadow-2xl rounded-[32px] p-0 safe-area-bottom">
+        <DialogContent className="max-w-3xl w-[calc(100vw-1.5rem)] sm:w-[95vw] max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-2.5rem)] sm:max-h-[90vh] overflow-y-auto border-none shadow-2xl rounded-2xl sm:rounded-[32px] p-0 safe-area-bottom">
           {selectedLeaveFormDetail && (() => {
             const req = selectedLeaveFormDetail;
             const fromStr = new Date(req.start_date).toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' });
             const toStr = new Date(req.end_date).toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' });
             return (
               <>
-                <div className="p-6 bg-gradient-to-br from-[#942392] to-[#a855f7] text-white print:hidden">
-                  <DialogHeader>
-                    <DialogTitle className="flex items-center gap-3 text-white text-xl font-black tracking-tight">
-                      <FileText className="h-6 w-6" />
+                <div className="px-4 py-3.5 pr-11 sm:p-6 bg-gradient-to-br from-[#942392] to-[#a855f7] text-white print:hidden">
+                  <DialogHeader className="text-left space-y-1">
+                    <DialogTitle className="flex items-center gap-2.5 sm:gap-3 text-white text-base sm:text-xl font-black tracking-tight">
+                      <FileText className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
                       Leave Application Detail
                     </DialogTitle>
-                    <DialogDescription className="text-white/80 font-bold uppercase text-[8px] print:text-[13px] tracking-widest">
+                    <DialogDescription className="text-white/80 font-bold uppercase text-[9px] sm:text-[10px] print:text-[13px] tracking-widest">
                       HR Approval Registry • ID: {req.leave_id}
                     </DialogDescription>
                   </DialogHeader>
                 </div>
 
-                <div id="leave-form-print" ref={printRef} className="p-4 sm:p-6 print:p-6 space-y-4">
-                  <div className="rounded-[24px] border border-border/50 p-4 sm:p-6 print:p-6 space-y-4 bg-card shadow-sm">
+                <div id="leave-form-print" ref={printRef} className="p-3 sm:p-6 print:p-6 space-y-3 sm:space-y-4">
+                  <div className="rounded-2xl sm:rounded-[24px] border border-border/50 p-3.5 sm:p-6 print:p-6 space-y-4 bg-card shadow-sm">
                     <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4">
                       <h2 className="text-2xl print:text-4xl font-black tracking-tighter text-foreground dark:text-purple-400">RAYHAR GROUP</h2>
                       <p className="text-[10px] print:text-xs font-black tracking-[0.2em] print:tracking-[0.3em] uppercase opacity-60 dark:text-purple-300">Permohonan Cuti Kakitangan</p>

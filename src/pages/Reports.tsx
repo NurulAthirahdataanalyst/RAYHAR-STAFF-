@@ -798,22 +798,22 @@ export default function Reports() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                     {/* Branch Selection or Locked Branch */}
                     {isOwnDataOnly ? (
                       <div className="space-y-1.5 min-w-0">
                         <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Branch Location</label>
-                        <div className="w-full h-11 px-3.5 flex items-center justify-between text-xs font-black uppercase tracking-widest rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 truncate shadow-xs">
-                          <span>{userBranch || "Your Branch"}</span>
-                          <Badge variant="outline" className="text-[8px] border-emerald-500/40 text-emerald-600 font-black uppercase tracking-wider">YOUR BRANCH</Badge>
+                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-black uppercase tracking-wider rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 shadow-xs">
+                          <span className="min-w-0 flex-1 truncate">{userBranch || "Not Assigned"}</span>
+                          <Badge variant="outline" className="shrink-0 text-[8px] border-emerald-500/40 text-emerald-600 font-black uppercase tracking-wider">Locked</Badge>
                         </div>
                       </div>
                     ) : (isBranchOnly || isBranchLeader) ? (
                       <div className="space-y-1.5 min-w-0">
-                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Branch Location (Locked)</label>
-                        <div className="w-full h-11 px-3.5 flex items-center justify-between text-xs font-black uppercase tracking-widest rounded-xl border border-[#942392]/30 bg-[#942392]/5 text-[#942392] truncate shadow-xs">
-                          <span>{userBranch || "Your Branch"}</span>
-                          <Badge variant="outline" className="text-[8px] border-[#942392]/40 text-[#942392] font-black uppercase tracking-wider">YOUR BRANCH</Badge>
+                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Branch Location</label>
+                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-black uppercase tracking-wider rounded-xl border border-[#942392]/30 bg-[#942392]/5 text-[#942392] shadow-xs">
+                          <span className="min-w-0 flex-1 truncate">{userBranch || "Not Assigned"}</span>
+                          <Badge variant="outline" className="shrink-0 text-[8px] border-[#942392]/40 text-[#942392] font-black uppercase tracking-wider">Locked</Badge>
                         </div>
                       </div>
                     ) : (
@@ -839,17 +839,17 @@ export default function Reports() {
                     {isOwnDataOnly ? (
                       <div className="space-y-1.5 min-w-0">
                         <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Department</label>
-                        <div className="w-full h-11 px-3.5 flex items-center justify-between text-xs font-black uppercase tracking-widest rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 truncate shadow-xs">
-                          <span>{userDepartment || "Your Department"}</span>
-                          <Badge variant="outline" className="text-[8px] border-emerald-500/40 text-emerald-600 font-black uppercase tracking-wider">YOUR DEPT</Badge>
+                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-black uppercase tracking-wider rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 shadow-xs">
+                          <span className="min-w-0 flex-1 truncate">{userDepartment || "Not Assigned"}</span>
+                          <Badge variant="outline" className="shrink-0 text-[8px] border-emerald-500/40 text-emerald-600 font-black uppercase tracking-wider">Locked</Badge>
                         </div>
                       </div>
                     ) : isHOD ? (
                       <div className="space-y-1.5 min-w-0">
-                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Department (Locked)</label>
-                        <div className="w-full h-11 px-3.5 flex items-center justify-between text-xs font-black uppercase tracking-widest rounded-xl border border-[#942392]/30 bg-[#942392]/5 text-[#942392] truncate shadow-xs">
-                          <span>{userDepartment || "Your Department"}</span>
-                          <Badge variant="outline" className="text-[8px] border-[#942392]/40 text-[#942392] font-black uppercase tracking-wider">YOUR DEPT</Badge>
+                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Department</label>
+                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-black uppercase tracking-wider rounded-xl border border-[#942392]/30 bg-[#942392]/5 text-[#942392] shadow-xs">
+                          <span className="min-w-0 flex-1 truncate">{userDepartment || "Not Assigned"}</span>
+                          <Badge variant="outline" className="shrink-0 text-[8px] border-[#942392]/40 text-[#942392] font-black uppercase tracking-wider">Locked</Badge>
                         </div>
                       </div>
                     ) : (
@@ -871,7 +871,7 @@ export default function Reports() {
                       </div>
                     )}
 
-                    <div className="space-y-1.5 col-span-2 sm:col-span-1 min-w-0">
+                    <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center justify-between">
                         <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Period</label>
                         <div className="flex items-center bg-white dark:bg-slate-900 rounded-full p-1 border border-slate-200 dark:border-slate-800 shadow-sm gap-0.5">
