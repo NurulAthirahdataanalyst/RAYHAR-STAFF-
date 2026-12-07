@@ -157,40 +157,46 @@ export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({
     );
   }
 
+  const switcherBody = (
+    <>
+      <div className={
+        isHeader
+          ? "w-5 h-5 rounded-md bg-white/20 text-white flex items-center justify-center shrink-0 border border-white/30 font-black text-[10px]"
+          : "w-5 h-5 rounded-md bg-[#942392]/10 dark:bg-[#942392]/20 text-[#942392] flex items-center justify-center shrink-0 border border-[#942392]/20 font-black text-[10px]"
+      }>
+        {activeCompanyName.charAt(0).toUpperCase()}
+      </div>
+      <div className="flex flex-col text-left min-w-0 flex-1">
+        <span className={
+          isHeader
+            ? "text-[11px] font-black uppercase tracking-tight text-white truncate leading-tight"
+            : "text-[11px] font-black uppercase tracking-tight text-foreground dark:text-neutral-100 truncate leading-tight"
+        }>
+          {activeCompanyName}
+        </span>
+        <span className={
+          isHeader
+            ? "text-[9px] text-purple-200/80 font-medium leading-none mt-0.5 truncate"
+            : "text-[9px] text-muted-foreground dark:text-neutral-400 font-medium leading-none mt-0.5 truncate"
+        }>
+          {isMain ? 'Main Company' : 'Subsidiary'}
+        </span>
+      </div>
+    </>
+  );
+
   // If role does not have authorization scope for Parent Group Data, render static indicator without switching capability
   if (!canSwitchCompany) {
     return (
       <div
         className={
           isHeader
-            ? `flex items-center gap-2 px-3 py-1.5 rounded-xl text-white font-semibold text-xs border border-white/15 bg-white/5 select-none cursor-default shadow-xs ${className}`
-            : `flex items-center gap-2 px-3 py-1.5 bg-background dark:bg-card border border-border dark:border-neutral-800 rounded-lg text-foreground dark:text-neutral-100 select-none cursor-default shadow-xs ${className}`
+            ? `flex items-center gap-2 px-3 py-1.5 max-w-[220px] rounded-xl text-white font-semibold text-xs border border-white/15 bg-white/5 select-none cursor-default shadow-xs overflow-hidden ${className}`
+            : `flex items-center gap-2 px-3 py-1.5 max-w-[220px] bg-background dark:bg-card border border-border dark:border-neutral-800 rounded-lg text-foreground dark:text-neutral-100 select-none cursor-default shadow-xs overflow-hidden ${className}`
         }
         title={`Current Entity: ${activeCompanyName} (Assigned)`}
       >
-        <div className={
-          isHeader
-            ? "w-5 h-5 rounded-md bg-white/20 text-white flex items-center justify-center shrink-0 border border-white/30 font-black text-[10px]"
-            : "w-5 h-5 rounded-md bg-[#942392]/10 dark:bg-[#942392]/20 text-[#942392] flex items-center justify-center shrink-0 border border-[#942392]/20 font-black text-[10px]"
-        }>
-          {activeCompanyName.charAt(0).toUpperCase()}
-        </div>
-        <div className="flex flex-col text-left">
-          <span className={
-            isHeader
-              ? "text-[11px] font-black uppercase tracking-tight text-white max-w-[120px] sm:max-w-[160px] truncate leading-tight"
-              : "text-[11px] font-black uppercase tracking-tight text-foreground dark:text-neutral-100 max-w-[120px] sm:max-w-[160px] truncate leading-tight"
-          }>
-            {activeCompanyName}
-          </span>
-          <span className={
-            isHeader
-              ? "text-[9px] text-purple-200/80 font-medium leading-none mt-0.5"
-              : "text-[9px] text-muted-foreground dark:text-neutral-400 font-medium leading-none mt-0.5"
-          }>
-            {isMain ? 'Main Company' : 'Subsidiary'}
-          </span>
-        </div>
+        {switcherBody}
       </div>
     );
   }
@@ -202,38 +208,16 @@ export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({
           ref={triggerRef}
           className={
             isHeader
-              ? `flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-white/10 transition-all text-white font-semibold text-xs border border-white/20 bg-white/5 active:scale-95 cursor-pointer shadow-xs ${className}`
-              : `flex items-center gap-2 px-3 py-1.5 bg-background dark:bg-card hover:bg-muted/70 dark:hover:bg-neutral-800 border border-border dark:border-neutral-800 rounded-lg transition-all shadow-xs group focus:outline-hidden focus:ring-1 focus:ring-[#942392] cursor-pointer ${className}`
+              ? `flex items-center gap-2 px-3 py-1.5 max-w-[220px] rounded-xl hover:bg-white/10 transition-all text-white font-semibold text-xs border border-white/20 bg-white/5 active:scale-95 cursor-pointer shadow-xs overflow-hidden ${className}`
+              : `flex items-center gap-2 px-3 py-1.5 max-w-[220px] bg-background dark:bg-card hover:bg-muted/70 dark:hover:bg-neutral-800 border border-border dark:border-neutral-800 rounded-lg transition-all shadow-xs group focus:outline-hidden focus:ring-1 focus:ring-[#942392] cursor-pointer overflow-hidden ${className}`
           }
           title="Switch active company context"
         >
-          <div className={
-            isHeader
-              ? "w-5 h-5 rounded-md bg-white/20 text-white flex items-center justify-center shrink-0 border border-white/30 font-black text-[10px]"
-              : "w-5 h-5 rounded-md bg-[#942392]/10 dark:bg-[#942392]/20 text-[#942392] flex items-center justify-center shrink-0 border border-[#942392]/20 font-black text-[10px]"
-          }>
-            {activeCompanyName.charAt(0).toUpperCase()}
-          </div>
-          <div className="flex flex-col text-left">
-            <span className={
-              isHeader
-                ? "text-[11px] font-black uppercase tracking-tight text-white max-w-[120px] sm:max-w-[160px] truncate leading-tight"
-                : "text-[11px] font-black uppercase tracking-tight text-foreground dark:text-neutral-100 max-w-[120px] sm:max-w-[160px] truncate leading-tight"
-            }>
-              {activeCompanyName}
-            </span>
-            <span className={
-              isHeader
-                ? "text-[9px] text-purple-200/80 font-medium leading-none mt-0.5"
-                : "text-[9px] text-muted-foreground dark:text-neutral-400 font-medium leading-none mt-0.5"
-            }>
-              {isMain ? 'Main Company' : 'Subsidiary'}
-            </span>
-          </div>
+          {switcherBody}
           <ChevronDown className={
             isHeader 
-              ? "w-3.5 h-3.5 text-white/70" 
-              : "w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-transform duration-200"
+              ? "w-3.5 h-3.5 shrink-0 text-white/70" 
+              : "w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-foreground transition-transform duration-200"
           } />
         </button>
       </DropdownMenuTrigger>

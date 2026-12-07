@@ -573,21 +573,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           className="lg:hidden shrink-0 relative z-30 px-2.5 pb-2 pt-2 bg-background/95 backdrop-blur-md transition-colors duration-300"
           style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
         >
-          <div className="bg-[#942392] rounded-[16px] p-1.5 px-2.5 flex items-center justify-between shadow-lg border border-[#942392]/15 top-nav-bar">
-            <div className="flex items-center gap-3">
+          <div className="bg-[#942392] rounded-[16px] p-1.5 px-2.5 flex items-center justify-between gap-2 shadow-lg border border-[#942392]/15 top-nav-bar">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
               <button
                 onClick={() => setMobileMenuOpen(true)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 active:bg-white/30 transition-colors touch-target"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 active:bg-white/30 transition-colors touch-target"
                 aria-label="Open navigation menu"
               >
                 <Menu className="h-4.5 w-4.5" />
               </button>
-              <div className="flex items-center gap-2">
-                <CompanySwitcher variant="header" className="max-w-[130px] sm:max-w-[160px] text-[10px] px-2 py-1" />
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <CompanySwitcher variant="header" className="w-fit max-w-full sm:max-w-[210px] text-[10px] px-2 py-1" />
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button 
                 onClick={handleRefresh} 
                 disabled={isRefreshing}
