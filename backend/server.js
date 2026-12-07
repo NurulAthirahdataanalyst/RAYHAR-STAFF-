@@ -11,6 +11,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 const { sendNotificationEmail } = require("./mailer");
 const { calculateExpectedWorkingDays } = require("./workingDaysHelper");
+const { resolveAnalyticsPeriod, summarizeLeavesForYear } = require("./employeeAnalyticsHelper");
 const { startOfMonth, endOfMonth, startOfYear, endOfYear, format, isBefore } = require("date-fns");
 const emailService = require("./emailService");
 const helmet = require("helmet");
@@ -10651,19 +10652,24 @@ app.get("/api/employees/:userId/analytics", async (req, res) => {
     const month = safeString(req.query.month);
     const year = safeString(req.query.year);
     const now = new Date();
-    
-    // Parse month (format: "YYYY-MM" or "all")
-    const monthDate = month && month !== "all" ? new Date(`${month}-01T00:00:00Z`) : now;
+
+    const {
+      yearNum,
+      targetMonthPrefix,
+      monthDate,
+      isFutureMonth,
+      isCurrentMonth,
+      isFutureYear,
+      isCurrentYear,
+      yearsToFetch,
+    } = resolveAnalyticsPeriod(month, year, now);
+
     const currentMonthStart = startOfMonth(monthDate);
     const currentMonthEnd = endOfMonth(monthDate);
-    
-    // Parse year (format: "YYYY" or "all")
-    const yearNum = year && year !== "all" ? parseInt(year) : now.getFullYear();
     const currentYearStart = new Date(`${yearNum}-01-01T00:00:00Z`);
     const currentYearEnd = new Date(`${yearNum}-12-31T23:59:59.999Z`);
 
-    // Fetch data for the requested years
-    const yearsToFetch = Array.from(new Set([monthDate.getFullYear(), yearNum]));
+    // Fetch data only for the resolved period years
     const yearPlaceholders = yearsToFetch.map(() => '?').join(',');
 
     const [companyLeaves] = await pool.query(`SELECT * FROM company_leave_calendar WHERE status = 'Active' AND EXTRACT(YEAR FROM start_date) IN (${yearPlaceholders})`, yearsToFetch);
@@ -10687,14 +10693,15 @@ app.get("/api/employees/:userId/analytics", async (req, res) => {
 
     const [attendances] = await pool.query(`SELECT clock_in, clock_out FROM attendances WHERE user_id = ? AND EXTRACT(YEAR FROM clock_in) IN (${yearPlaceholders})`, [userId, ...yearsToFetch]);
 
-    const isCurrentMonth = monthDate.getMonth() === now.getMonth() && monthDate.getFullYear() === now.getFullYear();
-    const isCurrentYear = yearNum === now.getFullYear();
-    
     const monthEndToUse = isCurrentMonth && isBefore(now, currentMonthEnd) ? now : currentMonthEnd;
-    const yearEndToUse = isCurrentYear ? now : currentYearEnd;
+    const yearEndToUse = isCurrentYear && isBefore(now, currentYearEnd) ? now : currentYearEnd;
 
-    const monthlyExpected = calculateExpectedWorkingDays(currentMonthStart, monthEndToUse, employee, companyLeaves, userLeaves, malaysiaHolidays);
-    const yearlyExpected = calculateExpectedWorkingDays(currentYearStart, yearEndToUse, employee, companyLeaves, userLeaves, malaysiaHolidays);
+    const monthlyExpected = isFutureMonth
+      ? 0
+      : calculateExpectedWorkingDays(currentMonthStart, monthEndToUse, employee, companyLeaves, userLeaves, malaysiaHolidays);
+    const yearlyExpected = isFutureYear
+      ? 0
+      : calculateExpectedWorkingDays(currentYearStart, yearEndToUse, employee, companyLeaves, userLeaves, malaysiaHolidays);
 
     let monthlyPresentDays = new Set();
     let monthlyLateDays = new Set();
@@ -10725,12 +10732,12 @@ app.get("/api/employees/:userId/analytics", async (req, res) => {
       const lm = parseInt(lmStr);
       const isLate = hh > lh || (hh === lh && mm > lm);
 
-      if (d.startsWith(monthDate.toISOString().substring(0, 7))) {
+      if (!isFutureMonth && d.startsWith(targetMonthPrefix)) {
         monthlyPresentDays.add(d);
         if (isLate) monthlyLateDays.add(d);
       }
       
-      if (d.startsWith(yearNum.toString())) {
+      if (!isFutureYear && d.startsWith(yearNum.toString())) {
         yearlyPresentDays.add(d);
         if (isLate) yearlyLateDays.add(d);
       }
@@ -10743,29 +10750,19 @@ app.get("/api/employees/:userId/analytics", async (req, res) => {
 
     const monthlyAttendanceRate = monthlyExpected > 0 ? Math.round((monthlyPresent / monthlyExpected) * 100) : 0;
     const yearlyAttendanceRate = yearlyExpected > 0 ? Math.round((yearlyPresent / yearlyExpected) * 100) : 0;
-    let monthlyAbsent = Math.max(0, monthlyExpected - monthlyPresent);
-    let yearlyAbsent = Math.max(0, yearlyExpected - yearlyPresent);
+    let monthlyAbsent = isFutureMonth ? 0 : Math.max(0, monthlyExpected - monthlyPresent);
+    let yearlyAbsent = isFutureYear ? 0 : Math.max(0, yearlyExpected - yearlyPresent);
 
-    let annualTaken = 0, sickTaken = 0, unpaidTaken = 0, emergencyTaken = 0, replacementTaken = 0;
-    userLeaves.forEach(l => {
-      const leaveYear = new Date(l.start_date).getFullYear();
-      if (leaveYear === yearNum) {
-        const days = parseFloat(l.days || 0);
-        const lt = (l.leave_type || '').toLowerCase();
-        if (lt.includes('annual') || lt.includes('tahunan') || lt.includes('emergency') || lt.includes('kecemasan')) annualTaken += days;
-        else if (lt.includes('medical') || lt.includes('sick') || lt.includes('mc')) sickTaken += days;
-        else if (lt.includes('replacement') || lt.includes('cuti ganti') || lt.includes('ganti')) replacementTaken += days;
-        else if (lt.includes('unpaid') || lt.includes('tanpa gaji')) unpaidTaken += days;
-        else unpaidTaken += days;
-        if (lt.includes('emergency') || lt.includes('kecemasan')) emergencyTaken += days;
-      }
-    });
-
-    let pendingLeaves = 0, rejectedLeaves = 0;
-    allLeaves.forEach(l => {
-        if (l.status && l.status.startsWith('Pending')) pendingLeaves++;
-        if (l.status === 'Rejected') rejectedLeaves++;
-    });
+    const {
+      annualTaken,
+      sickTaken,
+      unpaidTaken,
+      emergencyTaken,
+      replacementTaken,
+      pendingLeaves,
+      rejectedLeaves,
+      approvedApplications,
+    } = summarizeLeavesForYear(allLeaves, yearNum);
 
     // Dynamic leave balance: entitlement + adjustments
     const annualEntitlement = parseInt(employee.effective_annual_entitlement ?? employee.annual_leave_entitlement ?? 14, 10);
@@ -10800,7 +10797,7 @@ app.get("/api/employees/:userId/analytics", async (req, res) => {
           utilizationRate: totalAnnualAllowed > 0 ? Math.round((annualTaken / totalAnnualAllowed) * 100) : 0,
           pending: pendingLeaves,
           rejected: rejectedLeaves,
-          approvedApplications: userLeaves.length
+          approvedApplications
         }
       }
     });

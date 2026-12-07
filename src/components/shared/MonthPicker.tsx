@@ -88,7 +88,7 @@ export function MonthPicker({ monthYear, onSelectMonthYear, className, hideAllYe
           {/* 3x4 Grid of Months */}
           <div className="grid grid-cols-3 gap-2 mb-4">
             {MONTHS.map((m, idx) => {
-              const isSelected = viewYear === activeYearNum && idx === activeMonthIdx;
+              const isSelected = !isAllYear && viewYear === activeYearNum && idx === activeMonthIdx;
               
               return (
                 <button
@@ -132,7 +132,11 @@ export function MonthPicker({ monthYear, onSelectMonthYear, className, hideAllYe
                   onSelectMonthYear(`${viewYear}-all`); // clear
                   // setOpen(false);
                 }}
-                className="text-[#942392] dark:text-fuchsia-400 hover:underline text-[11px] font-bold"
+                className={`text-[11px] font-bold rounded-md transition-colors ${
+                  isAllYear && viewYear === activeYearNum
+                    ? "bg-[#942392] text-white px-2.5 py-1 shadow-sm"
+                    : "text-[#942392] dark:text-fuchsia-400 hover:underline"
+                }`}
               >
                 This Year
               </button>

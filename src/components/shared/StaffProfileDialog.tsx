@@ -5,6 +5,7 @@ import { CustomTimePicker } from "@/components/ui/custom-time-picker";
 import { sanitizeUrl, safeFileUrl, downloadUploadedFile, getMcAttachmentUrl, preloadImage, isPdfUrl } from '@/utils/security';
 import { formatBranchName } from '@/utils/branchUtils';
 import { MonthPicker } from '@/components/shared/MonthPicker';
+import { filterEmployeeLeavesByStatusAndYear } from '@/utils/employeeAnalyticsFilter';
 import { YearPopover } from '@/components/shared/YearPopover';
 import { ApprovalHistoryTimeline, LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
 import { useRole } from "@/contexts/RoleContext";
@@ -795,7 +796,7 @@ export function StaffProfileDialog({
     try {
       const [y, m] = monthYear.split('-');
       const params = new URLSearchParams();
-      params.append('month', m || 'all');
+      params.append('month', !m || m === 'all' ? 'all' : `${y}-${m}`);
       params.append('year', y);
       
       const res = await fetch(`${API_BASE_URL}/api/employees/${userId}/analytics?${params}`);
@@ -2623,16 +2624,24 @@ export function StaffProfileDialog({
         </Dialog>
       )}
       {/* LEAVE FORMS DIALOG */}
+      {(() => {
+        const selectedAnalyticsYear = selectedMonthYear.split('-')[0];
+        const filteredStatusLeaves = filterEmployeeLeavesByStatusAndYear(
+          employeeLeaves,
+          viewLeaveStatus,
+          selectedMonthYear
+        );
+        return (
       <Dialog open={!!viewLeaveStatus} onOpenChange={(open) => !open && setViewLeaveStatus(null)}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden p-0 border-0 border-none shadow-2xl rounded-2xl flex flex-col">
           <div className="print:hidden flex flex-col flex-1 overflow-hidden">
             <DialogHeader className="bg-[#942392] p-6 text-white shrink-0 border-none">
               <DialogTitle className="flex items-center gap-2 text-white">
                 <FileText className="h-5 w-5 text-white/90" />
-                {viewLeaveStatus} Leaves - {selectedEmployee?.name}
+                {viewLeaveStatus} Leaves ({selectedAnalyticsYear}) - {selectedEmployee?.name}
               </DialogTitle>
               <DialogDescription className="text-white/80">
-                Review the submitted leave forms with this status.
+                Review the submitted leave forms with this status for {selectedAnalyticsYear}.
               </DialogDescription>
             </DialogHeader>
 
@@ -2644,13 +2653,8 @@ export function StaffProfileDialog({
             </div>
           ) : (
             <div className="space-y-4 mt-2">
-              {(Array.isArray(employeeLeaves) ? employeeLeaves : []).filter(req => {
-                const status = (req.status || "").toLowerCase().trim();
-                const viewStatus = (viewLeaveStatus || "").toLowerCase().trim();
-                if (viewStatus === "pending") return status.includes("pending");
-                return status === viewStatus;
-              }).length === 0 ? (
-                <p className="text-sm text-center text-foreground p-4 italic">No {viewLeaveStatus?.toLowerCase()} leave records found for this staff member.</p>
+              {filteredStatusLeaves.length === 0 ? (
+                <p className="text-sm text-center text-foreground p-4 italic">No {viewLeaveStatus?.toLowerCase()} leave records found for {selectedAnalyticsYear}.</p>
               ) : (
                 <div className="border border-border/50 rounded-xl overflow-hidden">
                   <Table>
@@ -2664,14 +2668,7 @@ export function StaffProfileDialog({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {(Array.isArray(employeeLeaves) ? employeeLeaves : [])
-                        .filter(req => {
-                          const status = (req.status || "").toLowerCase().trim();
-                          const viewStatus = (viewLeaveStatus || "").toLowerCase().trim();
-                          if (viewStatus === "pending") return status.includes("pending");
-                          return status === viewStatus;
-                        })
-                        .map(req => {
+                      {filteredStatusLeaves.map(req => {
                           const fromStr = new Date(req.start_date).toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' });
                           const toStr = new Date(req.end_date).toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' });
                           return (
@@ -2706,6 +2703,8 @@ export function StaffProfileDialog({
           </div>
         </DialogContent>
       </Dialog>
+        );
+      })()}
 
       {/* LEAVE APPLICATION DETAIL DIALOG (MATCHES LEAVE ADMIN) */}
       <Dialog open={!!selectedLeaveFormDetail} onOpenChange={(open) => !open && setSelectedLeaveFormDetail(null)}>
