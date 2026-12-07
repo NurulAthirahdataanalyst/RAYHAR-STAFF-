@@ -13,6 +13,8 @@ export interface ReportNamingInput {
   year: string | number;
   isOwnDataOnly?: boolean;
   userName?: string | null;
+  companyNames?: string[];
+  isAllCompanies?: boolean;
 }
 
 export interface ReportNamingResult {
@@ -35,13 +37,56 @@ const REPORT_TYPE_TOKENS: Record<
   financial: { fileLabel: "Financial", sheetPrefix: "financial" },
 };
 
+function toTitleWord(word: string): string {
+  if (!word) return "";
+  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+}
+
+/**
+ * Formats company name(s) into a safe filename prefix.
+ * Examples:
+ * - "Rayhar Travels" -> "Rayhar"
+ * - "Ray Rent Travels" / "RayRent" -> "Ray_Rent"
+ * - Multiple / All Companies -> "Rayhar_Group"
+ */
+export function formatCompanyReportPrefix(
+  companyNames?: string[],
+  isAllCompanies = false
+): string {
+  const cleanedList = (Array.isArray(companyNames) ? companyNames : [])
+    .map((name) => String(name || "").trim())
+    .filter(Boolean);
+
+  if (isAllCompanies || cleanedList.length > 1) {
+    return "Rayhar_Group";
+  }
+
+  const single = cleanedList[0];
+  if (!single) return "Rayhar";
+
+  if (/^ray\s*rent(?:\s+travels?)?$/i.test(single)) {
+    return "Ray_Rent";
+  }
+
+  const stripped = single
+    .replace(/\b(sdn\.?\s*bhd\.?|bhd\.?|travels?)\b/gi, "")
+    .replace(/[^a-zA-Z0-9\s_-]+/g, " ")
+    .trim();
+
+  if (!stripped) return "Rayhar";
+
+  return stripped
+    .split(/\s+/)
+    .map(toTitleWord)
+    .join("_");
+}
+
 /**
  * Builds standardized file names and Excel sheet names for Workforce Reports & Analytics.
  * Examples:
- * - Attendance Trends + Month 12/2026 -> "Rayhar_Attendance_Report_12_2026", sheet "attendance-12-2026"
- * - Attendance Trends + Year 2026 -> "Rayhar_Attendance_Report_2026", sheet "attendance-2026"
- * - Leave Utilization + Month 12/2026 -> "Rayhar_Leave_Report_12_2026", sheet "leave-12-2026"
- * - Leave Utilization + Year 2026 -> "Rayhar_Leave_Report_2026", sheet "leave-2026"
+ * - Rayhar Travels + Attendance Trends + Month 12/2026 -> "Rayhar_Attendance_Report_12_2026", sheet "attendance-12-2026"
+ * - Rayhar Travels + Leave Utilization + Month 12/2026 -> "Rayhar_Leave_Report_12_2026", sheet "leave-12-2026"
+ * - Ray Rent Travels + Leave Utilization + Month 12/2026 -> "Ray_Rent_Leave_Report_12_2026", sheet "leave-12-2026"
  */
 export function buildWorkforceReportNames(
   input: ReportNamingInput
@@ -53,6 +98,8 @@ export function buildWorkforceReportNames(
     year,
     isOwnDataOnly = false,
     userName,
+    companyNames,
+    isAllCompanies = false,
   } = input;
 
   const meta = REPORT_TYPE_TOKENS[reportType] || {
@@ -77,7 +124,10 @@ export function buildWorkforceReportNames(
   const cleanUser = String(userName || "My")
     .trim()
     .replace(/\s+/g, "_");
-  const reportPrefix = isOwnDataOnly ? `Personal_${cleanUser}_` : "Rayhar_";
+  const companyPrefix = formatCompanyReportPrefix(companyNames, isAllCompanies);
+  const reportPrefix = isOwnDataOnly
+    ? `Personal_${cleanUser}_`
+    : `${companyPrefix}_`;
 
   const baseFileName = `${reportPrefix}${meta.fileLabel}_Report_${periodFileSuffix}`;
   const sheetName = `${meta.sheetPrefix}-${periodSheetSuffix}`.slice(0, 31);

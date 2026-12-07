@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildWorkforceReportNames } from "@/utils/reportExportNames";
+import {
+  buildWorkforceReportNames,
+  formatCompanyReportPrefix,
+} from "@/utils/reportExportNames";
 
 describe("buildWorkforceReportNames", () => {
   it("formats Attendance Trends for Month period", () => {
@@ -68,5 +71,44 @@ describe("buildWorkforceReportNames", () => {
 
     expect(res.baseFileName).toBe("Rayhar_Leave_Report_06_2026");
     expect(res.sheetName).toBe("leave-06-2026");
+  });
+
+  it("prefixes file names with the selected company name", () => {
+    const rayhar = buildWorkforceReportNames({
+      reportType: "leave",
+      periodMode: "month",
+      month: "12",
+      year: "2026",
+      companyNames: ["Rayhar Travels"],
+    });
+    expect(rayhar.baseFileName).toBe("Rayhar_Leave_Report_12_2026");
+    expect(rayhar.sheetName).toBe("leave-12-2026");
+
+    const rayRent = buildWorkforceReportNames({
+      reportType: "leave",
+      periodMode: "month",
+      month: "12",
+      year: "2026",
+      companyNames: ["Ray Rent Travels"],
+    });
+    expect(rayRent.baseFileName).toBe("Ray_Rent_Leave_Report_12_2026");
+    expect(rayRent.xlsxFileName).toBe("Ray_Rent_Leave_Report_12_2026.xlsx");
+    expect(rayRent.sheetName).toBe("leave-12-2026");
+
+    const rayRentUpper = buildWorkforceReportNames({
+      reportType: "trends",
+      periodMode: "year",
+      month: "all",
+      year: "2026",
+      companyNames: ["RAY RENT TRAVELS"],
+    });
+    expect(rayRentUpper.baseFileName).toBe("Ray_Rent_Attendance_Report_2026");
+    expect(rayRentUpper.sheetName).toBe("attendance-2026");
+
+    expect(formatCompanyReportPrefix(["RayRent"])).toBe("Ray_Rent");
+    expect(formatCompanyReportPrefix(["Rayhar Vacation"])).toBe("Rayhar_Vacation");
+    expect(
+      formatCompanyReportPrefix(["Rayhar Travels", "Ray Rent Travels"], true)
+    ).toBe("Rayhar_Group");
   });
 });

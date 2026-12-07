@@ -307,6 +307,18 @@ export default function Reports() {
       const data = await response.json();
       
       if (data.success) {
+        const selectedCompanyNames = isParentGroup
+          ? (companies || [])
+              .filter((c) => selectedCompanyIds.includes(c.id))
+              .map((c) => c.company_name)
+          : activeCompany?.company_name
+          ? [activeCompany.company_name]
+          : [];
+        const exportingAllCompanies =
+          isParentGroup &&
+          (companies?.length || 0) > 1 &&
+          (selectedCompanyIds.length === 0 || selectedCompanyIds.length === (companies?.length || 0));
+
         const {
           baseFileName,
           csvFileName,
@@ -320,6 +332,12 @@ export default function Reports() {
           year: selectedYear,
           isOwnDataOnly,
           userName,
+          companyNames: selectedCompanyNames.length > 0
+            ? selectedCompanyNames
+            : activeCompany?.company_name
+            ? [activeCompany.company_name]
+            : undefined,
+          isAllCompanies: exportingAllCompanies,
         });
         const formatDmyDate = (value: any) => {
           if (!value) return "--";
