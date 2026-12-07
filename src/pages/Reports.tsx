@@ -24,7 +24,7 @@ import {
   calculateDayStatus,
 } from "@/utils/workingHoursCalculator";
 import { downloadXlsxFile } from "@/utils/xlsxExport";
-import { buildWorkforceReportNames } from "@/utils/reportExportNames";
+import { buildWorkforceReportNames, buildWorkforceReportToast } from "@/utils/reportExportNames";
 
 const calculateWorkingHours = (clockIn: string | null | undefined, clockOut: string | null | undefined, scheduledStartTime?: string | null) => {
   if (!clockIn) return "--";
@@ -525,7 +525,6 @@ export default function Reports() {
               </body>
             </html>
           `, { autoPrint: true, closeAfterPrint: true });
-          toast.success(`${generatorType.toUpperCase()} Analytical Report PDF generated successfully!`);
         } else if (generatorFormat === 'excel') {
           downloadXlsxFile(
             xlsxFileName,
@@ -533,7 +532,6 @@ export default function Reports() {
             headers,
             rows
           );
-          toast.success(`${generatorType.toUpperCase()} Analytical Report Excel sheet generated!`);
         } else {
           const csvContent = "\ufeff" + [
             headers.map(escapeCsv).join(","),
@@ -546,8 +544,11 @@ export default function Reports() {
           link.setAttribute("download", csvFileName);
           link.style.visibility = 'hidden';
           link.click();
-          toast.success(`${generatorType.toUpperCase()} Analytical Report CSV generated successfully!`);
         }
+        const exportToast = buildWorkforceReportToast(generatorType, rows.length);
+        toast.success(exportToast.title, {
+          description: exportToast.description,
+        });
       } else {
          toast.error("Failed to generate report");
       }

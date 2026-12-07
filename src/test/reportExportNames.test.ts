@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildWorkforceReportNames,
+  buildWorkforceReportToast,
   formatCompanyReportPrefix,
 } from "@/utils/reportExportNames";
 
@@ -110,5 +111,24 @@ describe("buildWorkforceReportNames", () => {
     expect(
       formatCompanyReportPrefix(["Rayhar Travels", "Ray Rent Travels"], true)
     ).toBe("Rayhar_Group");
+  });
+
+  it("formats Export Completed toast messages per module", () => {
+    expect(buildWorkforceReportToast("trends", 91)).toEqual({
+      title: "Export Completed",
+      description: "Attendance report successfully generated (91 records).",
+    });
+    expect(buildWorkforceReportToast("leave", 16)).toEqual({
+      title: "Export Completed",
+      description: "Leave Utilization report successfully generated (16 records).",
+    });
+    expect(buildWorkforceReportToast("outstation", 1)).toEqual({
+      title: "Export Completed",
+      description: "Outstation Assignment report successfully generated (1 record).",
+    });
+    expect(buildWorkforceReportToast("company_leave")).toEqual({
+      title: "Export Completed",
+      description: "Company Leave Calendar report successfully generated.",
+    });
   });
 });

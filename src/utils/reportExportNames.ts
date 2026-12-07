@@ -27,15 +27,56 @@ export interface ReportNamingResult {
 
 const REPORT_TYPE_TOKENS: Record<
   WorkforceReportType,
-  { fileLabel: string; sheetPrefix: string }
+  { fileLabel: string; sheetPrefix: string; toastModuleLabel: string }
 > = {
-  trends: { fileLabel: "Attendance", sheetPrefix: "attendance" },
-  stability: { fileLabel: "Attendance", sheetPrefix: "attendance" },
-  leave: { fileLabel: "Leave", sheetPrefix: "leave" },
-  outstation: { fileLabel: "Outstation", sheetPrefix: "outstation" },
-  company_leave: { fileLabel: "Company_Leave", sheetPrefix: "company-leave" },
-  financial: { fileLabel: "Financial", sheetPrefix: "financial" },
+  trends: {
+    fileLabel: "Attendance",
+    sheetPrefix: "attendance",
+    toastModuleLabel: "Attendance report",
+  },
+  stability: {
+    fileLabel: "Attendance",
+    sheetPrefix: "attendance",
+    toastModuleLabel: "Attendance report",
+  },
+  leave: {
+    fileLabel: "Leave",
+    sheetPrefix: "leave",
+    toastModuleLabel: "Leave Utilization report",
+  },
+  outstation: {
+    fileLabel: "Outstation",
+    sheetPrefix: "outstation",
+    toastModuleLabel: "Outstation Assignment report",
+  },
+  company_leave: {
+    fileLabel: "Company_Leave",
+    sheetPrefix: "company-leave",
+    toastModuleLabel: "Company Leave Calendar report",
+  },
+  financial: {
+    fileLabel: "Financial",
+    sheetPrefix: "financial",
+    toastModuleLabel: "Financial report",
+  },
 };
+
+export function buildWorkforceReportToast(
+  reportType: WorkforceReportType,
+  recordCount?: number
+): { title: string; description: string } {
+  const moduleLabel =
+    REPORT_TYPE_TOKENS[reportType]?.toastModuleLabel ||
+    `${String(reportType)} report`;
+  const countSuffix =
+    typeof recordCount === "number" && Number.isFinite(recordCount)
+      ? ` (${recordCount} ${recordCount === 1 ? "record" : "records"})`
+      : "";
+  return {
+    title: "Export Completed",
+    description: `${moduleLabel} successfully generated${countSuffix}.`,
+  };
+}
 
 function toTitleWord(word: string): string {
   if (!word) return "";
