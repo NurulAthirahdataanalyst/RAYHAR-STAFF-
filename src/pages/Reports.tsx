@@ -24,6 +24,7 @@ import {
   calculateDayStatus,
 } from "@/utils/workingHoursCalculator";
 import { downloadXlsxFile } from "@/utils/xlsxExport";
+import { buildWorkforceReportNames } from "@/utils/reportExportNames";
 
 const calculateWorkingHours = (clockIn: string | null | undefined, clockOut: string | null | undefined, scheduledStartTime?: string | null) => {
   if (!clockIn) return "--";
@@ -143,7 +144,7 @@ export default function Reports() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [previewCount, setPreviewCount] = useState(0);
 
-  const [selectedMonth, setSelectedMonth] = useState((new Date().getMonth() + 1).toString());
+  const [selectedMonth, setSelectedMonth] = useState(String(new Date().getMonth() + 1).padStart(2, "0"));
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
   const [periodMode, setPeriodMode] = useState<"year" | "month">("month");
 
@@ -220,15 +221,15 @@ export default function Reports() {
   }, [fetchPreviewCount]);
 
   const months = useMemo(() => [
-    { value: "1", label: "January" },
-    { value: "2", label: "February" },
-    { value: "3", label: "March" },
-    { value: "4", label: "April" },
-    { value: "5", label: "May" },
-    { value: "6", label: "June" },
-    { value: "7", label: "July" },
-    { value: "8", label: "August" },
-    { value: "9", label: "September" },
+    { value: "01", label: "January" },
+    { value: "02", label: "February" },
+    { value: "03", label: "March" },
+    { value: "04", label: "April" },
+    { value: "05", label: "May" },
+    { value: "06", label: "June" },
+    { value: "07", label: "July" },
+    { value: "08", label: "August" },
+    { value: "09", label: "September" },
     { value: "10", label: "October" },
     { value: "11", label: "November" },
     { value: "12", label: "December" },
@@ -306,10 +307,37 @@ export default function Reports() {
       const data = await response.json();
       
       if (data.success) {
-        const reportPrefix = isOwnDataOnly ? `Personal_${(userName || 'My').replace(/\s+/g, '_')}_` : 'Rayhar_';
-        const reportName = selectedMonth === 'all'
-          ? `${reportPrefix}${generatorType.toUpperCase()}_Report_${selectedYear}.csv`
-          : `${reportPrefix}${generatorType.toUpperCase()}_Report_${selectedMonth}_${selectedYear}.csv`;
+        const {
+          baseFileName,
+          csvFileName,
+          xlsxFileName,
+          sheetName,
+          pdfTitle,
+        } = buildWorkforceReportNames({
+          reportType: generatorType,
+          periodMode,
+          month: selectedMonth,
+          year: selectedYear,
+          isOwnDataOnly,
+          userName,
+        });
+        const formatDmyDate = (value: any) => {
+          if (!value) return "--";
+          if (typeof value === "string") {
+            const iso = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (iso && value.trim().length === 10) {
+              return `${iso[3]}/${iso[2]}/${iso[1]}`;
+            }
+          }
+          const dt = new Date(value);
+          if (Number.isNaN(dt.getTime())) return String(value);
+          return dt.toLocaleDateString("en-GB", {
+            timeZone: "Asia/Kuala_Lumpur",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          });
+        };
         let headers: string[] = [];
         let rows: any[] = [];
         
@@ -399,16 +427,16 @@ export default function Reports() {
           headers = ["Event Name", "Destination", "Start Date", "End Date", "Days", "Status", "Employee Name", "Company", "Department", "Branch"];
           rows = data.data.map((r: any) => [
             r.event_name, r.destination, 
-            new Date(r.start_date).toLocaleDateString(), 
-            new Date(r.end_date).toLocaleDateString(), 
+            formatDmyDate(r.start_date),
+            formatDmyDate(r.end_date),
             r.total_days, r.status, r.full_name, r.company_name || (r.branch === 'RAYRENT' ? 'RayRent' : 'Rayhar Travels'), r.department, r.branch
           ]);
         } else if (generatorType === "company_leave") {
           headers = ["Leave Name", "Type", "Start Date", "End Date", "Applies To", "Branch", "Department", "Status"];
           rows = data.data.map((r: any) => [
             r.leave_name, r.leave_type || "N/A", 
-            new Date(r.start_date).toLocaleDateString(), 
-            new Date(r.end_date).toLocaleDateString(), 
+            formatDmyDate(r.start_date),
+            formatDmyDate(r.end_date),
             r.applies_to, r.branch_id || "All", r.department_id || "All", r.status
           ]);
         } else {
@@ -457,7 +485,7 @@ export default function Reports() {
           writePrintDocument(printWindow, `
             <html>
               <head>
-                <title>${escapeHtml(reportName.replace('.csv', ''))}</title>
+                <title>${escapeHtml(baseFileName)}</title>
                 <style>
                   @page { size: landscape; margin: 8mm; }
                   body { font-family: 'Inter', Arial, sans-serif; padding: 12px; color: #1e293b; margin: 0; }
@@ -470,7 +498,7 @@ export default function Reports() {
                 </style>
               </head>
               <body>
-                <h2>${escapeHtml(reportName.replace('.csv', '').replace(/_/g, ' '))}</h2>
+                <h2>${escapeHtml(pdfTitle)}</h2>
                 <div class="meta">Generated: ${new Date().toLocaleString()} | Total Records: ${rows.length}</div>
                 <table>
                   <thead><tr>${headersHtml}</tr></thead>
@@ -482,8 +510,8 @@ export default function Reports() {
           toast.success(`${generatorType.toUpperCase()} Analytical Report PDF generated successfully!`);
         } else if (generatorFormat === 'excel') {
           downloadXlsxFile(
-            reportName.replace('.csv', '.xlsx'),
-            `${generatorType.toUpperCase()} Report`,
+            xlsxFileName,
+            sheetName,
             headers,
             rows
           );
@@ -497,7 +525,7 @@ export default function Reports() {
           const link = document.createElement("a");
           const url = URL.createObjectURL(blob);
           link.setAttribute("href", url);
-          link.setAttribute("download", reportName);
+          link.setAttribute("download", csvFileName);
           link.style.visibility = 'hidden';
           link.click();
           toast.success(`${generatorType.toUpperCase()} Analytical Report CSV generated successfully!`);
@@ -837,7 +865,7 @@ export default function Reports() {
                           </button>
                           <button 
                             type="button"
-                            onClick={() => { setPeriodMode("month"); setSelectedMonth((new Date().getMonth() + 1).toString()); }} 
+                            onClick={() => { setPeriodMode("month"); setSelectedMonth(String(new Date().getMonth() + 1).padStart(2, "0")); }} 
                             className={`px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase transition-all ${periodMode === 'month' ? 'bg-[#ffff00] text-[#942392] shadow-sm' : 'text-slate-600 dark:text-white hover:text-[#942392] dark:hover:text-[#ffff00]'}`}
                           >
                             Month
@@ -978,7 +1006,7 @@ export default function Reports() {
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-bold text-muted-foreground uppercase text-[9px]">Period:</span>
                       <span className="font-bold text-foreground text-right">
-                        {periodMode === 'year' ? selectedYear : `${months.find(m => m.value === selectedMonth)?.label || selectedMonth} ${selectedYear}`}
+                        {periodMode === 'year' ? selectedYear : `${months.find(m => Number(m.value) === Number(selectedMonth))?.label || selectedMonth} ${selectedYear}`}
                       </span>
                     </div>
                   </div>

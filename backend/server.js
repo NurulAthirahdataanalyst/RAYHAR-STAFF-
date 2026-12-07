@@ -18367,7 +18367,9 @@ app.get("/api/reports/generator", async (req, res) => {
       companyClause = `COALESCE(
         (SELECT cur.company_id FROM company_user_roles cur WHERE cur.user_id = p.user_id AND cur.status = 'active' ORDER BY cur.company_id DESC LIMIT 1),
         (SELECT b.company_id FROM branches b WHERE UPPER(b.code) = UPPER(p.branch) LIMIT 1),
-        CASE WHEN UPPER(p.branch) = 'RAYRENT' THEN 2 ELSE 1 END
+        CASE WHEN UPPER(COALESCE(p.branch, '')) LIKE 'RV%' THEN 3
+             WHEN UPPER(COALESCE(p.branch, '')) = 'RAYRENT' THEN 2
+             ELSE 1 END
       )::int IN (${placeholders})`;
       companyParams = [...selectedCompanyIds];
     }
@@ -18888,11 +18890,11 @@ app.get("/api/reports/generator", async (req, res) => {
       }
       if (month && month !== 'all') {
          outFilters.push("EXTRACT(MONTH FROM o.start_date) = ?");
-         outParams.push(month);
+         outParams.push(parseInt(month, 10));
       }
       if (year && year !== 'all') {
          outFilters.push("EXTRACT(YEAR FROM o.start_date) = ?");
-         outParams.push(year);
+         outParams.push(parseInt(year, 10));
       }
       if ((isOwnDataOnly || requesterRole === 'employee') && requesterId) {
          outFilters.push("p.user_id = ?");
@@ -18944,11 +18946,11 @@ app.get("/api/reports/generator", async (req, res) => {
       
       if (month && month !== 'all') {
          clFilters.push("EXTRACT(MONTH FROM start_date) = ?");
-         clParams.push(month);
+         clParams.push(parseInt(month, 10));
       }
       if (year && year !== 'all') {
          clFilters.push("EXTRACT(YEAR FROM start_date) = ?");
-         clParams.push(year);
+         clParams.push(parseInt(year, 10));
       }
       if (isOwnDataOnly && (requesterBranch || requesterDept)) {
          clFilters.push("(applies_to = 'all' OR (applies_to = 'branch' AND LOWER(branch_id) = LOWER(?)) OR (applies_to = 'department' AND LOWER(department_id) = LOWER(?)))");
@@ -18997,12 +18999,12 @@ app.get("/api/reports/generator", async (req, res) => {
       
       if (month && month !== 'all') {
          leaveFilters.push("EXTRACT(MONTH FROM lr.start_date) = ?");
-         leaveParams.push(month);
+         leaveParams.push(parseInt(month, 10));
       }
       
       if (year && year !== 'all') {
          leaveFilters.push("EXTRACT(YEAR FROM lr.start_date) = ?");
-         leaveParams.push(year);
+         leaveParams.push(parseInt(year, 10));
       }
 
       if ((isOwnDataOnly || requesterRole === 'employee') && requesterId) {
@@ -19036,11 +19038,11 @@ app.get("/api/reports/generator", async (req, res) => {
           lr.days,
           lr.status,
           lr.reason,
-          lr.applied_at
+          lr.created_at AS applied_at
         FROM leave_requests lr
         JOIN profiles p ON p.user_id = lr.user_id
         WHERE 1=1 ${leaveWhereClause}
-        ORDER BY lr.applied_at DESC
+        ORDER BY lr.created_at DESC
       `, leaveParams);
       
       res.json({ success: true, data: rows });
