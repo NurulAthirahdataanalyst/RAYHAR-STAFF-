@@ -1752,7 +1752,7 @@ export function StaffProfileDialog({
                 {/* ================================================== */}
                 <TabsContent value="analytics" className="mt-0">
                   <TooltipProvider>
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-[28px] border border-slate-200 dark:border-slate-800/80 shadow-xl">
+                    <div className="bg-white dark:bg-slate-800 p-6 rounded-[28px] border border-slate-200 dark:border-slate-800/80 shadow-xl analytics-panel-enter">
                       <div className="space-y-6">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-0 gap-3">
                       <div className="flex items-center gap-2">
@@ -1774,17 +1774,20 @@ export function StaffProfileDialog({
                     </div>
 
                     {analyticsLoading ? (
-                      <div className="flex flex-col items-center justify-center p-12 bg-slate-50/50 dark:bg-slate-900/50 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                      <div className="flex flex-col items-center justify-center p-12 bg-slate-50/50 dark:bg-slate-900/50 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 analytics-card-enter">
                         <Loader2 className="w-6 h-6 animate-spin text-purple-600 mb-2" />
                         <p className="text-xs print:text-[11px] font-bold text-foreground">Calculating statistics...</p>
                       </div>
                     ) : analytics ? (
-                      <>
+                      <div key={selectedMonthYear} className="space-y-6">
                         {/* Attendance Performance Section */}
                         <section>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             {/* Monthly Rate Card */}
-                            <Card className="shadow-sm border-slate-200 dark:border-slate-800/60 hover:shadow-md transition-shadow duration-200">
+                            <Card
+                              className="group analytics-card analytics-card-enter shadow-sm border-slate-200 dark:border-slate-800/60"
+                              style={{ ["--card-delay" as string]: "40ms" }}
+                            >
                               <CardContent className="p-4">
                                 <div className="flex justify-between items-center mb-3">
                                   <div className="flex items-center gap-2">
@@ -1799,7 +1802,7 @@ export function StaffProfileDialog({
                                       </TooltipContent>
                                     </Tooltip>
                                   </div>
-                                  <Badge variant="secondary" className={`text-[10px] print:text-[13px] font-black uppercase tracking-wider px-2 py-0.5 border ${
+                                  <Badge variant="secondary" className={`text-[10px] print:text-[13px] font-black uppercase tracking-wider px-2 py-0.5 border transition-transform duration-200 group-hover:scale-[1.03] ${
                                     analytics.attendance.monthly.rate >= 95 ? 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 
                                     analytics.attendance.monthly.rate >= 85 ? 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 
                                     analytics.attendance.monthly.rate >= 70 ? 'text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' : 
@@ -1821,30 +1824,42 @@ export function StaffProfileDialog({
                                 </div>
                                 
                                 <div className="grid grid-cols-3 gap-2">
-                                  <div className="bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-100/50 dark:border-emerald-800/60 rounded-lg p-2 text-center">
+                                  <div
+                                    className="analytics-stat-pill analytics-card-enter bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-100/50 dark:border-emerald-800/60 rounded-lg p-2 text-center"
+                                    style={{ ["--card-delay" as string]: "120ms" }}
+                                  >
                                     <p className="text-lg font-black text-emerald-600 dark:text-emerald-400 leading-none mb-1">{analytics.attendance.monthly.present}</p>
                                     <p className="text-[10px] print:text-[13px] font-bold text-emerald-600/70 dark:text-emerald-400/80 uppercase tracking-wider">Present</p>
                                   </div>
-                                  <div className="bg-amber-50/50 dark:bg-amber-950/40 border border-amber-100/50 dark:border-amber-800/60 rounded-lg p-2 text-center">
+                                  <div
+                                    className="analytics-stat-pill analytics-card-enter bg-amber-50/50 dark:bg-amber-950/40 border border-amber-100/50 dark:border-amber-800/60 rounded-lg p-2 text-center"
+                                    style={{ ["--card-delay" as string]: "165ms" }}
+                                  >
                                     <p className="text-lg font-black text-amber-600 dark:text-amber-400 leading-none mb-1">{analytics.attendance.monthly.late}</p>
                                     <p className="text-[10px] print:text-[13px] font-bold text-amber-600/70 dark:text-amber-400/80 uppercase tracking-wider">Late</p>
                                   </div>
-                                  <div className="bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800/60 rounded-lg p-2 text-center">
+                                  <div
+                                    className="analytics-stat-pill analytics-card-enter bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800/60 rounded-lg p-2 text-center"
+                                    style={{ ["--card-delay" as string]: "210ms" }}
+                                  >
                                     <p className="text-lg font-black text-slate-600 dark:text-slate-300 leading-none mb-1">{analytics.attendance.monthly.absent}</p>
-                                    <p className="text-[10px] print:text-[13px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Absent</p>
+                                    <p className="text-[10px] print:text-[13px] font-bold text-red-600 dark:text-red-500 uppercase tracking-wider">Absent</p>
                                   </div>
                                 </div>
                               </CardContent>
                             </Card>
 
                             {/* Yearly Rate Card */}
-                            <Card className="shadow-sm border-slate-200 dark:border-slate-800/60 hover:shadow-md transition-shadow duration-200">
+                            <Card
+                              className="group analytics-card analytics-card-enter shadow-sm border-slate-200 dark:border-slate-800/60"
+                              style={{ ["--card-delay" as string]: "90ms" }}
+                            >
                               <CardContent className="p-4">
                                 <div className="flex justify-between items-center mb-3">
                                   <div className="flex items-center gap-2">
                                     <p className="text-[10px] print:text-[13px] font-bold uppercase tracking-widest text-foreground dark:text-foreground">Yearly Rate</p>
                                   </div>
-                                  <Badge variant="secondary" className={`text-[10px] print:text-[13px] font-black uppercase tracking-wider px-2 py-0.5 border ${
+                                  <Badge variant="secondary" className={`text-[10px] print:text-[13px] font-black uppercase tracking-wider px-2 py-0.5 border transition-transform duration-200 group-hover:scale-[1.03] ${
                                     analytics.attendance.yearly.rate >= 95 ? 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 
                                     analytics.attendance.yearly.rate >= 85 ? 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 
                                     analytics.attendance.yearly.rate >= 70 ? 'text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' : 
@@ -1866,17 +1881,26 @@ export function StaffProfileDialog({
                                 </div>
                                 
                                 <div className="grid grid-cols-3 gap-2">
-                                  <div className="bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-100/50 dark:border-emerald-800/60 rounded-lg p-2 text-center">
+                                  <div
+                                    className="analytics-stat-pill analytics-card-enter bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-100/50 dark:border-emerald-800/60 rounded-lg p-2 text-center"
+                                    style={{ ["--card-delay" as string]: "170ms" }}
+                                  >
                                     <p className="text-lg font-black text-emerald-600 dark:text-emerald-400 leading-none mb-1">{analytics.attendance.yearly.present}</p>
                                     <p className="text-[10px] print:text-[13px] font-bold text-emerald-600/70 dark:text-emerald-400/80 uppercase tracking-wider">Present</p>
                                   </div>
-                                  <div className="bg-amber-50/50 dark:bg-amber-950/40 border border-amber-100/50 dark:border-amber-800/60 rounded-lg p-2 text-center">
+                                  <div
+                                    className="analytics-stat-pill analytics-card-enter bg-amber-50/50 dark:bg-amber-950/40 border border-amber-100/50 dark:border-amber-800/60 rounded-lg p-2 text-center"
+                                    style={{ ["--card-delay" as string]: "215ms" }}
+                                  >
                                     <p className="text-lg font-black text-amber-600 dark:text-amber-400 leading-none mb-1">{analytics.attendance.yearly.late}</p>
                                     <p className="text-[10px] print:text-[13px] font-bold text-amber-600/70 dark:text-amber-400/80 uppercase tracking-wider">Late</p>
                                   </div>
-                                  <div className="bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800/60 rounded-lg p-2 text-center">
+                                  <div
+                                    className="analytics-stat-pill analytics-card-enter bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800/60 rounded-lg p-2 text-center"
+                                    style={{ ["--card-delay" as string]: "260ms" }}
+                                  >
                                     <p className="text-lg font-black text-slate-600 dark:text-slate-300 leading-none mb-1">{analytics.attendance.yearly.absent}</p>
-                                    <p className="text-[10px] print:text-[13px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Absent</p>
+                                    <p className="text-[10px] print:text-[13px] font-bold text-red-600 dark:text-red-500 uppercase tracking-wider">Absent</p>
                                   </div>
                                 </div>
                               </CardContent>
@@ -1886,7 +1910,10 @@ export function StaffProfileDialog({
 
                         {/* Leave Utilization Section */}
                         <section>
-                          <div className="flex items-center justify-between mb-3">
+                          <div
+                            className="flex items-center justify-between mb-3 analytics-card-enter"
+                            style={{ ["--card-delay" as string]: "130ms" }}
+                          >
                             <div className="flex items-center gap-2">
                               <div className="p-1 bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 rounded">
                                 <Briefcase className="h-3 w-3" />
@@ -1896,19 +1923,31 @@ export function StaffProfileDialog({
                           </div>
                           
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
-                            <div className="rounded-xl border border-slate-200 dark:border-slate-800/60 p-3 bg-white dark:bg-slate-800 shadow-sm flex flex-col justify-between">
+                            <div
+                              className="analytics-card analytics-card-enter rounded-xl border border-slate-200 dark:border-slate-800/60 p-3 bg-white dark:bg-slate-800 shadow-sm flex flex-col justify-between"
+                              style={{ ["--card-delay" as string]: "160ms" }}
+                            >
                               <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1.5">Total Entitled</p>
                               <p className="text-2xl font-black text-slate-800 dark:text-slate-200 tracking-tighter">{Number(analytics.leave.entitlement || 0).toFixed(1)} <span className="text-xs font-bold">Days</span></p>
                             </div>
-                            <div className="rounded-xl border border-slate-200 dark:border-slate-800/60 p-3 bg-white dark:bg-slate-800 shadow-sm flex flex-col justify-between">
+                            <div
+                              className="analytics-card analytics-card-enter rounded-xl border border-slate-200 dark:border-slate-800/60 p-3 bg-white dark:bg-slate-800 shadow-sm flex flex-col justify-between"
+                              style={{ ["--card-delay" as string]: "205ms" }}
+                            >
                               <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1.5">Approved Taken</p>
                               <p className="text-2xl font-black text-slate-800 dark:text-slate-200 tracking-tighter">{Number(analytics.leave.used || 0).toFixed(1)} <span className="text-xs font-bold">Days</span></p>
                             </div>
-                            <div className="rounded-xl border-2 border-emerald-500/20 dark:border-emerald-700/50 p-3 bg-emerald-50/30 dark:bg-emerald-950/40 shadow-sm flex flex-col justify-between">
+                            <div
+                              className="analytics-card analytics-card-enter rounded-xl border-2 border-emerald-500/20 dark:border-emerald-700/50 p-3 bg-emerald-50/30 dark:bg-emerald-950/40 shadow-sm flex flex-col justify-between"
+                              style={{ ["--card-delay" as string]: "250ms" }}
+                            >
                               <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-1.5">Remaining Balance</p>
                               <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tighter">{Number(analytics.leave.remaining || 0).toFixed(1)} <span className="text-xs font-bold">Days</span></p>
                             </div>
-                            <div className="rounded-xl border border-slate-200 dark:border-slate-800/60 p-3 bg-white dark:bg-slate-800 shadow-sm flex flex-col justify-between">
+                            <div
+                              className="analytics-card analytics-card-enter rounded-xl border border-slate-200 dark:border-slate-800/60 p-3 bg-white dark:bg-slate-800 shadow-sm flex flex-col justify-between"
+                              style={{ ["--card-delay" as string]: "295ms" }}
+                            >
                               <Tooltip>
                                 <TooltipTrigger className="text-left w-full h-full flex flex-col justify-between">
                                   <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1.5 flex items-center justify-between w-full">
@@ -1928,11 +1967,12 @@ export function StaffProfileDialog({
 
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <button 
-                              className="group flex flex-col items-start p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200/50 dark:border-amber-800/50 hover:bg-amber-50 dark:hover:bg-amber-900/40 hover:border-amber-300 dark:hover:border-amber-700 transition-all duration-200"
+                              className="group analytics-card analytics-card-btn analytics-card-enter flex flex-col items-start p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200/50 dark:border-amber-800/50 hover:bg-amber-50 dark:hover:bg-amber-900/40 hover:border-amber-300 dark:hover:border-amber-700"
+                              style={{ ["--card-delay" as string]: "335ms" }}
                               onClick={() => setViewLeaveStatus("Pending")}
                             >
                               <div className="flex justify-between items-center w-full mb-2">
-                                <div className="p-1.5 bg-amber-100 dark:bg-amber-900/60 rounded-lg text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
+                                <div className="p-1.5 bg-amber-100 dark:bg-amber-900/60 rounded-lg text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200">
                                   <Clock className="w-3 h-3" />
                                 </div>
                                 <span className="text-lg font-black text-amber-600 dark:text-amber-400">{analytics.leave.pending}</span>
@@ -1941,11 +1981,12 @@ export function StaffProfileDialog({
                             </button>
                             
                             <button 
-                              className="group flex flex-col items-start p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/50 dark:border-emerald-800/50 hover:bg-emerald-50 dark:hover:bg-emerald-900/40 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-200"
+                              className="group analytics-card analytics-card-btn analytics-card-enter flex flex-col items-start p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/50 dark:border-emerald-800/50 hover:bg-emerald-50 dark:hover:bg-emerald-900/40 hover:border-emerald-300 dark:hover:border-emerald-700"
+                              style={{ ["--card-delay" as string]: "380ms" }}
                               onClick={() => setViewLeaveStatus("Approved")}
                             >
                               <div className="flex justify-between items-center w-full mb-2">
-                                <div className="p-1.5 bg-emerald-100 dark:bg-emerald-900/60 rounded-lg text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
+                                <div className="p-1.5 bg-emerald-100 dark:bg-emerald-900/60 rounded-lg text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform duration-200">
                                   <Briefcase className="w-3 h-3" />
                                 </div>
                                 <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">{analytics.leave.approvedApplications ?? analytics.leave.totalTaken}</span>
@@ -1954,11 +1995,12 @@ export function StaffProfileDialog({
                             </button>
 
                             <button 
-                              className="group flex flex-col items-start p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:bg-slate-800 hover:border-slate-300 transition-all duration-200 opacity-90 hover:opacity-100"
+                              className="group analytics-card analytics-card-btn analytics-card-enter flex flex-col items-start p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:bg-slate-800 hover:border-slate-300 opacity-90 hover:opacity-100"
+                              style={{ ["--card-delay" as string]: "425ms" }}
                               onClick={() => setViewLeaveStatus("Rejected")}
                             >
                               <div className="flex justify-between items-center w-full mb-2">
-                                <div className="p-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-foreground group-hover:scale-110 transition-transform">
+                                <div className="p-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-foreground group-hover:scale-110 transition-transform duration-200">
                                   <X className="w-3 h-3" />
                                 </div>
                                 <span className="text-lg font-black text-foreground">{analytics.leave.rejected}</span>
@@ -1970,8 +2012,11 @@ export function StaffProfileDialog({
                           {/* 3 Leave Type Breakdown Cards (Replacement, Unpaid, Medical) */}
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
                             {/* REPLACEMENT LEAVE */}
-                            <div className="border border-slate-200 dark:border-slate-800/60 bg-white dark:bg-slate-800 rounded-xl p-3 flex flex-col justify-between shadow-sm">
-                              <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><RefreshCw className="w-3 h-3 text-muted-foreground" />Replacement Leave</p>
+                            <div
+                              className="group analytics-card analytics-card-enter border border-slate-200 dark:border-slate-800/60 bg-white dark:bg-slate-800 rounded-xl p-3 flex flex-col justify-between shadow-sm"
+                              style={{ ["--card-delay" as string]: "460ms" }}
+                            >
+                              <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><RefreshCw className="w-3 h-3 text-muted-foreground group-hover:rotate-45 transition-transform duration-300" />Replacement Leave</p>
                               <div className="my-1.5">
                                 <span className="text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tighter">
                                   {analytics.leave?.replacement?.taken || 0}
@@ -1989,14 +2034,17 @@ export function StaffProfileDialog({
                                       ? Math.min(100, Math.round(((analytics.leave?.replacement?.taken || 0) / analytics.leave.replacement.entitlement) * 100)) 
                                       : (analytics.leave?.replacement?.taken || 0) > 0 ? 100 : 0
                                   } 
-                                  className="h-1.5" 
+                                  className="h-1.5 analytics-progress" 
                                 />
                               </div>
                             </div>
 
                             {/* UNPAID LEAVE */}
-                            <div className="border border-slate-200 dark:border-slate-800/60 bg-white dark:bg-slate-800 rounded-xl p-3 flex flex-col justify-between shadow-sm">
-                              <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><Wallet className="w-3 h-3 text-muted-foreground" />Unpaid Leave</p>
+                            <div
+                              className="group analytics-card analytics-card-enter border border-slate-200 dark:border-slate-800/60 bg-white dark:bg-slate-800 rounded-xl p-3 flex flex-col justify-between shadow-sm"
+                              style={{ ["--card-delay" as string]: "505ms" }}
+                            >
+                              <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><Wallet className="w-3 h-3 text-muted-foreground group-hover:scale-110 transition-transform duration-200" />Unpaid Leave</p>
                               <div className="my-1.5">
                                 <span className="text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tighter">
                                   {analytics.leave?.unpaid?.taken || 0}
@@ -2012,14 +2060,17 @@ export function StaffProfileDialog({
                                 </div>
                                 <Progress 
                                   value={(analytics.leave?.unpaid?.taken || 0) > 0 ? 100 : 0} 
-                                  className="h-1.5" 
+                                  className="h-1.5 analytics-progress" 
                                 />
                               </div>
                             </div>
 
                             {/* MEDICAL LEAVE (SICK LEAVE) */}
-                            <div className="border border-slate-200 dark:border-slate-800/60 bg-white dark:bg-slate-800 rounded-xl p-3 flex flex-col justify-between shadow-sm">
-                              <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><Stethoscope className="w-3 h-3 text-muted-foreground" />Medical Leave (Sick Leave)</p>
+                            <div
+                              className="group analytics-card analytics-card-enter border border-slate-200 dark:border-slate-800/60 bg-white dark:bg-slate-800 rounded-xl p-3 flex flex-col justify-between shadow-sm"
+                              style={{ ["--card-delay" as string]: "550ms" }}
+                            >
+                              <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><Stethoscope className="w-3 h-3 text-muted-foreground group-hover:scale-110 transition-transform duration-200" />Medical Leave (Sick Leave)</p>
                               <div className="my-1.5">
                                 <span className="text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tighter">
                                   {Number(analytics.leave?.sick?.taken || 0).toFixed(1)}
@@ -2033,15 +2084,15 @@ export function StaffProfileDialog({
                                 </div>
                                 <Progress 
                                   value={Math.min(100, Math.round(((analytics.leave?.sick?.taken || 0) / (analytics.leave?.sick?.entitlement || 14)) * 100))} 
-                                  className="h-1.5" 
+                                  className="h-1.5 analytics-progress" 
                                 />
                               </div>
                             </div>
                           </div>
                         </section>
-                      </>
+                      </div>
                     ) : (
-                      <div className="flex flex-col items-center justify-center py-32 text-foreground bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-800/60 dark:border-slate-700 shadow-sm">
+                      <div className="flex flex-col items-center justify-center py-32 text-foreground bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-800/60 dark:border-slate-700 shadow-sm analytics-card-enter">
                         <Users className="w-12 h-12 opacity-20 mb-4" />
                         <p className="text-sm font-bold">Analytics unavailable.</p>
                       </div>
