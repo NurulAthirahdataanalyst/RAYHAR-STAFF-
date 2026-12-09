@@ -95,7 +95,7 @@ function PersonalAttendanceAlertCard({
       </DialogTrigger>
 
       <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden bg-white dark:bg-slate-900 border-none rounded-xl">
-        <DialogHeader className="px-6 py-4 border-b border-red-700 dark:border-red-800 bg-red-600 dark:bg-red-700">
+        <DialogHeader className="px-6 py-4 border-b border-rose-600 dark:border-rose-700 bg-rose-500 dark:bg-rose-600">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-5 h-5 text-white shrink-0" />
             <DialogTitle className="text-lg font-black text-white">
