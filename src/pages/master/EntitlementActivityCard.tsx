@@ -130,7 +130,7 @@ export default function EntitlementActivityCard({ onViewHistory }: Props) {
 
   return (
     <>
-      <Card className="h-full flex flex-col border-border/60 bg-card/77 backdrop-blur-sm">
+      <Card className="no-card-anim h-full flex flex-col border-border/60 bg-card/77 backdrop-blur-sm">
         <CardHeader className="pb-4 border-b border-border/50 bg-muted/20 flex-shrink-0">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -189,7 +189,7 @@ export default function EntitlementActivityCard({ onViewHistory }: Props) {
             {kpis.map((k, i) => {
               const Icon = k.icon;
               return (
-                <div key={i} className={`${k.bg} ${k.border} border rounded-xl p-2.5 flex flex-col gap-1`}>
+                <div key={i} className={`ui-stat-card ${k.bg} ${k.border} border rounded-xl p-2.5 flex flex-col gap-1`}>
                   <div className="flex items-center gap-1.5">
                     <Icon className={`w-3 h-3 ${k.color}`} />
                     <p className={`text-[9px] font-black uppercase tracking-wider ${k.color} leading-tight`}>

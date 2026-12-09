@@ -1388,18 +1388,18 @@ main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(.overflow-visi
   transform: translateX(115%);
 }
 
-/* Prevent nested cards from double-animating or double-lifting */
-main .ui-card .ui-card,
-main .ui-card .ui-stat-card {
+/* Prevent nested cards from double-animating or double-lifting (unless parent wrapper opts out with .no-card-anim) */
+main .ui-card:not(.no-card-anim) .ui-card,
+main .ui-card:not(.no-card-anim) .ui-stat-card {
   animation: none;
 }
-main .ui-card .ui-card:hover,
-main .ui-card .ui-stat-card:hover {
+main .ui-card:not(.no-card-anim) .ui-card:hover,
+main .ui-card:not(.no-card-anim) .ui-stat-card:hover {
   transform: none;
   box-shadow: none !important;
 }
-main .ui-card .ui-card::after,
-main .ui-card .ui-stat-card::after {
+main .ui-card:not(.no-card-anim) .ui-card::after,
+main .ui-card:not(.no-card-anim) .ui-stat-card::after {
   display: none;
 }
 

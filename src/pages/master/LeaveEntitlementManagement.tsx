@@ -243,7 +243,7 @@ export default function LeaveEntitlementManagement() {
       {activeModule === null ? (
         // DASHBOARD VIEW
         <>
-          <Card className="overflow-hidden border-border/60 bg-card/77 backdrop-blur-sm">
+          <Card className="no-card-anim overflow-hidden border-border/60 bg-card/77 backdrop-blur-sm">
             <CardHeader className="border-b border-border/50 bg-muted/20 rounded-t-xl">
               <CardTitle className="flex items-center gap-2 text-[15px] sm:text-base font-black uppercase tracking-tight text-foreground">
                 <Layers3 className="w-5 h-5 text-[#942392]" />
@@ -268,7 +268,7 @@ export default function LeaveEntitlementManagement() {
                       <div
                         key={module.title}
                         onClick={() => setActiveModule(module.title)}
-                        className="relative overflow-hidden rounded-[24px] border border-border/40 bg-card p-6 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.08),inset_0_1px_1px_rgba(255,255,255,0.7)] dark:shadow-[0_15px_40px_-10px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.05)] hover:shadow-[0_20px_50px_-10px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.9)] dark:hover:shadow-[0_20px_50px_-10px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.1)] hover:-translate-y-1 cursor-pointer transition-all duration-300 group flex flex-col justify-between min-h-[220px]"
+                        className="ui-stat-card relative overflow-hidden rounded-[24px] border border-border/40 bg-card p-6 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.08),inset_0_1px_1px_rgba(255,255,255,0.7)] dark:shadow-[0_15px_40px_-10px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.05)] cursor-pointer group flex flex-col justify-between min-h-[220px]"
                       >
                         <div>
                           <div className="flex items-start justify-between gap-3">
@@ -293,7 +293,7 @@ export default function LeaveEntitlementManagement() {
                   })}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-4">
-                  {modules.slice(4).map((module) => {
+                  {modules.slice(4).map((module, idx) => {
                     const Icon = module.icon;
                     const toneMatch = module.tone.match(/text-([a-z]+)-/);
                     const colorName = toneMatch ? toneMatch[1] : 'slate';
@@ -304,7 +304,8 @@ export default function LeaveEntitlementManagement() {
                       <div
                         key={module.title}
                         onClick={() => setActiveModule(module.title)}
-                        className="relative overflow-hidden rounded-[24px] border border-border/40 bg-card p-6 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.08),inset_0_1px_1px_rgba(255,255,255,0.7)] dark:shadow-[0_15px_40px_-10px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.05)] hover:shadow-[0_20px_50px_-10px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.9)] dark:hover:shadow-[0_20px_50px_-10px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.1)] hover:-translate-y-1 cursor-pointer transition-all duration-300 group flex flex-col justify-between min-h-[220px]"
+                        style={{ "--card-delay": `${(idx + 4) * 45 + 40}ms` } as React.CSSProperties}
+                        className="ui-stat-card relative overflow-hidden rounded-[24px] border border-border/40 bg-card p-6 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.08),inset_0_1px_1px_rgba(255,255,255,0.7)] dark:shadow-[0_15px_40px_-10px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.05)] cursor-pointer group flex flex-col justify-between min-h-[220px]"
                       >
                         <div>
                           <div className="flex items-start justify-between gap-3">

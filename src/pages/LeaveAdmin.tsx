@@ -830,7 +830,7 @@ export default function LeaveAdmin() {
     <div className="space-y-6 animate-in fade-in duration-500">
       
       
-      <Card className="border border-white/60 bg-white/40 dark:bg-card/40 backdrop-blur-2xl rounded-3xl shadow-xl shadow-purple-900/5 overflow-hidden ring-1 ring-black/5">
+      <Card className="no-card-anim border border-white/60 bg-white/40 dark:bg-card/40 backdrop-blur-2xl rounded-3xl shadow-xl shadow-purple-900/5 overflow-hidden ring-1 ring-black/5">
         <CardContent className="p-0">
           
           
@@ -882,7 +882,7 @@ export default function LeaveAdmin() {
         ].map((stat, i) => (
           <div 
             key={i} 
-            className={`relative overflow-hidden rounded-2xl ${stat.cardBg} border ${stat.borderColor} shadow-sm p-4 sm:p-6 flex items-center hover:shadow-md transition-all`}
+            className={`ui-stat-card relative overflow-hidden rounded-2xl ${stat.cardBg} border ${stat.borderColor} shadow-sm p-4 sm:p-6 flex items-center`}
           >
             {/* Left vertical colored accent bar */}
             <div className={`absolute left-0 top-0 bottom-0 w-2 ${stat.barBg} rounded-l-2xl`} />

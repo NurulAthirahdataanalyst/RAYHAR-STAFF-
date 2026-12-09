@@ -112,7 +112,7 @@ function PersonalAttendanceAlertCard({
               placeholder="Search date (e.g. Nov, 25)..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 bg-slate-50/50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700"
+              className="pl-9 bg-slate-50/50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 focus-visible:border-rose-500 focus-visible:ring-rose-500 dark:focus-visible:border-rose-600 dark:focus-visible:ring-rose-600"
             />
             {searchTerm && (
               <button

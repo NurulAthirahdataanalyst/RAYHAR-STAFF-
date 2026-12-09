@@ -237,7 +237,7 @@ export default function LeaveCalendar() {
           return (
             <div 
               key={kpi.label} 
-              className={`relative overflow-hidden rounded-2xl ${kpi.cardBg} border ${kpi.borderColor} shadow-sm p-4 sm:p-5 flex items-center hover:shadow-md transition-all`}
+              className={`ui-stat-card relative overflow-hidden rounded-2xl ${kpi.cardBg} border ${kpi.borderColor} shadow-sm p-4 sm:p-5 flex items-center`}
             >
               {/* Left vertical colored accent bar */}
               <div 
