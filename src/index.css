@@ -1309,14 +1309,16 @@ button.analytics-card.analytics-card-btn:active {
   box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.35);
 }
 
-.analytics-progress > div {
+.analytics-progress > div,
+.analytics-progress-bar {
   animation: analytics-progress-reveal 750ms cubic-bezier(0.16, 1, 0.3, 1) 280ms backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .analytics-panel-enter,
   .analytics-card-enter,
-  .analytics-progress > div {
+  .analytics-progress > div,
+  .analytics-progress-bar {
     animation: none !important;
   }
   .analytics-card,

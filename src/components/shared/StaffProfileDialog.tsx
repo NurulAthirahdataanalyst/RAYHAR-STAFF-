@@ -1354,7 +1354,7 @@ export function StaffProfileDialog({
                   </TabsTrigger>
                 </TabsList>
                 
-                <TabsContent value="basic" className="mt-0 space-y-6">
+                <TabsContent value="basic" className="mt-0 space-y-6 analytics-panel-enter">
                   {(() => {
                     const parsedEmpMyKad = parseMyKad(selectedEmployee?.ic_number || '');
                     return (
@@ -1364,7 +1364,10 @@ export function StaffProfileDialog({
                         {/* ================================================== */}
                         <div className="w-full lg:w-[38%] xl:w-[36%] flex flex-col gap-5 shrink-0">
                           {/* Sky Banner Card (Screenshot 5) */}
-                          <Card className="border-none shadow-xl bg-card rounded-[28px] overflow-hidden">
+                          <Card
+                            className="analytics-card analytics-card-enter border-none shadow-xl bg-card rounded-[28px] overflow-hidden"
+                            style={{ ["--card-delay" as string]: "40ms" }}
+                          >
                             <div className="relative h-36 sm:h-40 w-full overflow-hidden bg-sky-200 dark:bg-slate-900">
                               <img
                                 src={profileSkyBanner}
@@ -1457,7 +1460,10 @@ export function StaffProfileDialog({
                           </Card>
 
                           {/* Today's Attendance Snapshot Card (Screenshot 3) */}
-                          <Card className="border-none shadow-xl bg-card rounded-[28px] p-5 space-y-4">
+                          <Card
+                            className="analytics-card analytics-card-enter border-none shadow-xl bg-card rounded-[28px] p-5 space-y-4"
+                            style={{ ["--card-delay" as string]: "110ms" }}
+                          >
                             <div className="flex items-center justify-between gap-4 border-b border-border/60 pb-3">
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div className="p-2 bg-purple-50 dark:bg-purple-950/40 text-[#942392] rounded-xl border border-purple-200 dark:border-purple-800 shrink-0">
@@ -1483,25 +1489,25 @@ export function StaffProfileDialog({
                             </div>
 
                             <div className="space-y-3 text-xs">
-                              <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
+                              <div className="analytics-stat-pill flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
                                 <span className="text-[10px] font-black uppercase text-foreground">📍 Clock In</span>
                                 <span className="font-mono font-black text-foreground">
                                   {(todayStats?.clockInTime && todayStats.clockInTime !== "--:--") ? todayStats.clockInTime : "--"}
                                 </span>
                               </div>
-                              <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
+                              <div className="analytics-stat-pill flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
                                 <span className="text-[10px] font-black uppercase text-foreground">📍 Clock Out</span>
                                 <span className="font-mono font-black text-foreground">
                                   {(todayStats?.clockOutTime && todayStats.clockOutTime !== "--:--") ? todayStats.clockOutTime : "--"}
                                 </span>
                               </div>
-                              <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
+                              <div className="analytics-stat-pill flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
                                 <span className="text-[10px] font-black uppercase text-foreground">Working Status</span>
                                 <span className="font-bold text-foreground">
                                   {todayStats?.todayStatus || "Present"}
                                 </span>
                               </div>
-                              <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
+                              <div className="analytics-stat-pill flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
                                 <span className="text-[10px] font-black uppercase text-foreground">Distance</span>
                                 <span className="font-mono font-bold text-foreground">
                                   {todayStats?.distanceMeters !== undefined && todayStats?.distanceMeters !== null
@@ -1509,19 +1515,19 @@ export function StaffProfileDialog({
                                     : "4.00 m"}
                                 </span>
                               </div>
-                              <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl gap-2">
+                              <div className="analytics-stat-pill flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl gap-2">
                                 <span className="text-[10px] font-black uppercase text-foreground shrink-0">Location</span>
                                 <span className="font-bold text-foreground truncate max-w-[200px] text-right">
                                   {todayStats?.attendanceLocationFormatted || (todayStats?.attendanceLocation ? `${BRANCH_NAMES[todayStats.attendanceLocation] || todayStats.attendanceLocation} ( 4.6778, 10.78758646 )` : "HQ ( 4.6778, 10.78758646 )")}
                                 </span>
                               </div>
-                              <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
+                              <div className="analytics-stat-pill flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
                                 <span className="text-[10px] font-black uppercase text-foreground">Working Hours</span>
                                 <span className="font-mono font-black text-[#942392]">
                                   {todayStats?.workingHours || "0 H 00 M"}
                                 </span>
                               </div>
-                              <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
+                              <div className="analytics-stat-pill flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
                                 <span className="text-[10px] font-black uppercase text-foreground">Attendance Status</span>
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
                                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -1536,7 +1542,10 @@ export function StaffProfileDialog({
                         {/* RIGHT COLUMN: Account & Personal Information (Screenshot 5) */}
                         {/* ================================================== */}
                         <div className="w-full lg:flex-1 flex flex-col gap-5 min-w-0">
-                          <Card className="border-none shadow-xl bg-card rounded-[28px] p-6 space-y-6">
+                          <Card
+                            className="analytics-card analytics-card-enter border-none shadow-xl bg-card rounded-[28px] p-6 space-y-6"
+                            style={{ ["--card-delay" as string]: "80ms" }}
+                          >
                             <div className="flex items-center justify-between border-b border-border/60 pb-4">
                               <div className="flex items-center gap-3">
                                 <div className="p-2.5 bg-purple-50 dark:bg-purple-950/40 text-[#942392] rounded-2xl border border-purple-200 dark:border-purple-800">
@@ -1563,7 +1572,7 @@ export function StaffProfileDialog({
 
                             {/* Information Grid (2 Columns on MD) */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <User className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Full Name</span>
@@ -1571,7 +1580,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <Mail className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div className="min-w-0">
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Email Address</span>
@@ -1579,7 +1588,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <ShieldCheck className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">User ID</span>
@@ -1587,7 +1596,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <Briefcase className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Branch</span>
@@ -1595,7 +1604,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <MapPin className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Department</span>
@@ -1603,7 +1612,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <CalendarCheck className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Status</span>
@@ -1613,7 +1622,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <FileText className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">IC Number (MyKad)</span>
@@ -1623,7 +1632,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <CalendarDays className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Date of Birth</span>
@@ -1633,7 +1642,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <Clock className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Age</span>
@@ -1643,7 +1652,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <User className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Gender</span>
@@ -1653,7 +1662,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <PhoneCall className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Phone Number</span>
@@ -1663,7 +1672,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <CalendarCheck className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Date of Join</span>
@@ -1673,7 +1682,7 @@ export function StaffProfileDialog({
                                 </div>
                               </div>
 
-                              <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                              <div className="analytics-stat-pill p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-start gap-3">
                                 <CalendarIcon className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                 <div>
                                   <span className="text-[10px] font-black text-black dark:text-white uppercase tracking-widest block">Date Created</span>
@@ -1686,7 +1695,7 @@ export function StaffProfileDialog({
                               {(() => {
                                 const empWorkExp = calculateWorkExperience(formatJoinDateIso(selectedEmployee.join_date));
                                 return (
-                                  <div className="p-4 bg-purple-50/60 dark:bg-purple-950/20 rounded-2xl border border-purple-200/70 dark:border-purple-800/50 flex items-start gap-3">
+                                  <div className="analytics-stat-pill p-4 bg-purple-50/60 dark:bg-purple-950/20 rounded-2xl border border-purple-200/70 dark:border-purple-800/50 flex items-start gap-3">
                                     <TrendingUp className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                                     <div className="flex-1 min-w-0">
                                       <span className="text-[10px] font-black text-[#942392] uppercase tracking-widest block">Work Experience</span>
@@ -1714,25 +1723,25 @@ export function StaffProfileDialog({
                                 Leave Allocation
                               </span>
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                <div className="p-3 rounded-xl bg-background border border-border/70">
+                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70">
                                   <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Annual &amp; Emergency</span>
                                   <span className="text-sm font-black text-foreground mt-0.5 block">
                                     {selectedEmployee.annual_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
-                                <div className="p-3 rounded-xl bg-background border border-border/70">
+                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70">
                                   <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Medical</span>
                                   <span className="text-sm font-black text-foreground mt-0.5 block">
                                     {selectedEmployee.medical_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
-                                <div className="p-3 rounded-xl bg-background border border-border/70">
+                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70">
                                   <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Replacement</span>
                                   <span className="text-sm font-black text-foreground mt-0.5 block">
                                     {selectedEmployee.replacement_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
-                                <div className="p-3 rounded-xl bg-background border border-border/70">
+                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70">
                                   <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Unpaid</span>
                                   <span className="text-sm font-black text-foreground mt-0.5 block">
                                     {selectedEmployee.unpaid_leave_entitlement ?? 0} Days
@@ -2102,13 +2111,16 @@ export function StaffProfileDialog({
                   </TooltipProvider>
                 </TabsContent>
 
-                <TabsContent value="attendance_settings" className="mt-0">
+                <TabsContent value="attendance_settings" className="mt-0 analytics-panel-enter">
                   {loadingSettings ? (
-                    <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+                    <div className="flex justify-center p-12 analytics-card-enter"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
                   ) : (
                     <div className="space-y-5">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-                        <Card className="h-full">
+                        <Card
+                          className="h-full analytics-card analytics-card-enter"
+                          style={{ ["--card-delay" as string]: "40ms" }}
+                        >
                           <CardContent className="p-4 space-y-4">
                             <h3 className="font-bold text-lg border-b pb-2">Primary Branch</h3>
                             <div className="bg-slate-100 dark:bg-slate-800 p-3 rounded text-sm font-semibold">
@@ -2117,7 +2129,10 @@ export function StaffProfileDialog({
                           </CardContent>
                         </Card>
   
-                        <Card className="h-full">
+                        <Card
+                          className="h-full analytics-card analytics-card-enter"
+                          style={{ ["--card-delay" as string]: "100ms" }}
+                        >
                           <CardContent className="p-4 space-y-4">
                             <h3 className="font-bold text-lg border-b pb-2">Temporary Assignment</h3>
                             
@@ -2173,7 +2188,10 @@ export function StaffProfileDialog({
                       </div>
 
                       {role === "hr_admin" ? (
-                        <Card>
+                        <Card
+                          className="analytics-card analytics-card-enter"
+                          style={{ ["--card-delay" as string]: "160ms" }}
+                        >
                           <CardContent className="p-4 space-y-4">
                             <div className="flex justify-between items-center border-b pb-2">
                               <h3 className="font-bold text-lg">Manage Allowed Branches</h3>
@@ -2211,12 +2229,15 @@ export function StaffProfileDialog({
                   )}
                 </TabsContent>
 
-                <TabsContent value="temporary_assignment" className="mt-0">
+                <TabsContent value="temporary_assignment" className="mt-0 analytics-panel-enter">
                   {loadingSettings ? (
-                    <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+                    <div className="flex justify-center p-12 analytics-card-enter"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
                   ) : (
                     <div className="max-w-3xl mx-auto space-y-6">
-                      <Card>
+                      <Card
+                        className="analytics-card analytics-card-enter"
+                        style={{ ["--card-delay" as string]: "40ms" }}
+                      >
                         <CardContent className="p-4 space-y-4">
                           <h3 className="font-bold text-lg border-b pb-2">Assignment History</h3>
                           {tempAssignmentsHistory.length === 0 ? (
@@ -2269,12 +2290,15 @@ export function StaffProfileDialog({
                   )}
                 </TabsContent>
 
-                <TabsContent value="multi_location" className="mt-0">
+                <TabsContent value="multi_location" className="mt-0 analytics-panel-enter">
                   {loadingSettings ? (
-                    <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+                    <div className="flex justify-center p-12 analytics-card-enter"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
                   ) : (
                     <div className="max-w-3xl mx-auto space-y-6">
-                      <Card>
+                      <Card
+                        className="analytics-card analytics-card-enter"
+                        style={{ ["--card-delay" as string]: "40ms" }}
+                      >
                         <CardContent className="p-4 space-y-4">
                           <h3 className="font-bold text-lg border-b pb-2 mb-4">Allowed Branches</h3>
                           <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
@@ -2319,15 +2343,18 @@ export function StaffProfileDialog({
                   )}
                 </TabsContent>
 
-                <TabsContent value="outstation_assignment" className="mt-0">
+                <TabsContent value="outstation_assignment" className="mt-0 analytics-panel-enter">
                   {loadingOutstation ? (
-                    <div className="flex flex-col items-center justify-center p-12 space-y-3">
+                    <div className="flex flex-col items-center justify-center p-12 space-y-3 analytics-card-enter">
                       <Loader2 className="w-8 h-8 animate-spin text-[#942392]" />
                       <p className="text-xs text-muted-foreground font-semibold">Loading outstation assignments...</p>
                     </div>
                   ) : (
                     <div className="max-w-5xl mx-auto space-y-4">
-                      <Card className="border border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-800 rounded-xl overflow-hidden">
+                      <Card
+                        className="analytics-card analytics-card-enter border border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-800 rounded-xl overflow-hidden"
+                        style={{ ["--card-delay" as string]: "40ms" }}
+                      >
                         <CardContent className="p-4 space-y-4">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-2 mb-4">
                             <h3 className="font-bold text-lg">Outstation Assignment</h3>
@@ -2468,8 +2495,11 @@ export function StaffProfileDialog({
                   )}
                 </TabsContent>
 
-                <TabsContent value="location_history">
-                  <div className="p-4 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800/60">
+                <TabsContent value="location_history" className="analytics-panel-enter">
+                  <div
+                    className="analytics-card analytics-card-enter p-4 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800/60"
+                    style={{ ["--card-delay" as string]: "40ms" }}
+                  >
                     <div className="flex items-center justify-between mb-3">
                       <h3 className="text-lg font-bold text-foreground">Location History</h3>
                       <span className="text-xs text-muted-foreground font-semibold">

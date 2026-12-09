@@ -117,13 +117,71 @@ const KPI_INTERACTIVE_STYLES = `
     cursor: pointer;
     transition: border-color 200ms ease;
   }
+  .workforce-insights-view .kpi-interactive-card {
+    overflow: hidden;
+    transition:
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 200ms ease,
+      background-color 220ms ease;
+  }
+  .workforce-insights-view .kpi-interactive-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.35) 50%,
+      transparent 70%
+    );
+    transform: translateX(-115%);
+    transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .dark .workforce-insights-view .kpi-interactive-card::after {
+    background: linear-gradient(
+      115deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.06) 50%,
+      transparent 70%
+    );
+  }
   .kpi-tilt-scene:hover .kpi-interactive-card,
   .kpi-interactive-card:hover {
     border-color: rgba(var(--kpi-rgb, 148, 35, 146), 0.35);
   }
+  .workforce-insights-view .kpi-tilt-scene:hover .kpi-interactive-card,
+  .workforce-insights-view .kpi-interactive-card:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow:
+      0 12px 24px -8px rgba(15, 23, 42, 0.1),
+      0 4px 10px -4px rgba(15, 23, 42, 0.05) !important;
+  }
+  .dark .workforce-insights-view .kpi-tilt-scene:hover .kpi-interactive-card,
+  .dark .workforce-insights-view .kpi-interactive-card:hover {
+    box-shadow:
+      0 14px 28px -8px rgba(0, 0, 0, 0.45),
+      0 4px 12px -4px rgba(0, 0, 0, 0.25) !important;
+  }
+  .workforce-insights-view .kpi-tilt-scene:hover .kpi-interactive-card::after,
+  .workforce-insights-view .kpi-interactive-card:hover::after {
+    transform: translateX(115%);
+  }
+  .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(1) { --card-delay: 40ms; }
+  .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(2) { --card-delay: 85ms; }
+  .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(3) { --card-delay: 130ms; }
+  .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(4) { --card-delay: 175ms; }
+  .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(5) { --card-delay: 220ms; }
+  .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(6) { --card-delay: 265ms; }
+  .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(7) { --card-delay: 310ms; }
+  .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(8) { --card-delay: 355ms; }
   @media (prefers-reduced-motion: reduce) {
     .kpi-tilt-carrier,
-    .kpi-tilt-carrier.is-live {
+    .kpi-tilt-carrier.is-live,
+    .workforce-insights-view .kpi-interactive-card,
+    .workforce-insights-view .kpi-interactive-card::after {
       transition: none;
       transform: none;
       will-change: auto;
@@ -136,12 +194,14 @@ function TiltKpiCard({
   kpiRgb = "148, 35, 146",
   fillHeight = true,
   disableTilt = false,
+  delayMs,
   className = "",
 }: {
   children: ReactNode;
   kpiRgb?: string;
   fillHeight?: boolean;
   disableTilt?: boolean;
+  delayMs?: number;
   className?: string;
 }) {
   const sceneRef = useRef<HTMLDivElement | null>(null);
@@ -198,8 +258,11 @@ function TiltKpiCard({
   return (
     <div
       ref={sceneRef}
-      className={`kpi-tilt-scene ${fillHeight ? "h-full" : "h-fit"} ${className}`}
-      style={{ ["--kpi-rgb" as string]: kpiRgb }}
+      className={`kpi-tilt-scene analytics-card-enter ${fillHeight ? "h-full" : "h-fit"} ${className}`}
+      style={{
+        ["--kpi-rgb" as string]: kpiRgb,
+        ...(delayMs !== undefined ? { ["--card-delay" as string]: `${delayMs}ms` } : {}),
+      }}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
@@ -729,10 +792,14 @@ export default function WorkforceInsights() {
 
   if (loading) {
     return (
-      <div className="space-y-6 py-4">
+      <div className="space-y-6 py-4 analytics-panel-enter">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Card key={i} className="p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between space-y-2.5">
+            <Card
+              key={i}
+              className="analytics-card-enter p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between space-y-2.5"
+              style={{ ["--card-delay" as string]: `${i * 40}ms` }}
+            >
               <div className="space-y-2.5">
                 <Skeleton className="h-3 w-24 rounded" />
                 <Skeleton className={`h-8 ${i % 2 === 0 ? "w-16" : "w-20"} rounded-lg`} />
@@ -893,7 +960,7 @@ export default function WorkforceInsights() {
 
         {/* Redesigned Top Section: Responsive Compact KPI Grid */}
         {viewMode === 'day' ? (
-          <div key={`day-view-${year}-${month}-${day}`} className="page-transition-enter">
+          <div key={`day-view-${year}-${month}-${day}`} className="workforce-insights-view analytics-panel-enter">
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-4 mb-5">
           
           {/* 7 Compact KPI Cards */}
@@ -922,7 +989,7 @@ export default function WorkforceInsights() {
                 </span>
                 <div className="w-full bg-emerald-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
                   <div 
-                    className="h-full bg-emerald-500 rounded-full transition-all duration-500" 
+                    className="analytics-progress-bar h-full bg-emerald-500 rounded-full transition-all duration-500" 
                     style={{ width: `${Math.min(100, ((feedConnected && clockInOut.length > 0 ? clockInOut.length : data.teamAvailability.present) / (data.topKpi.activeEmployees || 1)) * 100)}%` }}
                   />
                 </div>
@@ -1019,7 +1086,7 @@ export default function WorkforceInsights() {
             {/* Bottom Row: 2 cols on mobile (Active Workforce spans 2), 3 cols on sm+ */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {/* 5. Missing Punch */}
-            <TiltKpiCard kpiRgb="245, 158, 11">
+            <TiltKpiCard kpiRgb="245, 158, 11" delayMs={160}>
             <Card className="kpi-interactive-card h-full border border-slate-100 dark:border-slate-800 bg-card p-3.5 sm:p-4 flex flex-col min-h-[126px] sm:min-h-[136px] justify-between rounded-2xl shadow-sm">
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -1052,7 +1119,7 @@ export default function WorkforceInsights() {
             </TiltKpiCard>
 
             {/* 6. Outstation */}
-            <TiltKpiCard kpiRgb="59, 130, 246">
+            <TiltKpiCard kpiRgb="59, 130, 246" delayMs={205}>
             <Card className="kpi-interactive-card h-full border border-slate-100 dark:border-slate-800 bg-card p-3.5 sm:p-4 flex flex-col min-h-[126px] sm:min-h-[136px] justify-between rounded-2xl shadow-sm">
               <div>
                 <div className="flex items-center gap-2 min-w-0">
@@ -1070,7 +1137,7 @@ export default function WorkforceInsights() {
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px] font-bold text-blue-500 dark:text-blue-400 truncate">{(activeOutstationList.length > 0 || (data.topKpi.outstationToday || 0) > 0) ? "Away on duty" : "None Today"}</p>
                   <div className="w-12 bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden shrink-0">
-                    <div className="h-full bg-blue-400 rounded-full" style={{ width: `${(activeOutstationList.length > 0 || (data.topKpi.outstationToday || 0) > 0) ? 100 : 25}%` }}></div>
+                    <div className="analytics-progress-bar h-full bg-blue-400 rounded-full" style={{ width: `${(activeOutstationList.length > 0 || (data.topKpi.outstationToday || 0) > 0) ? 100 : 25}%` }}></div>
                   </div>
                 </div>
               </div>
@@ -1078,7 +1145,7 @@ export default function WorkforceInsights() {
             </TiltKpiCard>
 
             {/* 7. Active Workforce */}
-            <TiltKpiCard kpiRgb="16, 185, 129" className="col-span-2 sm:col-span-1">
+            <TiltKpiCard kpiRgb="16, 185, 129" delayMs={250} className="col-span-2 sm:col-span-1">
             <Card className="kpi-interactive-card h-full border border-slate-100 dark:border-slate-800 bg-card p-3.5 sm:p-4 flex flex-col min-h-[126px] sm:min-h-[136px] justify-between rounded-2xl shadow-sm">
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -1099,7 +1166,7 @@ export default function WorkforceInsights() {
               <div className="mt-2.5 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
                 <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{Math.round((data.topKpi.activeEmployees / (data.topKpi.totalHeadcount || 1)) * 100)}%</span>
                 <div className="w-full bg-emerald-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.min(100, (data.topKpi.activeEmployees / (data.topKpi.totalHeadcount || 1)) * 100)}%` }}></div>
+                  <div className="analytics-progress-bar h-full bg-emerald-500 rounded-full" style={{ width: `${Math.min(100, (data.topKpi.activeEmployees / (data.topKpi.totalHeadcount || 1)) * 100)}%` }}></div>
                 </div>
               </div>
             </Card>
@@ -1124,7 +1191,7 @@ export default function WorkforceInsights() {
             const topPerformerCount = topPerformers.length;
 
             return (
-              <TiltKpiCard className="col-span-1 xl:col-span-1">
+              <TiltKpiCard delayMs={210} className="col-span-1 xl:col-span-1">
               <Card className="kpi-interactive-card h-full border border-slate-200 dark:border-slate-800 bg-card p-4 flex flex-col justify-between rounded-2xl shadow-sm">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Employee Distribution</span>
@@ -1139,8 +1206,8 @@ export default function WorkforceInsights() {
                     
                     {/* 100% Stacked Bar for HQ and Branch */}
                     <div className="flex w-full h-3 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                      {hqPct > 0 && <div style={{ width: `${hqPct}%` }} className="bg-[#f59e0b] h-full transition-all duration-500" />}
-                      {branchPct > 0 && <div style={{ width: `${branchPct}%` }} className="bg-[#0f766e] h-full transition-all duration-500" />}
+                      {hqPct > 0 && <div style={{ width: `${hqPct}%` }} className="analytics-progress-bar bg-[#f59e0b] h-full transition-all duration-500" />}
+                      {branchPct > 0 && <div style={{ width: `${branchPct}%` }} className="analytics-progress-bar bg-[#0f766e] h-full transition-all duration-500" />}
                     </div>
                   </div>
                   
@@ -1199,7 +1266,7 @@ export default function WorkforceInsights() {
                 : rawBranchMetrics.filter((b:any) => regionMap[b.name] === selectedRegion || (b.name==='HQ' && selectedRegion==='Central'));
               
               return (
-                <TiltKpiCard fillHeight={false}>
+                <TiltKpiCard fillHeight={false} delayMs={250}>
                 <Card className="kpi-interactive-card border border-slate-200 dark:border-slate-800 bg-card flex flex-col h-fit rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
                 <DayCardHeader title="Branch Workforce Distribution" wrapperClassName="px-5 pt-5" />
                 <CardContent className="px-5 pb-5 pt-0 flex flex-col">
@@ -1357,7 +1424,7 @@ export default function WorkforceInsights() {
           })()}
 
           {/* Temporary Branch Assignments Summary */}
-          <TiltKpiCard fillHeight={false}>
+          <TiltKpiCard fillHeight={false} delayMs={300}>
           <Card className="kpi-interactive-card border border-slate-200 dark:border-slate-800 bg-card flex flex-col h-fit rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
             <DayCardHeader
               title="Temporary Branch Assignment"
@@ -1522,7 +1589,7 @@ export default function WorkforceInsights() {
           </div>
 
 
-          <TiltKpiCard fillHeight={false} className="col-span-1">
+          <TiltKpiCard fillHeight={false} delayMs={280} className="col-span-1">
           <Card className="kpi-interactive-card h-fit border border-slate-200 dark:border-slate-800 bg-card flex flex-col rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
             <DayCardHeader
               title="Team Availability"
@@ -1680,7 +1747,7 @@ export default function WorkforceInsights() {
 
         {!['head_of_department', 'branch_leader'].includes(role) && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <TiltKpiCard className="col-span-1">
+          <TiltKpiCard delayMs={320} className="col-span-1">
           <Card className="kpi-interactive-card h-full border border-slate-200 dark:border-slate-800 bg-card rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
             <DayCardHeader title="Leave Monitoring" wrapperClassName="px-5 pt-5" />
             <CardContent className="px-4 sm:px-5 pb-4 sm:pb-5 pt-0">
@@ -1748,7 +1815,7 @@ export default function WorkforceInsights() {
 
           {/* Late Arrivals Today — Redesigned & Placed in Previous Employee Performance Slot */}
           {isAdminRole && (
-            <TiltKpiCard className="col-span-1 lg:col-span-2">
+            <TiltKpiCard delayMs={360} className="col-span-1 lg:col-span-2">
             <Card className="kpi-interactive-card h-full border border-slate-200 dark:border-slate-800 bg-card flex flex-col p-4 sm:p-5 rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <DayCardHeader title="Late Arrivals Today" />
 
@@ -3048,7 +3115,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
   };
 
   return (
-    <div key={`month-view-${year}-${month}`} className="space-y-6 page-transition-enter">
+    <div key={`month-view-${year}-${month}`} className="workforce-insights-view space-y-6 analytics-panel-enter">
        {/* PRIMARY SECTION — Compact 1x6 Monthly KPI Grid */}
        <div>
          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
@@ -3207,7 +3274,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
 
          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6 items-start">
            <div className="lg:col-span-2 flex flex-col gap-6">
-            <TiltKpiCard fillHeight={false} disableTilt>
+            <TiltKpiCard fillHeight={false} disableTilt delayMs={220}>
             <Card className="kpi-interactive-card p-5 bg-card border border-slate-100 dark:border-slate-700 flex flex-col relative overflow-hidden rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div className="flex flex-col">
@@ -3531,7 +3598,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
             </Card>
             </TiltKpiCard>
            
-           <TiltKpiCard fillHeight={false}>
+           <TiltKpiCard fillHeight={false} delayMs={280}>
            <Card className="kpi-interactive-card p-5 border border-slate-200 dark:border-slate-800 bg-card flex flex-col rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <div className="flex items-center mb-6 border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div className="flex flex-col">
@@ -3560,7 +3627,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
            
            
             <div className="lg:col-span-1 flex flex-col gap-6">
-              <TiltKpiCard fillHeight={false}>
+              <TiltKpiCard fillHeight={false} delayMs={250}>
               <Card className="kpi-interactive-card p-5 border border-slate-100 dark:border-slate-700 bg-card flex flex-col rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <div className="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div className="flex flex-col">
@@ -3621,7 +3688,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
              
              {/* Missing Punch KPI Card */}
              {data?.performance?.missingPunchEmployees && (
-               <TiltKpiCard kpiRgb="239, 68, 68" fillHeight={false}>
+               <TiltKpiCard kpiRgb="239, 68, 68" fillHeight={false} delayMs={300}>
                <MissingPunchCard 
                  employees={data.performance.missingPunchEmployees} 
                  indicator={data.performance.missingPunchIndicator || "Same as last month"} 
@@ -3631,7 +3698,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
              
              {/* Total Absent KPI Card */}
              {data?.performance?.absentEmployees && (
-               <TiltKpiCard kpiRgb="239, 68, 68" fillHeight={false}>
+               <TiltKpiCard kpiRgb="239, 68, 68" fillHeight={false} delayMs={350}>
                <TotalAbsentCard 
                  employees={data.performance.absentEmployees} 
                />
@@ -3644,7 +3711,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
        {/* SECONDARY SECTION */}
        <div>
          {/* Employee Performance & Attendance Ranking (Month View Only) */}
-         <TiltKpiCard fillHeight={false} className="w-full mb-6">
+         <TiltKpiCard fillHeight={false} delayMs={340} className="w-full mb-6">
          <Card className="kpi-interactive-card w-full border border-slate-200 dark:border-slate-800 bg-card rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
            <CardHeader className="p-5 border-b border-slate-100 dark:border-slate-800 pb-4">
              <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Employee Performance &amp; Attendance</CardTitle>
@@ -4027,15 +4094,15 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                  const cancelled = currentOutstation.cancelled ?? currentOutstation.cancelledEvents ?? currentOutstation.cancelledTrips ?? 0;
                  return (
                    <>
-                     <div className="flex flex-col items-center justify-center py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-800/30">
+                     <div className="analytics-stat-pill flex flex-col items-center justify-center py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-800/30">
                        <span className="text-[32px] font-black text-[#1E293B] dark:text-white leading-none mb-2">{completed}</span>
                        <span className="text-[10px] font-bold text-foreground uppercase tracking-widest text-center">Completed</span>
                      </div>
-                     <div className="flex flex-col items-center justify-center py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-800/30">
+                     <div className="analytics-stat-pill flex flex-col items-center justify-center py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-800/30">
                        <span className="text-[32px] font-black text-[#1E293B] dark:text-white leading-none mb-2">{upcoming}</span>
                        <span className="text-[10px] font-bold text-foreground uppercase tracking-widest text-center">Upcoming</span>
                      </div>
-                     <div className="flex flex-col items-center justify-center py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-800/30">
+                     <div className="analytics-stat-pill flex flex-col items-center justify-center py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-800/30">
                        <span className="text-[32px] font-black text-[#1E293B] dark:text-white leading-none mb-2">{cancelled}</span>
                        <span className="text-[10px] font-bold text-foreground uppercase tracking-widest text-center">Cancelled</span>
                      </div>
@@ -4084,17 +4151,17 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
              </div>
              
              <div className="grid grid-cols-2 gap-3 flex-1">
-               <div className="flex flex-col justify-center items-center py-2 bg-[#DCFCE7] dark:bg-emerald-950/40 border border-transparent dark:border-emerald-800/40 rounded-[24px] shadow-[0_4px_20px_rgb(0,0,0,0.04)]">
+               <div className="analytics-stat-pill flex flex-col justify-center items-center py-2 bg-[#DCFCE7] dark:bg-emerald-950/40 border border-transparent dark:border-emerald-800/40 rounded-[24px] shadow-[0_4px_20px_rgb(0,0,0,0.04)]">
                  <span className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mb-0.5">+{movement.newJoiners || 0}</span>
                  <p className="text-[10px] font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">New Joiners</p>
                  <p className="text-[8px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{month === 'all' ? year : new Date(parseInt(year), parseInt(month) - 1).toLocaleString('en-US', {month: 'short', year: 'numeric'})}</p>
                </div>
-               <div className="flex flex-col justify-center items-center py-2 bg-[#FEE2E2] dark:bg-rose-950/40 border border-transparent dark:border-rose-800/40 rounded-[24px] shadow-[0_4px_20px_rgb(0,0,0,0.04)]">
+               <div className="analytics-stat-pill flex flex-col justify-center items-center py-2 bg-[#FEE2E2] dark:bg-rose-950/40 border border-transparent dark:border-rose-800/40 rounded-[24px] shadow-[0_4px_20px_rgb(0,0,0,0.04)]">
                  <span className="text-2xl font-black text-rose-700 dark:text-rose-300 mb-0.5">-{movement.resigned || 0}</span>
                  <p className="text-[10px] font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wider">Resigned</p>
                  <p className="text-[8px] font-bold text-rose-600 dark:text-rose-400 mt-0.5">{month === 'all' ? year : new Date(parseInt(year), parseInt(month) - 1).toLocaleString('en-US', {month: 'short', year: 'numeric'})}</p>
                </div>
-               <div className="col-span-2 flex flex-col justify-center items-center py-2 bg-[#F8FAFC] dark:bg-slate-800/60 border border-transparent dark:border-slate-700 rounded-[24px] shadow-[0_4px_20px_rgb(0,0,0,0.04)] text-center">
+               <div className="analytics-stat-pill col-span-2 flex flex-col justify-center items-center py-2 bg-[#F8FAFC] dark:bg-slate-800/60 border border-transparent dark:border-slate-700 rounded-[24px] shadow-[0_4px_20px_rgb(0,0,0,0.04)] text-center">
                  <span className="text-xl font-black text-slate-700 dark:text-slate-200 mb-0.5">{movement.transferred || 0}</span>
                  <p className="text-[9px] font-bold text-foreground uppercase tracking-wider">Transferred</p>
                </div>
@@ -4109,7 +4176,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
 
         {/* Row 3: Employees Requiring Attention */}
          <div className="w-full mb-6">
-           <TiltKpiCard fillHeight={false}>
+           <TiltKpiCard fillHeight={false} delayMs={420}>
            <EmployeesRequiringAttentionCard
              data={data.performance?.attentionEmployees || []}
              variant="grid"
