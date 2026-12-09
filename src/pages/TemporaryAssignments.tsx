@@ -281,7 +281,7 @@ const TemporaryAssignments = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         {/* KPI Card 1: Active Assignments */}
-        <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-4 sm:p-6 flex items-center hover:shadow-md transition-all">
+        <div className="ui-stat-card relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-4 sm:p-6 flex items-center">
           {/* Left vertical colored accent bar */}
           <div className="absolute left-0 top-0 bottom-0 w-2 bg-[#942392] rounded-l-2xl" />
 
@@ -305,7 +305,7 @@ const TemporaryAssignments = () => {
         </div>
 
         {/* KPI Card 2: Upcoming Assignments */}
-        <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-4 sm:p-6 flex items-center hover:shadow-md transition-all">
+        <div className="ui-stat-card relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-4 sm:p-6 flex items-center">
           {/* Left vertical colored accent bar */}
           <div className="absolute left-0 top-0 bottom-0 w-2 bg-amber-500 rounded-l-2xl" />
 
@@ -329,7 +329,7 @@ const TemporaryAssignments = () => {
         </div>
 
         {/* KPI Card 3: Completed Assignments */}
-        <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-4 sm:p-6 flex items-center hover:shadow-md transition-all">
+        <div className="ui-stat-card relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-4 sm:p-6 flex items-center">
           {/* Left vertical colored accent bar */}
           <div className="absolute left-0 top-0 bottom-0 w-2 bg-emerald-500 rounded-l-2xl" />
 

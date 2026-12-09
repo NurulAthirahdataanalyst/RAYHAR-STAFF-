@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Layers, Check, Loader2, Building2 } from 'lucide-react';
+import { Layers, Check, Loader2, Building2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCompany } from '../../../contexts/CompanyContext';
 import { multiCompanyApi } from '../../../services/multiCompanyApi';
@@ -54,6 +54,11 @@ export const Tab5_DepartmentMgmt: React.FC = () => {
       ) || null
     );
   }, [departments, departmentParam]);
+
+  const totalDepartmentEmployees = useMemo(
+    () => departments.reduce((sum, d) => sum + Number(d.employee_count || 0), 0),
+    [departments]
+  );
 
   const fetchDepts = async (cId: number) => {
     try {
@@ -121,6 +126,43 @@ export const Tab5_DepartmentMgmt: React.FC = () => {
               <span className="font-black text-[#942392] dark:text-purple-200 uppercase tracking-wide">
                 {companies.find(c => c.id === selectedCompanyId)?.company_name || activeCompany?.company_name || 'Rayhar Travels'}
               </span>
+            </div>
+          </div>
+
+          {/* KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* KPI Card 1: Total Department */}
+            <div className="ui-stat-card relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-4 sm:p-6 flex items-center">
+              <div className="absolute left-0 top-0 bottom-0 w-2 bg-[#942392] rounded-l-2xl" />
+              <div className="pl-3 pr-4 sm:pr-6 flex items-center justify-center shrink-0">
+                <Layers className="w-10 h-10 sm:w-11 sm:h-11 text-[#942392]" strokeWidth={2.2} />
+              </div>
+              <div className="h-11 sm:h-12 w-[1px] bg-slate-200 dark:bg-slate-700 mr-5 sm:mr-6 shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 truncate">
+                  Total Department
+                </span>
+                <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-0.5">
+                  {loading ? <Skeleton className="h-8 w-12 mt-1" /> : departments.length}
+                </span>
+              </div>
+            </div>
+
+            {/* KPI Card 2: Total Employees (Department) */}
+            <div className="ui-stat-card relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-4 sm:p-6 flex items-center">
+              <div className="absolute left-0 top-0 bottom-0 w-2 bg-emerald-500 rounded-l-2xl" />
+              <div className="pl-3 pr-4 sm:pr-6 flex items-center justify-center shrink-0">
+                <Users className="w-10 h-10 sm:w-11 sm:h-11 text-emerald-500" strokeWidth={2.2} />
+              </div>
+              <div className="h-11 sm:h-12 w-[1px] bg-slate-200 dark:bg-slate-700 mr-5 sm:mr-6 shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 truncate">
+                  Total Employees (Department)
+                </span>
+                <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-0.5">
+                  {loading ? <Skeleton className="h-8 w-12 mt-1" /> : totalDepartmentEmployees}
+                </span>
+              </div>
             </div>
           </div>
 
