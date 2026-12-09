@@ -1490,7 +1490,7 @@ export default function AttendanceDashboard() {
                 },
               ];
             })().map((k, i) => (
-                <div key={i} className={`kpi-card-bottom-shadow relative overflow-hidden border border-gray-200 dark:border-slate-800/80 shadow-sm border-l-4 ${k.borderLeft} bg-card rounded-md p-4 flex flex-col justify-between h-[150px] transition-all duration-300 cursor-pointer hover:-translate-y-1 ${k.hoverClass}`}>
+                <div key={i} className={`kpi-card-bottom-shadow relative overflow-hidden border border-gray-200 dark:border-slate-800/80 shadow-sm border-l-4 ${k.borderLeft} bg-card rounded-md p-4 flex flex-col justify-between h-[150px] cursor-pointer ${k.hoverClass}`}>
                 <div className="flex items-start justify-between">
                   <div className={`p-2 rounded-lg ${k.bg} ${k.color}`}>
                     {k.icon}
@@ -1518,7 +1518,7 @@ export default function AttendanceDashboard() {
                       {/* Pill-shaped Progress Bar */}
                       <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden flex items-center">
                         <div 
-                          className={`h-full ${k.barBg} transition-all duration-500`} 
+                          className={`analytics-progress-bar h-full ${k.barBg} transition-all duration-500`} 
                           style={{ width: k.val }}
                         />
                       </div>

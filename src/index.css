@@ -1316,7 +1316,8 @@ button.analytics-card.analytics-card-btn:active {
 
 /* Global dashboard & page card entrance + hover animations (excludes TiltKpiCard .kpi-interactive-card to prevent double borders) */
 main .ui-card:not(.kpi-interactive-card):not(.no-card-anim),
-main .ui-stat-card:not(.no-card-anim) {
+main .ui-stat-card:not(.no-card-anim),
+main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim) {
   animation: analytics-card-fade-up 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   animation-delay: var(--card-delay, 0ms);
   transition:
@@ -1329,13 +1330,15 @@ main .ui-stat-card:not(.no-card-anim) {
 }
 
 main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(.overflow-visible),
-main .ui-stat-card:not(.no-card-anim):not(.overflow-visible) {
+main .ui-stat-card:not(.no-card-anim):not(.overflow-visible),
+main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(.overflow-visible) {
   position: relative;
   overflow: hidden;
 }
 
 main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(.overflow-visible)::after,
-main .ui-stat-card:not(.no-card-anim):not(.overflow-visible)::after {
+main .ui-stat-card:not(.no-card-anim):not(.overflow-visible)::after,
+main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(.overflow-visible)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1352,7 +1355,8 @@ main .ui-stat-card:not(.no-card-anim):not(.overflow-visible)::after {
 }
 
 .dark main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(.overflow-visible)::after,
-.dark main .ui-stat-card:not(.no-card-anim):not(.overflow-visible)::after {
+.dark main .ui-stat-card:not(.no-card-anim):not(.overflow-visible)::after,
+.dark main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(.overflow-visible)::after {
   background: linear-gradient(
     115deg,
     transparent 30%,
@@ -1362,7 +1366,8 @@ main .ui-stat-card:not(.no-card-anim):not(.overflow-visible)::after {
 }
 
 main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):hover,
-main .ui-stat-card:not(.no-card-anim):hover {
+main .ui-stat-card:not(.no-card-anim):hover,
+main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):hover {
   transform: translate3d(0, -3px, 0);
   box-shadow:
     0 12px 24px -8px rgba(15, 23, 42, 0.1),
@@ -1370,14 +1375,16 @@ main .ui-stat-card:not(.no-card-anim):hover {
 }
 
 .dark main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):hover,
-.dark main .ui-stat-card:not(.no-card-anim):hover {
+.dark main .ui-stat-card:not(.no-card-anim):hover,
+.dark main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):hover {
   box-shadow:
     0 14px 28px -8px rgba(0, 0, 0, 0.45),
     0 4px 12px -4px rgba(0, 0, 0, 0.25) !important;
 }
 
 main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(.overflow-visible):hover::after,
-main .ui-stat-card:not(.no-card-anim):not(.overflow-visible):hover::after {
+main .ui-stat-card:not(.no-card-anim):not(.overflow-visible):hover::after,
+main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(.overflow-visible):hover::after {
   transform: translateX(115%);
 }
 
@@ -1409,6 +1416,7 @@ main .grid > :nth-child(8) { --card-delay: 355ms; }
 @media print {
   main .ui-card,
   main .ui-stat-card,
+  main .kpi-card-bottom-shadow,
   .analytics-panel-enter,
   .analytics-card-enter,
   .analytics-progress > div,
@@ -1418,6 +1426,7 @@ main .grid > :nth-child(8) { --card-delay: 355ms; }
   }
   main .ui-card::after,
   main .ui-stat-card::after,
+  main .kpi-card-bottom-shadow::after,
   .analytics-card::after {
     display: none !important;
   }
@@ -1429,7 +1438,8 @@ main .grid > :nth-child(8) { --card-delay: 355ms; }
   .analytics-progress > div,
   .analytics-progress-bar,
   main .ui-card:not(.kpi-interactive-card):not(.no-card-anim),
-  main .ui-stat-card:not(.no-card-anim) {
+  main .ui-stat-card:not(.no-card-anim),
+  main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim) {
     animation: none !important;
   }
   .analytics-card,
@@ -1438,13 +1448,16 @@ main .grid > :nth-child(8) { --card-delay: 355ms; }
   main .ui-card:not(.kpi-interactive-card):not(.no-card-anim),
   main .ui-card:not(.kpi-interactive-card):not(.no-card-anim)::after,
   main .ui-stat-card:not(.no-card-anim),
-  main .ui-stat-card:not(.no-card-anim)::after {
+  main .ui-stat-card:not(.no-card-anim)::after,
+  main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim),
+  main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim)::after {
     transition: none !important;
   }
   .analytics-card:hover,
   .analytics-stat-pill:hover,
   main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):hover,
-  main .ui-stat-card:not(.no-card-anim):hover {
+  main .ui-stat-card:not(.no-card-anim):hover,
+  main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):hover {
     transform: none !important;
   }
 }

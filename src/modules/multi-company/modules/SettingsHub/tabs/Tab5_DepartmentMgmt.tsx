@@ -1,20 +1,24 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Layers, Plus, Users, Check, Loader2, Building2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Layers, Check, Loader2, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCompany } from '../../../contexts/CompanyContext';
 import { multiCompanyApi } from '../../../services/multiCompanyApi';
 import { CompanyDepartment } from '../../../types/multiCompany.types';
 import PageActions from '@/components/layout/PageActions';
+import { DepartmentDetailView } from '@/components/departments/DepartmentDetailView';
 
 export const Tab5_DepartmentMgmt: React.FC = () => {
   const { companies, activeCompany } = useCompany();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const departmentParam = searchParams.get('department');
+
   const [selectedCompanyId, setSelectedCompanyId] = useState<number>(activeCompany?.id || 1);
   const [departments, setDepartments] = useState<CompanyDepartment[]>([]);
   const [loading, setLoading] = useState(false);
@@ -27,6 +31,29 @@ export const Tab5_DepartmentMgmt: React.FC = () => {
   useEffect(() => {
     if (activeCompany) setSelectedCompanyId(activeCompany.id);
   }, [activeCompany]);
+
+  useEffect(() => {
+    const handler = (e: any) => {
+      if (e.detail?.company?.id) {
+        setSelectedCompanyId(e.detail.company.id);
+        setSearchParams({});
+      }
+    };
+    window.addEventListener('rayhar_company_switched', handler);
+    return () => window.removeEventListener('rayhar_company_switched', handler);
+  }, []);
+
+  const selectedDepartment = useMemo(() => {
+    if (!departmentParam) return null;
+    const q = departmentParam.trim().toLowerCase();
+    return (
+      departments.find(
+        (d) =>
+          (d.name || '').trim().toLowerCase() === q ||
+          (d.code || '').trim().toLowerCase() === q
+      ) || null
+    );
+  }, [departments, departmentParam]);
 
   const fetchDepts = async (cId: number) => {
     try {
@@ -68,85 +95,100 @@ export const Tab5_DepartmentMgmt: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <PageActions>
-        <Button
-          onClick={() => setModalOpen(true)}
-          className="bg-[#942392] hover:bg-[#800A7A] text-white font-black text-xs uppercase tracking-wider shadow-sm h-9 px-4 rounded-xl cursor-pointer"
-        >
-          Create Department
-        </Button>
-      </PageActions>
+      {selectedDepartment ? (
+        <DepartmentDetailView
+          department={selectedDepartment}
+          companyId={selectedCompanyId}
+          onBack={() => setSearchParams({})}
+          onRefreshDepartments={() => fetchDepts(selectedCompanyId)}
+        />
+      ) : (
+        <>
+          <PageActions>
+            <Button
+              onClick={() => setModalOpen(true)}
+              className="bg-[#942392] hover:bg-[#800A7A] text-white font-black text-xs uppercase tracking-wider shadow-sm h-9 px-4 rounded-xl cursor-pointer"
+            >
+              Create Department
+            </Button>
+          </PageActions>
 
-      {/* Active Company Context Badge */}
-      <div className="flex items-center">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#942392]/10 dark:bg-purple-950/40 border border-[#942392]/20 text-xs font-bold text-foreground">
-          <Building2 className="w-3.5 h-3.5 text-[#942392] dark:text-purple-300 shrink-0" />
-          <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Active Company:</span>
-          <span className="font-black text-[#942392] dark:text-purple-200 uppercase tracking-wide">
-            {companies.find(c => c.id === selectedCompanyId)?.company_name || activeCompany?.company_name || 'Rayhar Travels'}
-          </span>
-        </div>
-      </div>
+          {/* Active Company Context Badge */}
+          <div className="flex items-center">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#942392]/10 dark:bg-purple-950/40 border border-[#942392]/20 text-xs font-bold text-foreground">
+              <Building2 className="w-3.5 h-3.5 text-[#942392] dark:text-purple-300 shrink-0" />
+              <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Active Company:</span>
+              <span className="font-black text-[#942392] dark:text-purple-200 uppercase tracking-wide">
+                {companies.find(c => c.id === selectedCompanyId)?.company_name || activeCompany?.company_name || 'Rayhar Travels'}
+              </span>
+            </div>
+          </div>
 
-      {/* Departments Table */}
-      <Card className="border border-border dark:border-neutral-800 shadow-xs bg-white/70 dark:bg-card/70 backdrop-blur-md rounded-2xl overflow-hidden">
-        {loading ? (
-          <div className="p-6 space-y-3">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex items-center justify-between gap-4 py-3 border-b border-border/40 last:border-0">
-                <Skeleton className="h-4 w-16 rounded" />
-                <Skeleton className={`h-4 ${i % 2 === 0 ? 'w-44' : 'w-36'} rounded`} />
-                <Skeleton className="h-4 w-16 rounded" />
-                <Skeleton className="h-5 w-20 rounded-full" />
-              </div>
-            ))}
-          </div>
-        ) : departments.length === 0 ? (
-          <div className="p-10 text-center space-y-2">
-            <Layers className="w-8 h-8 mx-auto text-muted-foreground/30" />
-            <p className="text-xs text-muted-foreground font-medium">
-              No departments configured yet for {companies.find(c => c.id === selectedCompanyId)?.company_name}.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-muted/50 dark:bg-neutral-800/60 border-b border-border dark:border-neutral-800 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">
-                <tr>
-                  <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Code</th>
-                  <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Department Name</th>
-                  <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Headcount</th>
-                  <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40 dark:divide-neutral-800/40">
-                {departments.map((d) => (
-                  <tr key={d.id} className="hover:bg-muted/40 dark:hover:bg-neutral-800/40 transition-colors">
-                    <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
-                        {d.code || '—'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-sm font-bold text-black dark:text-white">
-                      {d.name}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-[#942392]/30 bg-[#942392]/10 text-[#942392] dark:text-[#f885d5]">
-                        {d.employee_count || 0} Staff
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                        Active
-                      </span>
-                    </td>
-                  </tr>
+          {/* Departments Table */}
+          <Card className="border border-border dark:border-neutral-800 shadow-xs bg-white/70 dark:bg-card/70 backdrop-blur-md rounded-2xl overflow-hidden">
+            {loading ? (
+              <div className="p-6 space-y-3">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="flex items-center justify-between gap-4 py-3 border-b border-border/40 last:border-0">
+                    <Skeleton className="h-4 w-16 rounded" />
+                    <Skeleton className={`h-4 ${i % 2 === 0 ? 'w-44' : 'w-36'} rounded`} />
+                    <Skeleton className="h-4 w-16 rounded" />
+                    <Skeleton className="h-5 w-20 rounded-full" />
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+              </div>
+            ) : departments.length === 0 ? (
+              <div className="p-10 text-center space-y-2">
+                <Layers className="w-8 h-8 mx-auto text-muted-foreground/30" />
+                <p className="text-xs text-muted-foreground font-medium">
+                  No departments configured yet for {companies.find(c => c.id === selectedCompanyId)?.company_name}.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-muted/50 dark:bg-neutral-800/60 border-b border-border dark:border-neutral-800 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">
+                    <tr>
+                      <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Code</th>
+                      <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Department Name</th>
+                      <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Headcount</th>
+                      <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-black dark:text-white">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/40 dark:divide-neutral-800/40">
+                    {departments.map((d) => (
+                      <tr
+                        key={d.id}
+                        onClick={() => setSearchParams({ department: d.name })}
+                        className="cursor-pointer hover:bg-muted/40 dark:hover:bg-neutral-800/40 transition-colors group"
+                      >
+                        <td className="px-4 py-3.5">
+                          <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                            {d.code || '—'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-sm font-bold text-black dark:text-white group-hover:text-[#942392] dark:group-hover:text-purple-300 transition-colors">
+                          {d.name}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-[#942392]/30 bg-[#942392]/10 text-[#942392] dark:text-[#f885d5]">
+                            {d.employee_count || 0} Staff
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                            Active
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
 
       {/* Create Department Dialog */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
