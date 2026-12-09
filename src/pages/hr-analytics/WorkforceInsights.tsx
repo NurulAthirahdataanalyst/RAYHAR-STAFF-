@@ -117,57 +117,9 @@ const KPI_INTERACTIVE_STYLES = `
     cursor: pointer;
     transition: border-color 200ms ease;
   }
-  .workforce-insights-view .kpi-interactive-card {
-    overflow: hidden;
-    transition:
-      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 200ms ease,
-      background-color 220ms ease;
-  }
-  .workforce-insights-view .kpi-interactive-card::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      115deg,
-      transparent 30%,
-      rgba(255, 255, 255, 0.35) 50%,
-      transparent 70%
-    );
-    transform: translateX(-115%);
-    transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
-    pointer-events: none;
-    z-index: 1;
-  }
-  .dark .workforce-insights-view .kpi-interactive-card::after {
-    background: linear-gradient(
-      115deg,
-      transparent 30%,
-      rgba(255, 255, 255, 0.06) 50%,
-      transparent 70%
-    );
-  }
   .kpi-tilt-scene:hover .kpi-interactive-card,
   .kpi-interactive-card:hover {
     border-color: rgba(var(--kpi-rgb, 148, 35, 146), 0.35);
-  }
-  .workforce-insights-view .kpi-tilt-scene:hover .kpi-interactive-card,
-  .workforce-insights-view .kpi-interactive-card:hover {
-    transform: translate3d(0, -3px, 0);
-    box-shadow:
-      0 12px 24px -8px rgba(15, 23, 42, 0.1),
-      0 4px 10px -4px rgba(15, 23, 42, 0.05) !important;
-  }
-  .dark .workforce-insights-view .kpi-tilt-scene:hover .kpi-interactive-card,
-  .dark .workforce-insights-view .kpi-interactive-card:hover {
-    box-shadow:
-      0 14px 28px -8px rgba(0, 0, 0, 0.45),
-      0 4px 12px -4px rgba(0, 0, 0, 0.25) !important;
-  }
-  .workforce-insights-view .kpi-tilt-scene:hover .kpi-interactive-card::after,
-  .workforce-insights-view .kpi-interactive-card:hover::after {
-    transform: translateX(115%);
   }
   .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(1) { --card-delay: 40ms; }
   .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(2) { --card-delay: 85ms; }
@@ -179,9 +131,7 @@ const KPI_INTERACTIVE_STYLES = `
   .workforce-insights-view .grid > .kpi-tilt-scene:nth-child(8) { --card-delay: 355ms; }
   @media (prefers-reduced-motion: reduce) {
     .kpi-tilt-carrier,
-    .kpi-tilt-carrier.is-live,
-    .workforce-insights-view .kpi-interactive-card,
-    .workforce-insights-view .kpi-interactive-card::after {
+    .kpi-tilt-carrier.is-live {
       transition: none;
       transform: none;
       will-change: auto;

@@ -64,12 +64,14 @@ export function TiltKpiCard({
   kpiRgb = "148, 35, 146",
   fillHeight = true,
   disableTilt = false,
+  delayMs,
   className = "",
 }: {
   children: ReactNode;
   kpiRgb?: string;
   fillHeight?: boolean;
   disableTilt?: boolean;
+  delayMs?: number;
   className?: string;
 }) {
   const sceneRef = useRef<HTMLDivElement | null>(null);
@@ -126,8 +128,11 @@ export function TiltKpiCard({
   return (
     <div
       ref={sceneRef}
-      className={`kpi-tilt-scene ${fillHeight ? "h-full" : "h-fit"} ${className}`}
-      style={{ ["--kpi-rgb" as string]: kpiRgb }}
+      className={`kpi-tilt-scene analytics-card-enter ${fillHeight ? "h-full" : "h-fit"} ${className}`}
+      style={{
+        ["--kpi-rgb" as string]: kpiRgb,
+        ...(delayMs !== undefined ? { ["--card-delay" as string]: `${delayMs}ms` } : {}),
+      }}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >

@@ -42,7 +42,7 @@ export default function StatCard({
 }: StatCardProps) {
   
   const currentStyle = variantStyles[variant] || variantStyles.default;
-  const clickableStyle = onClick ? "cursor-pointer transition-transform hover:-translate-y-1 hover:shadow-md" : "";
+  const clickableStyle = onClick ? "cursor-pointer" : "";
 
   const titleHash = Array.from(title || "").reduce((acc, ch, idx) => acc + ch.charCodeAt(0) * (idx + 1), 0);
   const valWidths = ["w-16", "w-24", "w-14", "w-20", "w-28", "w-12"];
@@ -55,7 +55,7 @@ export default function StatCard({
   // Render for Circular Gauge (Attendance Rate)
   if (variant === "gauge") {
     return (
-      <div onClick={onClick} className={`rounded-md p-4 flex items-start justify-between h-full min-h-[130px] ${currentStyle} ${clickableStyle}`}>
+      <div onClick={onClick} className={`ui-stat-card rounded-md p-4 flex items-start justify-between h-full min-h-[130px] ${currentStyle} ${clickableStyle}`}>
         <div className="min-w-0 flex flex-col">
           <div className="min-h-[28px] mb-3">
             <p className="text-[10px] font-bold text-foreground dark:text-foreground uppercase tracking-widest whitespace-normal break-words leading-tight">{title}</p>
@@ -119,7 +119,7 @@ export default function StatCard({
     const iColor = iconColors[variant] || iconColors.default;
 
     return (
-      <div onClick={onClick} className={`rounded-[20px] border shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1 relative overflow-hidden p-5 h-full min-h-[130px] flex flex-col ${analyticsStyle} ${clickableStyle}`}>
+      <div onClick={onClick} className={`ui-stat-card rounded-[20px] border shadow-sm transition-all duration-300 relative overflow-hidden p-5 h-full min-h-[130px] flex flex-col ${analyticsStyle} ${clickableStyle}`}>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <Icon className={`w-5 h-5 ${iColor}`} />
@@ -170,7 +170,7 @@ export default function StatCard({
   }
 
   return (
-    <div onClick={onClick} className={`rounded-md p-4 h-full min-h-[130px] flex flex-col ${currentStyle} ${clickableStyle}`}>
+    <div onClick={onClick} className={`ui-stat-card rounded-md p-4 h-full min-h-[130px] flex flex-col ${currentStyle} ${clickableStyle}`}>
       <div className="flex items-start justify-between gap-2 mb-3 min-h-[28px]">
         <p className={`text-[10px] font-bold uppercase tracking-widest break-words leading-snug w-[75%] ${
           variant === 'maroon' ? 'text-rose-700 dark:text-rose-300' : 

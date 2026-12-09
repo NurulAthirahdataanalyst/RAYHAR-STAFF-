@@ -1314,20 +1314,137 @@ button.analytics-card.analytics-card-btn:active {
   animation: analytics-progress-reveal 750ms cubic-bezier(0.16, 1, 0.3, 1) 280ms backwards;
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* Global dashboard & page card entrance + hover animations (excludes TiltKpiCard .kpi-interactive-card to prevent double borders) */
+main .ui-card:not(.kpi-interactive-card):not(.no-card-anim),
+main .ui-stat-card:not(.no-card-anim) {
+  animation: analytics-card-fade-up 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: var(--card-delay, 0ms);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    opacity 220ms ease;
+}
+
+main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(.overflow-visible),
+main .ui-stat-card:not(.no-card-anim):not(.overflow-visible) {
+  position: relative;
+  overflow: hidden;
+}
+
+main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(.overflow-visible)::after,
+main .ui-stat-card:not(.no-card-anim):not(.overflow-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 70%
+  );
+  transform: translateX(-115%);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dark main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(.overflow-visible)::after,
+.dark main .ui-stat-card:not(.no-card-anim):not(.overflow-visible)::after {
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent 70%
+  );
+}
+
+main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):hover,
+main .ui-stat-card:not(.no-card-anim):hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow:
+    0 12px 24px -8px rgba(15, 23, 42, 0.1),
+    0 4px 10px -4px rgba(15, 23, 42, 0.05) !important;
+}
+
+.dark main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):hover,
+.dark main .ui-stat-card:not(.no-card-anim):hover {
+  box-shadow:
+    0 14px 28px -8px rgba(0, 0, 0, 0.45),
+    0 4px 12px -4px rgba(0, 0, 0, 0.25) !important;
+}
+
+main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(.overflow-visible):hover::after,
+main .ui-stat-card:not(.no-card-anim):not(.overflow-visible):hover::after {
+  transform: translateX(115%);
+}
+
+/* Prevent nested cards from double-animating or double-lifting */
+main .ui-card .ui-card,
+main .ui-card .ui-stat-card {
+  animation: none;
+}
+main .ui-card .ui-card:hover,
+main .ui-card .ui-stat-card:hover {
+  transform: none;
+  box-shadow: none !important;
+}
+main .ui-card .ui-card::after,
+main .ui-card .ui-stat-card::after {
+  display: none;
+}
+
+/* Automatic stagger for cards inside Tailwind grids on all dashboard & inner pages */
+main .grid > :nth-child(1) { --card-delay: 40ms; }
+main .grid > :nth-child(2) { --card-delay: 85ms; }
+main .grid > :nth-child(3) { --card-delay: 130ms; }
+main .grid > :nth-child(4) { --card-delay: 175ms; }
+main .grid > :nth-child(5) { --card-delay: 220ms; }
+main .grid > :nth-child(6) { --card-delay: 265ms; }
+main .grid > :nth-child(7) { --card-delay: 310ms; }
+main .grid > :nth-child(8) { --card-delay: 355ms; }
+
+@media print {
+  main .ui-card,
+  main .ui-stat-card,
   .analytics-panel-enter,
   .analytics-card-enter,
   .analytics-progress > div,
   .analytics-progress-bar {
     animation: none !important;
+    transform: none !important;
+  }
+  main .ui-card::after,
+  main .ui-stat-card::after,
+  .analytics-card::after {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analytics-panel-enter,
+  .analytics-card-enter,
+  .analytics-progress > div,
+  .analytics-progress-bar,
+  main .ui-card:not(.kpi-interactive-card):not(.no-card-anim),
+  main .ui-stat-card:not(.no-card-anim) {
+    animation: none !important;
   }
   .analytics-card,
   .analytics-card::after,
-  .analytics-stat-pill {
+  .analytics-stat-pill,
+  main .ui-card:not(.kpi-interactive-card):not(.no-card-anim),
+  main .ui-card:not(.kpi-interactive-card):not(.no-card-anim)::after,
+  main .ui-stat-card:not(.no-card-anim),
+  main .ui-stat-card:not(.no-card-anim)::after {
     transition: none !important;
   }
   .analytics-card:hover,
-  .analytics-stat-pill:hover {
+  .analytics-stat-pill:hover,
+  main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):hover,
+  main .ui-stat-card:not(.no-card-anim):hover {
     transform: none !important;
   }
 }
