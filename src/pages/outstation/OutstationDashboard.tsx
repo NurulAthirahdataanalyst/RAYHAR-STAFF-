@@ -456,21 +456,21 @@ export default function OutstationDashboard() {
     <div className="animate-in fade-in duration-500 pb-12">
       <div className="py-2">
         <PageActions>
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <MonthPicker
               monthYear={monthYearVal}
               onSelectMonthYear={handleMonthYearChange}
-              className="h-10"
+              className="h-9 sm:h-10 shrink-0"
             />
-            <Button className="rounded-xl px-3.5 py-2 h-9 text-xs font-black uppercase tracking-wider bg-[#942392] hover:bg-[#5e0080] text-white shadow-md flex items-center gap-1.5 shrink-0 w-full sm:w-auto" onClick={() => navigate("/outstation/assignment", { state: { openNew: true } })}>
-              <Plane className="w-3.5 h-3.5" />
+            <Button className="rounded-xl px-3.5 py-2 h-9 sm:h-10 text-xs font-black uppercase tracking-wider bg-[#942392] hover:bg-[#5e0080] text-white shadow-md flex items-center justify-center gap-1.5 flex-1 sm:flex-initial whitespace-nowrap" onClick={() => navigate("/outstation/assignment", { state: { openNew: true } })}>
+              <Plane className="w-3.5 h-3.5 shrink-0" />
               <span>New Assignment</span>
             </Button>
           </div>
         </PageActions>
 
         {/* ROW 1: Enterprise Analytics-Style KPI Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6">
             {/* 1. Total Outstation */}
             <Card className="border border-purple-200 dark:border-purple-900/60 shadow-[0_6px_16px_-2px_rgba(0,0,0,0.08)] dark:shadow-[0_6px_16px_-2px_rgba(0,0,0,0.4)] bg-purple-50/60 dark:bg-purple-950/30 group relative overflow-hidden flex flex-col justify-between rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <div className="absolute -right-3 -top-3 opacity-15 dark:opacity-25 transition-transform duration-500 ease-out group-hover:scale-115 group-hover:rotate-6 group-hover:-translate-y-1.5 pointer-events-none">
@@ -478,9 +478,9 @@ export default function OutstationDashboard() {
               </div>
               <CardContent className="p-4 relative z-10 flex flex-col h-full justify-between">
                 <div>
-                  <div className="flex items-center gap-1.5 mb-2">
+                  <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-[#942392] shadow-xs"></div>
-                    <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Total Outstation</span>
+                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Total Outstation</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -505,9 +505,9 @@ export default function OutstationDashboard() {
               </div>
               <CardContent className="p-4 relative z-10 flex flex-col h-full justify-between">
                 <div>
-                  <div className="flex items-center gap-1.5 mb-2">
+                  <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-emerald-500 shadow-xs"></div>
-                    <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Active Outstation</span>
+                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Active Outstation</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -532,9 +532,9 @@ export default function OutstationDashboard() {
               </div>
               <CardContent className="p-4 relative z-10 flex flex-col h-full justify-between">
                 <div>
-                  <div className="flex items-center gap-1.5 mb-2">
+                  <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-orange-500 shadow-xs"></div>
-                    <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Departing Today</span>
+                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Departing Today</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -559,9 +559,9 @@ export default function OutstationDashboard() {
               </div>
               <CardContent className="p-4 relative z-10 flex flex-col h-full justify-between">
                 <div>
-                  <div className="flex items-center gap-1.5 mb-2">
+                  <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-blue-500 shadow-xs"></div>
-                    <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Returning Today</span>
+                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Returning Today</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -586,9 +586,9 @@ export default function OutstationDashboard() {
               </div>
               <CardContent className="p-4 relative z-10 flex flex-col h-full justify-between">
                 <div>
-                  <div className="flex items-center gap-1.5 mb-2">
+                  <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-purple-500 shadow-xs"></div>
-                    <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Upcoming Events</span>
+                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Upcoming Events</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -613,9 +613,9 @@ export default function OutstationDashboard() {
               </div>
               <CardContent className="p-4 relative z-10 flex flex-col h-full justify-between">
                 <div>
-                  <div className="flex items-center gap-1.5 mb-2">
+                  <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-amber-500 shadow-xs"></div>
-                    <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Employees Scheduled</span>
+                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Employees Scheduled</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />

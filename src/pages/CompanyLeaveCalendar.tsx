@@ -336,24 +336,24 @@ const CompanyLeaveCalendar = () => {
 
       {/* Dialog for Add/Edit */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-lg p-0 overflow-hidden border-none shadow-2xl bg-card rounded-[24px] [&>button]:text-white [&>button]:top-5 [&>button]:right-5">
-          <DialogHeader className="bg-[#942392] px-6 py-5 flex flex-row items-center justify-between">
-            <DialogTitle className="text-white font-black text-xl">{editingId ? "Edit Company Leave" : "Add Company Leave"}</DialogTitle>
+        <DialogContent className="w-[calc(100vw-2.5rem)] max-w-[360px] sm:max-w-lg p-0 overflow-hidden border-none shadow-2xl bg-card rounded-2xl sm:rounded-[24px] [&>button]:text-white [&>button]:top-4 [&>button]:right-4 sm:[&>button]:top-5 sm:[&>button]:right-5">
+          <DialogHeader className="bg-[#942392] px-5 py-4 pr-11 sm:px-6 sm:py-5 text-left flex flex-row items-center justify-between">
+            <DialogTitle className="text-white font-black text-base sm:text-xl">{editingId ? "Edit Company Leave" : "Add Company Leave"}</DialogTitle>
           </DialogHeader>
-          <div className="p-6 pt-4 space-y-6 max-h-[75vh] overflow-y-auto">
-            <div className="grid gap-3">
-              <Label>Leave Name (e.g. Hari Raya, Company Trip)</Label>
+          <div className="p-4 sm:p-6 pt-4 space-y-4 sm:space-y-5 max-h-[72vh] overflow-y-auto">
+            <div className="grid gap-2">
+              <Label className="text-xs sm:text-sm">Leave Name (e.g. Hari Raya, Company Trip)</Label>
               <Input 
                 value={formData.leave_name} 
                 onChange={(e) => setFormData({ ...formData, leave_name: e.target.value.toUpperCase() })} 
                 placeholder="HOLIDAY NAME"
-                className="uppercase"
+                className="uppercase h-9 sm:h-10 text-xs sm:text-sm"
               />
             </div>
             
-            <div className="grid grid-cols-2 gap-6">
-              <div className="grid gap-3">
-                <Label>Start Date</Label>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5">
+              <div className="grid gap-2 min-w-0">
+                <Label className="text-xs sm:text-sm">Start Date</Label>
                 <DatePickerInput 
                   value={formData.start_date} 
                   onChange={(val) => {
@@ -366,8 +366,8 @@ const CompanyLeaveCalendar = () => {
                   placeholder="dd/mm/yyyy"
                 />
               </div>
-              <div className="grid gap-3">
-                <Label>End Date</Label>
+              <div className="grid gap-2 min-w-0">
+                <Label className="text-xs sm:text-sm">End Date</Label>
                 <DatePickerInput 
                   minDate={formData.start_date || undefined}
                   value={formData.end_date} 
@@ -397,11 +397,11 @@ const CompanyLeaveCalendar = () => {
               );
             })()}
 
-            <div className="grid grid-cols-2 gap-6">
-              <div className="grid gap-3">
-                <Label>Leave Type</Label>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5">
+              <div className="grid gap-2 min-w-0">
+                <Label className="text-xs sm:text-sm">Leave Type</Label>
                 <Select value={formData.leave_type} onValueChange={(val) => setFormData({ ...formData, leave_type: val })}>
-                  <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                  <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm"><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Public Holiday">Public Holiday</SelectItem>
                     <SelectItem value="Company Holiday">Company Holiday</SelectItem>
@@ -410,10 +410,10 @@ const CompanyLeaveCalendar = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid gap-3">
-                <Label>Applies To</Label>
+              <div className="grid gap-2 min-w-0">
+                <Label className="text-xs sm:text-sm">Applies To</Label>
                 <Select value={formData.applies_to} onValueChange={(val) => setFormData({ ...formData, applies_to: val })}>
-                  <SelectTrigger><SelectValue placeholder="Select coverage" /></SelectTrigger>
+                  <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm"><SelectValue placeholder="Select coverage" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Staff</SelectItem>
                     <SelectItem value="branch">Specific Branch</SelectItem>
@@ -547,18 +547,19 @@ const CompanyLeaveCalendar = () => {
               <Label htmlFor="is_paid" className="cursor-pointer">This is a paid leave</Label>
             </div>
             
-            <div className="grid gap-3 pt-2">
-              <Label>Remarks (Optional)</Label>
+            <div className="grid gap-2 pt-1">
+              <Label className="text-xs sm:text-sm">Remarks (Optional)</Label>
               <Input 
                 value={formData.remarks || ''} 
                 onChange={(e) => setFormData({ ...formData, remarks: e.target.value })} 
                 placeholder="Additional notes"
+                className="h-9 sm:h-10 text-xs sm:text-sm"
               />
             </div>
           </div>
-          <DialogFooter className="px-6 py-4 border-t border-border/40">
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave} className="bg-purple-600 hover:bg-purple-700">Save Leave</Button>
+          <DialogFooter className="px-4 py-3.5 sm:px-6 sm:py-4 border-t border-border/40 flex-row justify-end gap-2">
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="flex-1 sm:flex-initial h-9 sm:h-10 text-xs sm:text-sm">Cancel</Button>
+            <Button onClick={handleSave} className="flex-1 sm:flex-initial h-9 sm:h-10 text-xs sm:text-sm bg-purple-600 hover:bg-purple-700">Save Leave</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

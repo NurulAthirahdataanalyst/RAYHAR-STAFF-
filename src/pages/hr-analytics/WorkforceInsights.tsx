@@ -26,6 +26,10 @@ import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger }
 import { EmployeesRequiringAttentionCard } from '@/components/shared/EmployeesRequiringAttentionCard';
 import { MissingPunchCard } from "./MissingPunchCard";
 import { TotalAbsentCard } from "./TotalAbsentCard";
+import { calculateTotalWorkingMinutes, calculateStatusClockOut } from "@/utils/workingHoursCalculator";
+import { multiCompanyApi } from "@/modules/multi-company/services/multiCompanyApi";
+import { resolveBranchSchedule } from "@/utils/scheduleZoneUtils";
+import { WorkSchedule } from "@/modules/multi-company/types/multiCompany.types";
 
 const COLORS = ['#4f46e5', '#eab308', '#3b82f6', '#DC2626', '#a855f7', '#f746b9']; // Present, Late, On Leave, Absent, Comp Leave, Outstation
 
@@ -375,6 +379,15 @@ export default function WorkforceInsights() {
   const weeklyTrendCacheRef = useRef<Record<string, any[]>>({});
   const trendAbortRef = useRef<AbortController | null>(null);
   const lastFetchedTrendKeyRef = useRef<string | null>(null);
+  const [weeklyTrendMetrics, setWeeklyTrendMetrics] = useState<{ maxWorkingHours: number; missedPunches: number; loading: boolean }>({
+    maxWorkingHours: 0,
+    missedPunches: 0,
+    loading: false,
+  });
+  const monthlyAttendanceCacheRef = useRef<Record<string, any[]>>({});
+  const weeklyMetricsAbortRef = useRef<AbortController | null>(null);
+  const [workSchedules, setWorkSchedules] = useState<WorkSchedule[]>([]);
+  const [lateArrivalWindow, setLateArrivalWindow] = useState<number>(30);
   const [liveHrAlerts, setLiveHrAlerts] = useState<any[] | null>(null);
   const [missingPunchYesterdayLive, setMissingPunchYesterdayLive] = useState<number | null>(null);
   const [feedConnected, setFeedConnected] = useState(false);
@@ -730,6 +743,282 @@ export default function WorkforceInsights() {
       fetchWeeklyTrendOnly(trendWeekStart);
     }
   }, [trendWeekStart, role, userBranch, userDepartment, activeCompany?.id]);
+
+  // Load company work schedules and late threshold for accurate weekly working hours & missed punch calculation
+  useEffect(() => {
+    let active = true;
+    const companyId = activeCompany?.id || 1;
+    Promise.all([
+      multiCompanyApi.getCompanyWorkSchedules(companyId).catch(() => []),
+      multiCompanyApi.getAttendanceSettings(companyId).catch(() => null),
+    ]).then(([schedules, settings]) => {
+      if (!active) return;
+      setWorkSchedules(Array.isArray(schedules) ? schedules : []);
+      if (settings && typeof settings.late_threshold_minutes === "number") {
+        setLateArrivalWindow(settings.late_threshold_minutes);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeCompany?.id]);
+
+  // Compute real Max Working Hours and Missed Punches for the selected week (trendWeekStart .. +6 days)
+  useEffect(() => {
+    if (!data) return;
+
+    const weekStartStr = format(trendWeekStart, "yyyy-MM-dd");
+    const weekEnd = endOfWeek(trendWeekStart, { weekStartsOn: 6 });
+    const weekEndStr = format(weekEnd, "yyyy-MM-dd");
+    const todayYmd = format(new Date(), "yyyy-MM-dd");
+
+    if (weekStartStr > todayYmd) {
+      weeklyMetricsAbortRef.current?.abort();
+      setWeeklyTrendMetrics({ maxWorkingHours: 0, missedPunches: 0, loading: false });
+      return;
+    }
+
+    const effectiveEndDate = weekEndStr <= todayYmd ? weekEnd : new Date();
+    const effectiveEndStr = weekEndStr <= todayYmd ? weekEndStr : todayYmd;
+
+    const monthTargets: Array<{ year: string; month: string }> = [
+      { year: String(trendWeekStart.getFullYear()), month: String(trendWeekStart.getMonth() + 1) },
+    ];
+    if (
+      effectiveEndDate.getFullYear() !== trendWeekStart.getFullYear() ||
+      effectiveEndDate.getMonth() !== trendWeekStart.getMonth()
+    ) {
+      monthTargets.push({
+        year: String(effectiveEndDate.getFullYear()),
+        month: String(effectiveEndDate.getMonth() + 1),
+      });
+    }
+
+    const normRole = (role || "").toLowerCase().trim();
+    const normScope = (scopeType || "").toLowerCase().trim();
+    let effectiveScope = "Own Data Only";
+    if (normScope.includes("own") || normScope.includes("self") || normRole === "employee") {
+      effectiveScope = "Own Data Only";
+    } else if (normScope.includes("department")) {
+      effectiveScope = "Department Data Only";
+    } else if (normScope.includes("branch") || normRole.includes("branch_leader") || normRole.includes("branch_officer")) {
+      effectiveScope = "Branch Data Only";
+    } else if (normScope.includes("group") || normScope.includes("parent") || ["hr_admin", "hr", "admin", "managing_director", "md"].includes(normRole.replace(/ /g, "_"))) {
+      effectiveScope = "Parent Group Data";
+    } else if (normScope.includes("company") || ["operation_manager", "finance_manager", "head_of_department", "hod", "assure", "assure_leader"].includes(normRole.replace(/ /g, "_"))) {
+      effectiveScope = "Company Staff Data";
+    }
+
+    const isScopedRestriction = effectiveScope === "Department Data Only" || effectiveScope === "Branch Data Only" || effectiveScope === "Own Data Only";
+    const isAllAccessRole = !isScopedRestriction && ["hr_admin", "hr", "admin", "managing_director", "md", "operation_manager", "finance_manager"].includes(normRole.replace(/ /g, "_"));
+    const queryBranch = isAllAccessRole ? "" : (userBranch || "");
+    const queryDept = isAllAccessRole ? "" : (userDepartment || "");
+    const companyId = String(activeCompany?.id || 1);
+
+    const toRecDateOnly = (val: any, clockInFallback?: any): string => {
+      if (val) {
+        if (typeof val === "string") {
+          return val.includes("T") ? val.split("T")[0] : val.slice(0, 10);
+        }
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          return format(val, "yyyy-MM-dd");
+        }
+      }
+      if (clockInFallback) {
+        const d = new Date(clockInFallback);
+        if (!isNaN(d.getTime())) {
+          const myt = new Date(d.getTime() + 8 * 60 * 60 * 1000);
+          return myt.toISOString().slice(0, 10);
+        }
+      }
+      return "";
+    };
+
+    const getScheduledStartForRec = (rec: any): string => {
+      const branchCode = rec?.permanent_branch || rec?.branch || "HQ";
+      const matched = resolveBranchSchedule({ code: branchCode, operating_zone: rec?.zone || rec?.operating_zone }, workSchedules);
+      if (matched && Array.isArray(matched.days) && matched.days.length > 0 && rec?.date) {
+        const d = new Date(rec.date);
+        if (!isNaN(d.getTime())) {
+          const dayOfWeek = d.toLocaleDateString("en-US", { weekday: "long" });
+          const dayConf = matched.days.find((dc) => dc.day_of_week === dayOfWeek);
+          if (dayConf?.start_time) return String(dayConf.start_time).slice(0, 5);
+        }
+      }
+      return "08:30";
+    };
+
+    const computeMetrics = (rawRows: any[]) => {
+      const groupedMap = new Map<string, any>();
+
+      rawRows.forEach((r: any) => {
+        const recDate = toRecDateOnly(r?.date, r?.clock_in);
+        if (!recDate || recDate < weekStartStr || recDate > effectiveEndStr) return;
+
+        const normUid = String(r?.user_id || r?.employee_id || "").trim().toUpperCase();
+        if (!normUid) return;
+        const key = `${normUid}__${recDate}`;
+
+        const addSession = (list: any[], raw: any) => {
+          if (!raw || (!raw.clock_in && !raw.time_in)) return;
+          const cIn = raw.clock_in || null;
+          const cOut = raw.clock_out || null;
+          const tIn = raw.time_in || null;
+          const tOut = raw.time_out || null;
+          const dup = list.some((ex) => (cIn && ex.clock_in === cIn) || (!cIn && ex.time_in === tIn && ex.time_out === tOut));
+          if (!dup) {
+            list.push({ clock_in: cIn, clock_out: cOut, time_in: tIn, time_out: tOut });
+          }
+        };
+
+        if (!groupedMap.has(key)) {
+          const sessions: any[] = [];
+          if (Array.isArray(r.sessions) && r.sessions.length > 0) {
+            r.sessions.forEach((s: any) => addSession(sessions, s));
+          } else {
+            addSession(sessions, r);
+          }
+          groupedMap.set(key, { ...r, date: recDate, sessions });
+        } else {
+          const existing = groupedMap.get(key);
+          if (Array.isArray(r.sessions) && r.sessions.length > 0) {
+            r.sessions.forEach((s: any) => addSession(existing.sessions, s));
+          } else {
+            addSession(existing.sessions, r);
+          }
+          if (r.is_late) existing.is_late = true;
+          if (r.missing_clock_out) existing.missing_clock_out = true;
+          if (existing.status === "Absent" && r.status && r.status !== "Absent") {
+            existing.status = r.status;
+          }
+        }
+      });
+
+      let maxMinutes = 0;
+      let missedPunches = 0;
+
+      groupedMap.forEach((rec) => {
+        if (Array.isArray(rec.sessions) && rec.sessions.length > 0) {
+          rec.sessions.sort((a: any, b: any) => {
+            const tA = a.clock_in ? new Date(a.clock_in).getTime() : 0;
+            const tB = b.clock_in ? new Date(b.clock_in).getTime() : 0;
+            return tA - tB;
+          });
+          const first = rec.sessions[0];
+          const last = rec.sessions[rec.sessions.length - 1];
+          rec.clock_in = first.clock_in;
+          rec.time_in = first.time_in;
+          rec.clock_out = last.clock_out;
+          rec.time_out = last.time_out;
+        }
+
+        const scheduledStart = getScheduledStartForRec(rec);
+        const statusOut = calculateStatusClockOut(rec, scheduledStart, lateArrivalWindow);
+
+        if (rec.date < todayYmd) {
+          if (statusOut === "Missing Clock Out" || rec.status === "Missing Clock-Out" || Boolean(rec.missing_clock_out)) {
+            missedPunches += 1;
+          }
+        }
+
+        const rawStatus = String(rec.status || "");
+        const vs = String(rec.verification_status || "");
+        const isNonWorking =
+          rawStatus === "Approved Leave" ||
+          rawStatus === "Company Leave" ||
+          rawStatus === "Weekend" ||
+          rawStatus === "Rest Day" ||
+          rawStatus === "Absent" ||
+          rawStatus === "Absent (Rejected)" ||
+          rawStatus === "Absent (Expired)" ||
+          rawStatus === "Rejected" ||
+          rawStatus === "Expired" ||
+          rawStatus === "Pending Verification" ||
+          rawStatus.startsWith("Leave") ||
+          vs === "Rejected" ||
+          vs === "Expired" ||
+          vs === "Pending Verification" ||
+          Boolean(rec.is_leave) ||
+          Boolean(rec.is_company_leave) ||
+          Boolean(rec.is_weekend) ||
+          Boolean(rec.is_rest_day) ||
+          Boolean(rec.leave_type);
+
+        if (!isNonWorking) {
+          const closedSessions = Array.isArray(rec.sessions)
+            ? rec.sessions.filter((s: any) => Boolean((s.clock_in || s.time_in) && (s.clock_out || s.time_out || rec.date === todayYmd)))
+            : [];
+          if (closedSessions.length > 0) {
+            const mins = calculateTotalWorkingMinutes({ ...rec, sessions: closedSessions }, scheduledStart);
+            if (mins > maxMinutes) maxMinutes = mins;
+          } else if ((rec.clock_in || rec.time_in) && (rec.clock_out || rec.time_out || rec.date === todayYmd)) {
+            const mins = calculateTotalWorkingMinutes(rec, scheduledStart);
+            if (mins > maxMinutes) maxMinutes = mins;
+          }
+        }
+      });
+
+      return {
+        maxWorkingHours: maxMinutes > 0 ? Math.round((maxMinutes / 60) * 10) / 10 : 0,
+        missedPunches,
+        loading: false,
+      };
+    };
+
+    const getCacheKey = (y: string, m: string) =>
+      `${companyId}_${normRole}_${queryBranch}_${queryDept}_${effectiveScope}_${y}_${m}`;
+
+    const allCached = monthTargets.every((t) => Boolean(monthlyAttendanceCacheRef.current[getCacheKey(t.year, t.month)]));
+    if (allCached) {
+      const combined = monthTargets.flatMap((t) => monthlyAttendanceCacheRef.current[getCacheKey(t.year, t.month)] || []);
+      setWeeklyTrendMetrics(computeMetrics(combined));
+      return;
+    }
+
+    weeklyMetricsAbortRef.current?.abort();
+    const controller = new AbortController();
+    weeklyMetricsAbortRef.current = controller;
+    setWeeklyTrendMetrics((prev) => ({ ...prev, loading: true }));
+
+    Promise.all(
+      monthTargets.map(async (t) => {
+        const key = getCacheKey(t.year, t.month);
+        if (monthlyAttendanceCacheRef.current[key]) {
+          return monthlyAttendanceCacheRef.current[key];
+        }
+        const params = new URLSearchParams({
+          role: role || "",
+          branch: queryBranch,
+          department: queryDept,
+          company_id: companyId,
+          scope_type: effectiveScope,
+          userId: userId || "",
+          requesterId: userId || "",
+          month: t.month,
+          year: t.year,
+        });
+        const res = await fetch(`${API_BASE_URL}/api/reports/monthly-attendance?${params.toString()}`, {
+          headers: { "x-company-id": companyId },
+          signal: controller.signal,
+        });
+        if (!res.ok) return [];
+        const json = await res.json();
+        const rows = json?.success && Array.isArray(json.data) ? json.data : [];
+        monthlyAttendanceCacheRef.current[key] = rows;
+        return rows;
+      })
+    )
+      .then((results) => {
+        if (controller.signal.aborted) return;
+        const combined = results.flat();
+        setWeeklyTrendMetrics(computeMetrics(combined));
+      })
+      .catch((err) => {
+        if (err?.name === "AbortError") return;
+        console.error("Failed to compute weekly trend metrics:", err);
+        setWeeklyTrendMetrics((prev) => ({ ...prev, loading: false }));
+      });
+  }, [data, trendWeekStart, role, userBranch, userDepartment, scopeType, activeCompany?.id, userId, workSchedules, lateArrivalWindow]);
 
   useEffect(() => { 
     fetchInsights();
@@ -2569,7 +2858,7 @@ export default function WorkforceInsights() {
         )}
         </div>
         ) : (
-          <MonthViewDashboard data={data} branches={branches} clockInOut={clockInOut} absentList={absentList} tempAssignments={tempAssignments} outstationAssignments={outstationAssignments} upcomingOutstationList={upcomingOutstationList} outstationSummary={outstationSummary} feedConnected={feedConnected} liveMonthlyComp={liveMonthlyComp} liveHrAlerts={liveHrAlerts} liveLeaveTrend={liveLeaveTrend} month={month} year={year} day={day} liveWeeklyAttendanceTrend={liveWeeklyAttendanceTrend} trendLoading={trendLoading} trendWeekStart={trendWeekStart} setTrendWeekStart={setTrendWeekStart} onEmployeeClick={(id: string) => setSelectedStaffId(id)} viewMode={viewMode} />
+          <MonthViewDashboard data={data} branches={branches} clockInOut={clockInOut} absentList={absentList} tempAssignments={tempAssignments} outstationAssignments={outstationAssignments} upcomingOutstationList={upcomingOutstationList} outstationSummary={outstationSummary} feedConnected={feedConnected} liveMonthlyComp={liveMonthlyComp} liveHrAlerts={liveHrAlerts} liveLeaveTrend={liveLeaveTrend} month={month} year={year} day={day} liveWeeklyAttendanceTrend={liveWeeklyAttendanceTrend} trendLoading={trendLoading} trendWeekStart={trendWeekStart} setTrendWeekStart={setTrendWeekStart} weeklyTrendMetrics={weeklyTrendMetrics} onEmployeeClick={(id: string) => setSelectedStaffId(id)} viewMode={viewMode} />
         )}
   
       <StaffProfileDialog 
@@ -2580,7 +2869,7 @@ export default function WorkforceInsights() {
     </div>
   );
 }
-function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentList, tempAssignments, outstationAssignments, upcomingOutstationList, pendingApprovalsList, feedConnected, outstationSummary, liveMonthlyComp, liveHrAlerts, liveLeaveTrend, month, year, day, liveWeeklyAttendanceTrend, trendLoading, trendWeekStart, setTrendWeekStart, onEmployeeClick, viewMode }: any) {
+function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentList, tempAssignments, outstationAssignments, upcomingOutstationList, pendingApprovalsList, feedConnected, outstationSummary, liveMonthlyComp, liveHrAlerts, liveLeaveTrend, month, year, day, liveWeeklyAttendanceTrend, trendLoading, trendWeekStart, setTrendWeekStart, weeklyTrendMetrics, onEmployeeClick, viewMode }: any) {
     const [selectedRegion, setSelectedRegion] = useState<string>('All Regions');
   const navigate = useNavigate();
   const { role: currentRole } = useRole();
@@ -3226,45 +3515,47 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
            <div className="lg:col-span-2 flex flex-col gap-6">
             <TiltKpiCard fillHeight={false} disableTilt delayMs={220}>
             <Card className="kpi-interactive-card p-5 bg-card border border-slate-100 dark:border-slate-700 flex flex-col relative overflow-hidden rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-slate-100 dark:border-slate-800 pb-4">
-                <div className="flex flex-col">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-5 border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div className="flex flex-col min-w-0">
                 <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Attendance Trend</CardTitle>
                 <div className="text-xs text-foreground mt-0.5 italic">Track workforce attendance patterns and daily attendance performance over time.</div>
               </div>
                 
                 {/* Weekly Navigator */}
-                <div className="flex items-center gap-1 sm:gap-2 self-end sm:self-auto">
+                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto">
                   {trendWeekStart.getTime() !== startOfWeek(new Date(), { weekStartsOn: 6 }).getTime() && (
                       <Button
                         size="sm"
                         onClick={() => setTrendWeekStart(startOfWeek(new Date(), { weekStartsOn: 6 }))}
-                        className="h-8 text-xs font-bold px-4 mr-2 bg-[#FFFE00] hover:bg-[#E6E500] text-[#942392] hover:text-[#942392] border-2 border-[#942392] shadow-sm shadow-[#FFFE00]/20 transition-colors"
+                        className="h-8 text-[11px] sm:text-xs font-bold px-3 sm:px-4 bg-[#FFFE00] hover:bg-[#E6E500] text-[#942392] hover:text-[#942392] border-2 border-[#942392] shadow-sm shadow-[#FFFE00]/20 transition-colors shrink-0"
                       >
                         This Week
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => setTrendWeekStart(subDays(trendWeekStart, 7))}>
-                    <ChevronLeft className="w-4 h-4 text-foreground" />
-                  </Button>
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 dark:border-slate-700 dark:bg-slate-800/50 rounded-full shadow-sm">
-                    <span className="text-xs sm:text-sm font-black text-[#942392] whitespace-nowrap">
-                      {format(trendWeekStart, "dd MMM yyyy")} - {format(endOfWeek(trendWeekStart, { weekStartsOn: 6 }), "dd MMM yyyy")}
-                    </span>
-                  </div>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => setTrendWeekStart(addDays(trendWeekStart, 7))}>
-                    <ChevronRight className="w-4 h-4 text-foreground" />
-                  </Button>
+                    <div className="flex items-center gap-1 ml-auto sm:ml-0">
+                      <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0" onClick={() => setTrendWeekStart(subDays(trendWeekStart, 7))}>
+                        <ChevronLeft className="w-4 h-4 text-foreground" />
+                      </Button>
+                      <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-slate-50 border border-slate-200 dark:border-slate-700 dark:bg-slate-800/50 rounded-full shadow-sm">
+                        <span className="text-[11px] sm:text-sm font-black text-[#942392] whitespace-nowrap">
+                          {format(trendWeekStart, "dd MMM yyyy")} - {format(endOfWeek(trendWeekStart, { weekStartsOn: 6 }), "dd MMM yyyy")}
+                        </span>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0" onClick={() => setTrendWeekStart(addDays(trendWeekStart, 7))}>
+                        <ChevronRight className="w-4 h-4 text-foreground" />
+                      </Button>
+                    </div>
                 </div>
               </div>
               
-              <div className="flex flex-wrap justify-between items-center gap-x-6 gap-y-3 mb-6 px-1">
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2.5 mb-5 px-1">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-5 gap-y-2 w-full sm:w-auto">
                   <div className="flex items-center gap-2 whitespace-nowrap">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#2D9B2B] shrink-0" />
                     {trendLoading ? (
                       <Skeleton className="h-6 w-8 rounded-md" />
                     ) : (
-                      <span className="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">
+                      <span className="text-lg sm:text-2xl font-black text-slate-800 dark:text-slate-100 leading-none tabular-nums">
                         {trendDataWithWeekend.reduce((sum: number, item: any) => sum + (item.isFuture ? 0 : (item.present || 0)), 0)}
                       </span>
                     )}
@@ -3275,7 +3566,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                     {trendLoading ? (
                       <Skeleton className="h-6 w-7 rounded-md" />
                     ) : (
-                      <span className="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">
+                      <span className="text-lg sm:text-2xl font-black text-slate-800 dark:text-slate-100 leading-none tabular-nums">
                         {trendDataWithWeekend.reduce((sum: number, item: any) => sum + (item.isFuture ? 0 : (item.late || 0)), 0)}
                       </span>
                     )}
@@ -3286,7 +3577,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                     {trendLoading ? (
                       <Skeleton className="h-6 w-8 rounded-md" />
                     ) : (
-                      <span className="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">
+                      <span className="text-lg sm:text-2xl font-black text-slate-800 dark:text-slate-100 leading-none tabular-nums">
                         {trendDataWithWeekend.reduce((sum: number, item: any) => sum + (item.isFuture ? 0 : (item.absent || 0)), 0)}
                       </span>
                     )}
@@ -3297,7 +3588,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                     {trendLoading ? (
                       <Skeleton className="h-6 w-7 rounded-md" />
                     ) : (
-                      <span className="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">
+                      <span className="text-lg sm:text-2xl font-black text-slate-800 dark:text-slate-100 leading-none tabular-nums">
                         {trendDataWithWeekend.reduce((sum: number, item: any) => sum + (item.isFuture ? 0 : (item.leave || 0)), 0)}
                       </span>
                     )}
@@ -3310,8 +3601,8 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                 </div>
               </div>
 
-              <div className="flex flex-col lg:flex-row gap-6">
-                <div ref={trendChartWrapRef} className="attendance-trend-chart flex-1 h-[280px] min-h-[280px]">
+              <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
+                <div ref={trendChartWrapRef} className="attendance-trend-chart w-full min-w-0 lg:flex-1 h-[260px] sm:h-[280px]">
                   {trendLoading ? (
                     <div className="h-full w-full flex flex-col justify-between pt-3 pb-1 px-2">
                       <div className="relative flex-1 flex items-end justify-around pl-6 pr-2 border-b border-slate-100 dark:border-slate-800/70">
@@ -3410,7 +3701,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                       fill: #f8fafc;
                     }
                   `}</style>
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ResponsiveContainer width="100%" height="100%" minHeight={240}>
                     <BarChart
                       key={`trend-${trendAnimKey}`}
                       data={trendDataWithWeekend}
@@ -3530,20 +3821,45 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                 </div>
                 
                 {/* Metric Boxes */}
-                <div className="flex flex-col justify-between w-full lg:w-[200px] gap-3">
-                  <div className="p-4 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-800/50 h-full">
-                    <p className="text-xs text-foreground font-bold mb-1">Max Working Hours</p>
-                    <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100">{maxHrsCurrent} hrs</h3>
-                  </div>
-                  <div className="p-4 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-800/50 h-full">
-                    <p className="text-xs text-foreground font-bold mb-1">Missed Punches</p>
-                    <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100">{data?.performance?.missingPunchEmployees?.reduce((sum: number, emp: any) => sum + emp.missingPunches, 0) || 0}</h3>
-                  </div>
-                  <div className="p-4 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-800/50 h-full">
-                    <p className="text-xs text-foreground font-bold mb-1">Weekly Avg</p>
-                    <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100">{topKpi.attendanceRate || 0}%</h3>
-                  </div>
-                </div>
+                {(() => {
+                  const nonFuture = trendDataWithWeekend.filter((d: any) => !d.isFuture);
+                  const totalAttended = nonFuture.reduce((sum: number, d: any) => sum + (Number(d.present) || 0) + (Number(d.late) || 0), 0);
+                  const totalAbsent = nonFuture.reduce((sum: number, d: any) => sum + (Number(d.absent) || 0), 0);
+                  const weeklyDenominator = totalAttended + totalAbsent;
+                  const weeklyAvgRate = weeklyDenominator > 0 ? Math.round((totalAttended / weeklyDenominator) * 100) : 0;
+                  const weeklyMaxHrs = weeklyTrendMetrics?.maxWorkingHours ?? 0;
+                  const weeklyMissed = weeklyTrendMetrics?.missedPunches ?? 0;
+                  const metricsLoading = Boolean(weeklyTrendMetrics?.loading);
+
+                  return (
+                    <div className="grid grid-cols-3 lg:flex lg:flex-col justify-between w-full lg:w-[200px] gap-2 sm:gap-3">
+                      <div className="p-2.5 sm:p-4 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-col items-center justify-center text-center bg-slate-50/50 dark:bg-slate-800/50 h-full">
+                        <p className="text-[10px] sm:text-xs text-foreground font-bold mb-1 leading-tight">Max Working Hours</p>
+                        {metricsLoading ? (
+                          <Skeleton className="h-7 w-14 rounded-md" />
+                        ) : (
+                          <h3 className="text-lg sm:text-2xl font-black text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap">{weeklyMaxHrs} hrs</h3>
+                        )}
+                      </div>
+                      <div className="p-2.5 sm:p-4 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-col items-center justify-center text-center bg-slate-50/50 dark:bg-slate-800/50 h-full">
+                        <p className="text-[10px] sm:text-xs text-foreground font-bold mb-1 leading-tight">Missed Punches</p>
+                        {metricsLoading ? (
+                          <Skeleton className="h-7 w-10 rounded-md" />
+                        ) : (
+                          <h3 className="text-lg sm:text-2xl font-black text-slate-800 dark:text-slate-100 tabular-nums">{weeklyMissed}</h3>
+                        )}
+                      </div>
+                      <div className="p-2.5 sm:p-4 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-col items-center justify-center text-center bg-slate-50/50 dark:bg-slate-800/50 h-full">
+                        <p className="text-[10px] sm:text-xs text-foreground font-bold mb-1 leading-tight">Weekly Avg</p>
+                        {trendLoading ? (
+                          <Skeleton className="h-7 w-12 rounded-md" />
+                        ) : (
+                          <h3 className="text-lg sm:text-2xl font-black text-slate-800 dark:text-slate-100 tabular-nums">{weeklyAvgRate}%</h3>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </Card>
             </TiltKpiCard>
@@ -3951,7 +4267,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                     const pieSlices = (Array.isArray(leaveData) ? leaveData : []).filter(item => item.value > 0);
                     return (
                       <div className="w-[140px] h-[140px] relative">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height="100%" minHeight={240}>
                           <PieChart>
                             <RechartsTooltip
                               wrapperStyle={{ zIndex: 100 }}

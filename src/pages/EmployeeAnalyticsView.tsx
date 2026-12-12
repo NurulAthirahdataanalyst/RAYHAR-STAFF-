@@ -94,25 +94,29 @@ function PersonalAttendanceAlertCard({
         </Card>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden bg-white dark:bg-slate-900 border-none rounded-xl">
-        <DialogHeader className="px-6 py-4 border-b border-rose-600 dark:border-rose-700 bg-rose-500 dark:bg-rose-600">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-5 h-5 text-white shrink-0" />
-            <DialogTitle className="text-lg font-black text-white">
-              {modalTitle}
-            </DialogTitle>
+      <DialogContent className="w-[calc(100vw-2.5rem)] max-w-[380px] sm:max-w-[540px] p-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl shadow-2xl">
+        <DialogHeader className="px-5 py-4 pr-11 text-left border-b border-rose-600/80 dark:border-rose-700 bg-rose-500 dark:bg-rose-600 space-y-0">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0 mt-0.5">
+              <AlertCircle className="w-4 h-4 text-white" />
+            </div>
+            <div className="min-w-0">
+              <DialogTitle className="text-base sm:text-lg font-black text-white leading-tight">
+                {modalTitle}
+              </DialogTitle>
+              <p className="text-xs text-white/90 mt-1 leading-snug">{modalDescription}</p>
+            </div>
           </div>
-          <p className="text-sm text-white/90">{modalDescription}</p>
         </DialogHeader>
 
-        <div className="p-6">
-          <div className="relative mb-4">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground" />
+        <div className="p-4 sm:p-5">
+          <div className="relative mb-3.5">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search date (e.g. Nov, 25)..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 bg-slate-50/50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 focus-visible:border-rose-500 focus-visible:ring-rose-500 dark:focus-visible:border-rose-600 dark:focus-visible:ring-rose-600"
+              className="h-9 pl-9 pr-8 text-xs sm:text-sm rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 focus-visible:border-rose-500 focus-visible:ring-rose-500 dark:focus-visible:border-rose-600 dark:focus-visible:ring-rose-600"
             />
             {searchTerm && (
               <button
@@ -125,20 +129,21 @@ function PersonalAttendanceAlertCard({
             )}
           </div>
 
-          <div className="max-h-[350px] overflow-y-auto pr-1 custom-scrollbar">
+          <div className="max-h-[320px] overflow-y-auto pr-1 custom-scrollbar">
             {filteredDates.length === 0 ? (
-              <div className="py-12 flex flex-col items-center justify-center text-center">
-                <FileText className="w-12 h-12 text-slate-200 dark:text-slate-700 mb-3" />
-                <p className="text-sm font-semibold text-foreground dark:text-foreground">{emptyMessage}</p>
+              <div className="py-10 flex flex-col items-center justify-center text-center">
+                <FileText className="w-10 h-10 text-slate-200 dark:text-slate-700 mb-2.5" />
+                <p className="text-xs sm:text-sm font-semibold text-foreground dark:text-foreground">{emptyMessage}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {filteredDates.map((dateStr) => (
                   <div
                     key={dateStr}
-                    className="flex items-center justify-center p-3 rounded-lg border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-800 hover:border-red-200 dark:hover:border-red-900/50 transition-colors text-center"
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-rose-100 dark:border-rose-900/40 bg-rose-50/40 dark:bg-rose-950/20 hover:border-rose-300 dark:hover:border-rose-800 transition-colors text-center"
                   >
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap tabular-nums">
                       {formatShortDisplayDate(dateStr)}
                     </span>
                   </div>

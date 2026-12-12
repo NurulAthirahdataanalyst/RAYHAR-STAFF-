@@ -508,25 +508,25 @@ export default function LeaveFormView() {
     <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-500">
 
         <PageActions>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-[1fr_auto] sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
             <MonthPicker
               monthYear={monthYear}
               onSelectMonthYear={setMonthYear}
-              className="h-9 sm:h-10 flex-1 sm:flex-initial"
+              className="h-9 sm:h-10 w-full sm:w-auto"
             />
             <Button
               variant="outline"
               onClick={handleExport}
-              className="gap-2 bg-card border border-border/50 text-foreground hover:bg-muted rounded-xl font-black text-[8px] print:text-[13px] uppercase tracking-widest px-3 sm:px-4 shadow-sm transition-all active:scale-95 h-9 sm:h-10"
+              className="gap-2 bg-card border border-border/50 text-foreground hover:bg-muted rounded-xl font-black text-[9px] sm:text-[8px] print:text-[13px] uppercase tracking-widest px-3 sm:px-4 shadow-sm transition-all active:scale-95 h-9 sm:h-10 shrink-0"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5 shrink-0" />
               Export
             </Button>
             <Button
               onClick={() => navigate("/leave/apply")}
-              className="gap-2 bg-[#942392] text-white hover:bg-[#5e0080] rounded-xl font-black text-[8px] print:text-[13px] uppercase tracking-widest px-3 sm:px-4 shadow-sm transition-all active:scale-95 h-9 sm:h-10"
+              className="col-span-2 sm:col-span-1 w-full sm:w-auto justify-center gap-2 bg-[#942392] text-white hover:bg-[#5e0080] rounded-xl font-black text-[9px] sm:text-[8px] print:text-[13px] uppercase tracking-widest px-3 sm:px-4 shadow-sm transition-all active:scale-95 h-9 sm:h-10 shrink-0"
             >
-              <FileText className="w-3.5 h-3.5" />
+              <FileText className="w-3.5 h-3.5 shrink-0" />
               New Application
             </Button>
           </div>
@@ -548,19 +548,19 @@ export default function LeaveFormView() {
 
       <Card className="border-none shadow-[0_20px_50px_rgba(0,0,0,0.04)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.2)] bg-card/80 backdrop-blur-md rounded-[24px] sm:rounded-[32px] overflow-hidden">
         <CardContent className="p-0">
-          <div className="px-6 pt-4 border-b border-gray-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-            <div className="flex items-end gap-4 sm:gap-6 overflow-x-auto w-full sm:w-auto scrollbar-none">
+          <div className="px-4 sm:px-6 pt-3 sm:pt-4 border-b border-gray-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 sm:gap-4">
+            <div className="flex items-end gap-2 sm:gap-6 overflow-x-auto w-full sm:w-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
               {([
-                { key: "history" as FormTabFilter, label: "History", count: monthFilteredForms.length, color: "text-[#942392]", border: "border-[#942392]", hoverText: "hover:text-[#942392]", hoverBorder: "hover:border-[#942392]", bgBadge: "bg-[#942392]", hoverBadge: "group-hover:bg-[#942392]" },
-                { key: "pending" as FormTabFilter, label: "Pending", count: pendingCount, color: "text-[#ffff00]", border: "border-[#ffff00]", hoverText: "hover:text-[#ffff00]", hoverBorder: "hover:border-[#ffff00]", bgBadge: "bg-[#ffff00]", hoverBadge: "group-hover:bg-[#ffff00]" },
-                { key: "approved" as FormTabFilter, label: "Approved", count: approvedCount, color: "text-[#228b22]", border: "border-[#228b22]", hoverText: "hover:text-[#228b22]", hoverBorder: "hover:border-[#228b22]", bgBadge: "bg-[#228b22]", hoverBadge: "group-hover:bg-[#228b22]" },
-                { key: "rejected" as FormTabFilter, label: "Rejected", count: rejectedCount, color: "text-[#ff0000]", border: "border-[#ff0000]", hoverText: "hover:text-[#ff0000]", hoverBorder: "hover:border-[#ff0000]", bgBadge: "bg-[#ff0000]", hoverBadge: "group-hover:bg-[#ff0000]" }
+                { key: "history" as FormTabFilter, label: "History", count: monthFilteredForms.length, color: "text-[#942392]", border: "border-[#942392]", hoverText: "hover:text-[#942392]", hoverBorder: "hover:border-[#942392]", bgBadge: "bg-[#942392]", hoverBadge: "group-hover:bg-[#942392]", activeBadgeText: "text-white" },
+                { key: "pending" as FormTabFilter, label: "Pending", count: pendingCount, color: "text-amber-600 dark:text-[#ffff00]", border: "border-amber-500 dark:border-[#ffff00]", hoverText: "hover:text-amber-600 dark:hover:text-[#ffff00]", hoverBorder: "hover:border-amber-500 dark:hover:border-[#ffff00]", bgBadge: "bg-amber-500 dark:bg-[#ffff00]", hoverBadge: "group-hover:bg-amber-500 dark:group-hover:bg-[#ffff00]", activeBadgeText: "text-white dark:text-slate-950" },
+                { key: "approved" as FormTabFilter, label: "Approved", count: approvedCount, color: "text-[#228b22]", border: "border-[#228b22]", hoverText: "hover:text-[#228b22]", hoverBorder: "hover:border-[#228b22]", bgBadge: "bg-[#228b22]", hoverBadge: "group-hover:bg-[#228b22]", activeBadgeText: "text-white" },
+                { key: "rejected" as FormTabFilter, label: "Rejected", count: rejectedCount, color: "text-[#ff0000]", border: "border-[#ff0000]", hoverText: "hover:text-[#ff0000]", hoverBorder: "hover:border-[#ff0000]", bgBadge: "bg-[#ff0000]", hoverBadge: "group-hover:bg-[#ff0000]", activeBadgeText: "text-white" }
               ]).map((tab) => (
                 <button
                   key={tab.key}
                   role="tab"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`group inline-flex items-center justify-center w-[150px] sm:w-[155px] flex-shrink-0 h-11 pb-3 px-2 text-sm font-black uppercase tracking-widest transition-colors border-b-[3px] -mb-px whitespace-nowrap ${
+                  className={`group inline-flex items-center justify-center w-auto sm:w-[155px] flex-shrink-0 h-10 sm:h-11 pb-2.5 sm:pb-3 px-3 sm:px-2 text-xs sm:text-sm font-black uppercase tracking-widest transition-colors border-b-[3px] -mb-px whitespace-nowrap ${
                     activeTab === tab.key 
                       ? `${tab.color} ${tab.border}`
                       : `text-foreground border-transparent ${tab.hoverText} ${tab.hoverBorder}`
@@ -568,9 +568,9 @@ export default function LeaveFormView() {
                 >
                   {tab.label}
                   {tab.count > 0 && (
-                    <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[10px] print:text-[13px] font-bold ${
+                    <span className={`ml-1.5 sm:ml-2 px-1.5 py-0.5 rounded-full text-[10px] print:text-[13px] font-bold ${
                       activeTab === tab.key 
-                        ? `${tab.bgBadge} text-white`
+                        ? `${tab.bgBadge} ${tab.activeBadgeText}`
                         : `bg-muted-foreground/20 text-foreground transition-colors ${tab.hoverBadge} group-hover:text-white`
                     }`}>
                       {tab.count}

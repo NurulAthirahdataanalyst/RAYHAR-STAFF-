@@ -66,27 +66,31 @@ export function TotalAbsentCard({ employees }: TotalAbsentCardProps) {
         </Card>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden bg-white dark:bg-slate-900 border-none rounded-xl">
-        <DialogHeader className="px-6 py-4 border-b border-red-100 dark:border-red-900/40 bg-red-50 dark:bg-red-950/40">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
-            <DialogTitle className="text-lg font-black text-slate-900 dark:text-white">
-              Absenteeism Details
-            </DialogTitle>
+      <DialogContent className="w-[calc(100vw-2.5rem)] max-w-[380px] sm:max-w-[560px] p-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl shadow-2xl">
+        <DialogHeader className="px-5 py-4 pr-11 text-left border-b border-rose-600/80 dark:border-rose-700 bg-rose-500 dark:bg-rose-600 space-y-0">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0 mt-0.5">
+              <AlertCircle className="w-4 h-4 text-white" />
+            </div>
+            <div className="min-w-0">
+              <DialogTitle className="text-base sm:text-lg font-black text-white leading-tight">
+                Absenteeism Details
+              </DialogTitle>
+              <p className="text-xs text-white/90 mt-1 leading-snug">
+                Staff absent records based on selected filter.
+              </p>
+            </div>
           </div>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            Staff absent records based on selected filter.
-          </p>
         </DialogHeader>
 
-        <div className="p-6">
-          <div className="relative mb-4">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground" />
+        <div className="p-4 sm:p-5">
+          <div className="relative mb-3.5">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search by name or department..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 bg-slate-50/50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700"
+              className="h-9 pl-9 pr-8 text-xs sm:text-sm rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700"
             />
                 {searchTerm && (
                   <button 
@@ -98,29 +102,29 @@ export function TotalAbsentCard({ employees }: TotalAbsentCardProps) {
                 )}
           </div>
 
-          <div className="max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
+          <div className="max-h-[320px] overflow-y-auto pr-1 custom-scrollbar">
             {filteredEmployees.length === 0 ? (
-              <div className="py-12 flex flex-col items-center justify-center text-center">
-                <FileText className="w-12 h-12 text-slate-200 dark:text-slate-700 mb-3" />
-                <p className="text-sm font-semibold text-foreground dark:text-foreground">No records found</p>
+              <div className="py-10 flex flex-col items-center justify-center text-center">
+                <FileText className="w-10 h-10 text-slate-200 dark:text-slate-700 mb-2.5" />
+                <p className="text-xs sm:text-sm font-semibold text-foreground dark:text-foreground">No records found</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {filteredEmployees.map((emp, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-800 hover:border-red-200 dark:hover:border-red-900/50 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 font-bold flex items-center justify-center text-sm">
+                  <div key={i} className="flex items-center justify-between gap-2.5 p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-800 hover:border-red-200 dark:hover:border-red-900/50 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 font-bold flex items-center justify-center text-xs shrink-0">
                         {emp.name.substring(0, 2).toUpperCase()}
                       </div>
-                      <div>
-                        <p className="text-sm font-bold text-black dark:text-white">{emp.name}</p>
-                        <p className="text-xs text-foreground dark:text-foreground">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-black dark:text-white truncate">{emp.name}</p>
+                        <p className="text-xs text-foreground dark:text-foreground truncate">
                           {emp.department} {emp.branch ? `• ${emp.branch}` : ''}
                         </p>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/30">
+                    <div className="text-right shrink-0">
+                      <div className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/30 whitespace-nowrap">
                         {emp.absences} Day(s)
                       </div>
                     </div>

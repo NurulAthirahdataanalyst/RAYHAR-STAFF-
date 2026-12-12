@@ -1309,46 +1309,46 @@ export function StaffProfileDialog({
     <>
       {selectedEmployee ? (
               <Tabs defaultValue="basic" className="w-full">
-                <TabsList className="mb-5 flex w-fit mx-auto flex-wrap h-auto gap-1.5 bg-slate-100/90 dark:bg-slate-900/90 p-1.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+                <TabsList className="mb-5 flex w-full md:w-fit md:mx-auto flex-nowrap md:flex-wrap items-center justify-start md:justify-center overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] h-auto gap-1 sm:gap-1.5 bg-slate-100/90 dark:bg-slate-900/90 p-1.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
                   <TabsTrigger 
                     value="basic" 
-                    className="rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
+                    className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
                   >
                     Employee Detail
                   </TabsTrigger>
                   <TabsTrigger 
                     value="attendance_settings" 
-                    className="rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
+                    className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
                   >
                     Attendance Settings
                   </TabsTrigger>
                   <TabsTrigger 
                     value="temporary_assignment" 
-                    className="rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
+                    className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
                   >
                     Temporary Assignment
                   </TabsTrigger>
                   <TabsTrigger 
                     value="multi_location" 
-                    className="rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
+                    className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
                   >
                     Multi Location Branch
                   </TabsTrigger>
                   <TabsTrigger 
                     value="outstation_assignment" 
-                    className="rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
+                    className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
                   >
                     Outstation Assignment
                   </TabsTrigger>
                   <TabsTrigger 
                     value="location_history" 
-                    className="rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
+                    className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
                   >
                     Location History
                   </TabsTrigger>
                   <TabsTrigger 
                     value="analytics" 
-                    className="rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
+                    className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:text-[#942392] dark:hover:text-[#ffff00] hover:bg-[#942392]/10 data-[state=active]:bg-[#942392] data-[state=active]:text-[#ffff00] data-[state=active]:shadow-sm data-[state=active]:font-black border border-transparent hover:border-[#942392]/20 data-[state=active]:border-transparent"
                   >
                     Performance Analytics
                   </TabsTrigger>
