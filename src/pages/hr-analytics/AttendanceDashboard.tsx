@@ -1389,11 +1389,14 @@ export default function AttendanceDashboard() {
               const denom = (liveStats.expectedWorking != null && liveStats.expectedWorking > 0)
                 ? liveStats.expectedWorking
                 : (liveStats.total || 1);
+              const totalEmp = liveStats.total || 0;
+              const pct = (count: number, base: number) =>
+                base > 0 ? Math.min(100, Math.max(0, Math.round((count / base) * 100))) : 0;
               const card6 = liveStats.hasCompanyLeave
                 ? {
                     label: "Company Leave",
-                    val: `${liveStats.total > 0 ? Math.round(((liveStats.companyLeave || 0) / liveStats.total) * 100) : 0}%`,
-                    sub: `${liveStats.companyLeave || 0} / ${liveStats.total} Employees`,
+                    val: `${pct(liveStats.companyLeave || 0, totalEmp)}%`,
+                    sub: `${liveStats.companyLeave || 0} / ${totalEmp} Employees`,
                     color: "text-indigo-600 dark:text-indigo-400",
                     bg: "bg-indigo-50 dark:bg-indigo-950/50",
                     borderLeft: "border-l-indigo-500 dark:border-l-indigo-500",
@@ -1404,8 +1407,8 @@ export default function AttendanceDashboard() {
                   }
                 : {
                     label: "Weekend / Rest Day",
-                    val: `${liveStats.total > 0 ? Math.round(((liveStats.weekend || 0) / liveStats.total) * 100) : 0}%`,
-                    sub: `${liveStats.weekend || 0} / ${liveStats.total} Employees`,
+                    val: `${pct(liveStats.weekend || 0, totalEmp)}%`,
+                    sub: `${liveStats.weekend || 0} / ${totalEmp} Employees`,
                     color: "text-foreground",
                     bg: "bg-slate-100 dark:bg-slate-800",
                     borderLeft: "border-l-slate-700 dark:border-l-slate-400",
@@ -1417,7 +1420,7 @@ export default function AttendanceDashboard() {
               return [
                 {
                   label: "Present Today",
-                  val: `${denom > 0 ? Math.round((liveStats.present / denom) * 100) : 0}%`,
+                  val: `${pct(liveStats.present, denom)}%`,
                   sub: `${liveStats.present} / ${denom} Employees`,
                   color: "text-[#942392]",
                   bg: "bg-[#942392]/10 dark:bg-[#942392]/25",
@@ -1429,7 +1432,7 @@ export default function AttendanceDashboard() {
                 },
                 {
                   label: "On Time",
-                  val: `${denom > 0 ? Math.round(((liveStats.present - liveStats.late) / denom) * 100) : 0}%`,
+                  val: `${pct(Math.max(0, liveStats.present - liveStats.late), denom)}%`,
                   sub: `${Math.max(0, liveStats.present - liveStats.late)} / ${denom} Employees`,
                   color: "text-emerald-600 dark:text-emerald-400",
                   bg: "bg-emerald-50 dark:bg-emerald-950/50",
@@ -1441,7 +1444,7 @@ export default function AttendanceDashboard() {
                 },
                 {
                   label: "Late",
-                  val: `${denom > 0 ? Math.round((liveStats.late / denom) * 100) : 0}%`,
+                  val: `${pct(liveStats.late, denom)}%`,
                   sub: `${liveStats.late} / ${denom} Employees`,
                   color: "text-amber-600 dark:text-amber-400",
                   bg: "bg-amber-50 dark:bg-amber-950/50",
@@ -1453,7 +1456,7 @@ export default function AttendanceDashboard() {
                 },
                 { 
                   label: "Absent", 
-                  val: `${denom > 0 ? Math.round((liveStats.absent / denom) * 100) : 0}%`, 
+                  val: `${pct(liveStats.absent, denom)}%`, 
                   sub: `${liveStats.absent} / ${denom} Employees`, 
                   color: "text-rose-600 dark:text-rose-400", 
                   bg: "bg-rose-50 dark:bg-rose-950/50",
@@ -1465,8 +1468,8 @@ export default function AttendanceDashboard() {
                 },
                 {
                   label: "Leave",
-                  val: `${denom > 0 ? Math.round((liveStats.onLeave / denom) * 100) : 0}%`,
-                  sub: `${liveStats.onLeave} / ${denom} Employees`,
+                  val: `${pct(liveStats.onLeave || 0, totalEmp)}%`,
+                  sub: `${liveStats.onLeave || 0} / ${totalEmp} Employees`,
                   color: "text-blue-600 dark:text-blue-400",
                   bg: "bg-blue-50 dark:bg-blue-950/50",
                   borderLeft: "border-l-blue-500 dark:border-l-blue-500",
@@ -1478,8 +1481,8 @@ export default function AttendanceDashboard() {
                 card6,
                 {
                   label: "Outstation",
-                  val: `${liveStats.total > 0 ? Math.round(((liveStats.outstation || 0) / liveStats.total) * 100) : 0}%`,
-                  sub: `${liveStats.outstation || 0} / ${liveStats.total} Employees`,
+                  val: `${pct(liveStats.outstation || 0, totalEmp)}%`,
+                  sub: `${liveStats.outstation || 0} / ${totalEmp} Employees`,
                   color: "text-pink-600 dark:text-pink-400",
                   bg: "bg-pink-50 dark:bg-pink-950/50",
                   borderLeft: "border-l-pink-500 dark:border-l-pink-500",
