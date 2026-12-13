@@ -1,5 +1,5 @@
 // Rayhar Staff Portal - Service Worker
-const CACHE_NAME = 'rayhar-staff-v3';
+const CACHE_NAME = 'rayhar-staff-v4';
 const STATIC_ASSETS = [
   '/favicon.png',
 ];
@@ -59,13 +59,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Never cache or serve HTML SPA fallbacks as CSS/JS static assets (prevents cache poisoning after deployments)
+  const isCodeOrStyleAsset = /\.(?:css|js|mjs|map)$/i.test(url.pathname) || url.pathname.startsWith('/assets/');
+  const isValidAssetResponse = (resp) => {
+    if (!resp || resp.status !== 200) return false;
+    if (isCodeOrStyleAsset) {
+      const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+      if (contentType.includes('text/html')) return false;
+    }
+    return true;
+  };
+
   // Cache-first for static assets
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
-      if (cachedResponse) {
+      if (cachedResponse && isValidAssetResponse(cachedResponse)) {
         // Return cache, but also update cache in background
         fetch(request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          if (isValidAssetResponse(networkResponse)) {
             caches.open(CACHE_NAME).then((cache) => {
               cache.put(request, networkResponse);
             });
@@ -75,7 +86,7 @@ self.addEventListener('fetch', (event) => {
       }
 
       return fetch(request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
+        if (isValidAssetResponse(networkResponse)) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(request, responseClone);
