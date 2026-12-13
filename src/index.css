@@ -318,8 +318,8 @@
     margin: 0 !important;
   }
 
-  /* 2. Hide chrome and non-printable UI; only hide #root when printing a portal leave form modal */
-  body:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root) #root {
+  /* 2. Hide chrome and non-printable UI; only hide #root when printing a leave form dialog */
+  body:has([role="dialog"] #leave-form-print, [role="dialog"] .leave-print-root) #root {
     display: none !important;
   }
 
@@ -336,24 +336,24 @@
   }
 
   /* Ensure normal app pages inside #root expand cleanly across print pages */
-  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root,
-  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root > div,
-  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root main {
+  body:not(:has([role="dialog"] #leave-form-print, [role="dialog"] .leave-print-root)) #root,
+  body:not(:has([role="dialog"] #leave-form-print, [role="dialog"] .leave-print-root)) #root > div,
+  body:not(:has([role="dialog"] #leave-form-print, [role="dialog"] .leave-print-root)) #root main {
     display: block !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
   }
 
-  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root .overflow-hidden,
-  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root .overflow-y-auto,
-  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root .overflow-x-auto {
+  body:not(:has([role="dialog"] #leave-form-print, [role="dialog"] .leave-print-root)) #root .overflow-hidden,
+  body:not(:has([role="dialog"] #leave-form-print, [role="dialog"] .leave-print-root)) #root .overflow-y-auto,
+  body:not(:has([role="dialog"] #leave-form-print, [role="dialog"] .leave-print-root)) #root .overflow-x-auto {
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
   }
 
-  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root [data-sticky-page-header="true"] {
+  body:not(:has([role="dialog"] #leave-form-print, [role="dialog"] .leave-print-root)) #root [data-sticky-page-header="true"] {
     position: static !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
@@ -385,7 +385,8 @@
   }
 
   /* Hide Dialog Overlay (Backdrop) */
-  [data-radix-portal] > div:first-child {
+  [data-radix-portal] > div:first-child,
+  body > div.fixed.inset-0[data-state="open"] {
     display: none !important;
   }
 
@@ -410,12 +411,12 @@
     border: 1px solid #E5E7EB !important;
     box-shadow: none !important;
     background: white !important;
-    padding: 36px 44px !important;
+    padding: 32px 40px !important;
     margin: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    min-height: 274mm !important;
-    height: 274mm !important;
+    min-height: 266mm !important;
+    height: auto !important;
     box-sizing: border-box !important;
     display: flex !important;
     flex-direction: column !important;
