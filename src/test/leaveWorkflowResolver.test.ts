@@ -406,5 +406,31 @@ describe("Subsidiary leave workflow resolver (Branch Leader vs Head of Departmen
         },
       })
     ).toBe(true);
+
+    // 5. Custom approver roles with "Approval" suffix or GM/Admin Assistant aliases match cleanly
+    expect(
+      canApproverActOnPendingLeave({
+        userId: "u-gm",
+        userCategoryRole: "general_manager",
+        userRoleNames: ["General Manager"],
+        userBranch: "RV",
+        leaveRow: {
+          leave_id: 106,
+          user_id: "u-rv-staff",
+          status: "Pending General Manager Approval",
+          branch: "RV2",
+        },
+      })
+    ).toBe(true);
+
+    expect(
+      canUserActOnLeaveStage({
+        userRole: "general_manager",
+        userRoleName: "General Manager",
+        userBranch: "RV",
+        reqStatus: "Pending General Manager Approval",
+        reqBranch: "RV2",
+      })
+    ).toBe(true);
   });
 });

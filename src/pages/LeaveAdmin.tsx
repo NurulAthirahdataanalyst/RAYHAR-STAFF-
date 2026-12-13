@@ -219,7 +219,20 @@ const formatApproverRole = (role: string, department?: string, branch?: string) 
 };
 
 // Roles that can approve/reject leave requests
-const APPROVER_ROLES = ["hr_admin", "hr", "admin", "managing_director", "operation_manager", "finance_manager", "head_of_department", "branch_leader", "assure_leader", "assure leader"];
+const APPROVER_ROLES = [
+  "hr_admin",
+  "hr",
+  "admin",
+  "managing_director",
+  "operation_manager",
+  "finance_manager",
+  "head_of_department",
+  "branch_leader",
+  "assure_leader",
+  "assure leader",
+  "general_manager",
+  "administrative_assistant",
+];
 // Roles that can see the leave admin panel (view + approve or view only)
 const ADMIN_VIEW_ROLES = ["hr_admin", "branch_leader", ...APPROVER_ROLES];
 
@@ -230,12 +243,30 @@ export default function LeaveAdmin() {
   const { role, roleName, scopeType, userBranch, userDepartment, userId, hasPermission, loading: roleLoading } = useRole();
   const { activeCompany } = useCompany();
 
+  const normRoleToken = String(role || "").toLowerCase().trim().replace(/\s+/g, "_");
   const isAllCompanyAccess =
-    ["hr_admin", "hr", "admin", "managing_director", "md", "operation_manager", "finance_manager", "assure_leader", "superadmin"].includes(
-      String(role || "").toLowerCase().trim().replace(/\s+/g, "_")
-    ) ||
+    [
+      "hr_admin",
+      "hr",
+      "admin",
+      "managing_director",
+      "md",
+      "operation_manager",
+      "finance_manager",
+      "assure_leader",
+      "general_manager",
+      "gm",
+      "administrative_assistant",
+      "superadmin",
+    ].includes(normRoleToken) ||
     scopeType === "Parent Group Data" ||
-    scopeType === "Company Staff Data";
+    scopeType === "Company Staff Data" ||
+    (typeof hasPermission === "function" &&
+      (hasPermission("leave.approval") || hasPermission("leave.team_requests")) &&
+      scopeType !== "Branch Data Only" &&
+      scopeType !== "Department Data Only" &&
+      normRoleToken !== "branch_leader" &&
+      normRoleToken !== "head_of_department");
   const queryBranch = isAllCompanyAccess ? "" : (userBranch || "");
   const queryDept = isAllCompanyAccess ? "" : (userDepartment || "");
 
@@ -411,9 +442,10 @@ export default function LeaveAdmin() {
   const uniqueLeaveTypes = Array.from(new Set(requests.map(r => r.type))).filter(Boolean).sort();
 
   // First, filter by year, month, and employee
+  const isAssureViewer = normRoleToken.includes("assure");
   const requestsByMonth = requests.filter((req) => {
     const reqCompanyId = req.companyId || inferCompanyIdFromBranch(req.branch);
-    if (activeCompany?.id && reqCompanyId !== currentCompanyId) return false;
+    if (!isAssureViewer && activeCompany?.id && reqCompanyId !== currentCompanyId) return false;
     if (!req.from) return false;
     const reqYear = req.from.substring(0, 4);
     const reqMonth = req.from.substring(5, 7);
@@ -478,6 +510,7 @@ export default function LeaveAdmin() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
+    if (roleLoading) return;
     void fetchRequests();
     void fetchEmployees();
 
@@ -502,7 +535,7 @@ export default function LeaveAdmin() {
       sse.close();
       window.removeEventListener('rayhar_company_switched', handleCompanySwitch);
     };
-  }, [role, scopeType, userBranch, userDepartment, activeCompany?.id]);
+  }, [role, roleName, scopeType, userBranch, userDepartment, userId, roleLoading, activeCompany?.id]);
 
   // Handle URL query parameters (tab, month, year, leaveId)
   useEffect(() => {
@@ -649,6 +682,7 @@ export default function LeaveAdmin() {
       try {
         const params = new URLSearchParams({
           role,
+          roleName: roleName || "",
           branch: queryBranch,
           department: queryDept,
           company_id: String(activeCompany?.id || 1),

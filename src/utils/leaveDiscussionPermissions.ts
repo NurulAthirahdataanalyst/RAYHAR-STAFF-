@@ -36,7 +36,8 @@ export const matchesStageRole = (
 ): boolean => {
   const normUser = normalizeToken(normalizeRole(userRole));
   const normDisplay = normalizeToken(userRoleName);
-  const pendingPart = normalizeToken(String(pendingStatus || "").replace(/^Pending\s+/i, ""));
+  const rawPendingPart = normalizeToken(String(pendingStatus || "").replace(/^Pending\s+/i, ""));
+  const pendingPart = rawPendingPart.replace(/approval$/, "");
   if (!pendingPart) return false;
 
   if (normUser === pendingPart) return true;
@@ -46,6 +47,7 @@ export const matchesStageRole = (
   if (pendingPart === "branchleader" && normUser === "branchleader") return true;
   if (pendingPart.includes("supervisor") && normUser === "branchleader") return true;
   if (pendingPart === "md" && normUser === "managingdirector") return true;
+  if (pendingPart === "gm" && (normUser === "generalmanager" || normDisplay === "generalmanager")) return true;
   if ((pendingPart === "operation" || pendingPart === "finance" || pendingPart === "financemanager") && normUser === "operationmanager") {
     return true;
   }

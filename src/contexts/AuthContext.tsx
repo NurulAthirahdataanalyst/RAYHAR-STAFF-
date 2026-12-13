@@ -46,12 +46,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginLocal = (userData: any) => {
     try {
+      sessionStorage.removeItem("presence_cached_scope_type");
+      sessionStorage.removeItem("presence_cached_role_name");
+      sessionStorage.removeItem("presence_cached_permissions");
+      sessionStorage.removeItem("presence_cached_role_id");
       sessionStorage.setItem("user", JSON.stringify(userData));
       if (userData?.role) sessionStorage.setItem("presence_cached_role", userData.role);
+      if (userData?.role_name) sessionStorage.setItem("presence_cached_role_name", userData.role_name);
+      if (userData?.scope_type) sessionStorage.setItem("presence_cached_scope_type", userData.scope_type);
+      if (Array.isArray(userData?.permissions)) {
+        sessionStorage.setItem("presence_cached_permissions", JSON.stringify(userData.permissions));
+      }
       if (userData?.branch) sessionStorage.setItem("presence_cached_branch", userData.branch);
       if (userData?.department) sessionStorage.setItem("presence_cached_department", userData.department);
       if (userData?.full_name || userData?.name) sessionStorage.setItem("presence_cached_name", userData.full_name || userData.name);
-      if (userData?.company_id) sessionStorage.setItem("rayhar_active_company_id", userData.company_id.toString());
+      if (userData?.company_id) {
+        sessionStorage.setItem("rayhar_active_company_id", userData.company_id.toString());
+        localStorage.setItem("rayhar_active_company_id", userData.company_id.toString());
+      } else {
+        sessionStorage.removeItem("rayhar_active_company_id");
+        localStorage.removeItem("rayhar_active_company_id");
+      }
     } catch {}
     setUser(userData);
   };
@@ -75,12 +90,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       sessionStorage.removeItem("user");
       sessionStorage.removeItem("presence_cached_role");
+      sessionStorage.removeItem("presence_cached_role_name");
+      sessionStorage.removeItem("presence_cached_role_id");
+      sessionStorage.removeItem("presence_cached_scope_type");
+      sessionStorage.removeItem("presence_cached_permissions");
       sessionStorage.removeItem("presence_cached_branch");
       sessionStorage.removeItem("presence_cached_department");
       sessionStorage.removeItem("presence_cached_name");
       sessionStorage.removeItem("activeAttendanceSession");
       sessionStorage.removeItem("latestAttendanceUpdate");
       sessionStorage.removeItem("rayhar_active_company_id");
+      localStorage.removeItem("rayhar_active_company_id");
     } catch {}
     setUser(null);
   };

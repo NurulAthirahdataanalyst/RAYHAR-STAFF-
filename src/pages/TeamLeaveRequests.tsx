@@ -50,7 +50,7 @@ const formatPrintText = (value?: string | null) => {
 };
 
 export default function TeamLeaveRequests() {
-  const { role, scopeType, userId, userBranch, userDepartment } = useRole();
+  const { role, roleName, scopeType, userId, userBranch, userDepartment, hasPermission, loading: roleLoading } = useRole();
   const { activeCompany } = useCompany();
   const [loading, setLoading] = useState(true);
   const [leaveRequests, setLeaveRequests] = useState<any[]>([]);
@@ -156,17 +156,37 @@ export default function TeamLeaveRequests() {
   };
 
   useEffect(() => {
+    if (roleLoading) return;
     const fetchRequests = async () => {
       setLoading(true);
       try {
+        const normRoleToken = String(role || "").toLowerCase().trim().replace(/\s+/g, "_");
         const isAllCompanyAccess =
-          ["hr_admin", "hr", "admin", "managing_director", "md", "operation_manager", "finance_manager", "assure_leader", "superadmin"].includes(
-            String(role || "").toLowerCase().trim().replace(/\s+/g, "_")
-          ) ||
+          [
+            "hr_admin",
+            "hr",
+            "admin",
+            "managing_director",
+            "md",
+            "operation_manager",
+            "finance_manager",
+            "assure_leader",
+            "general_manager",
+            "gm",
+            "administrative_assistant",
+            "superadmin",
+          ].includes(normRoleToken) ||
           scopeType === "Parent Group Data" ||
-          scopeType === "Company Staff Data";
+          scopeType === "Company Staff Data" ||
+          (typeof hasPermission === "function" &&
+            (hasPermission("leave.approval") || hasPermission("leave.team_requests")) &&
+            scopeType !== "Branch Data Only" &&
+            scopeType !== "Department Data Only" &&
+            normRoleToken !== "branch_leader" &&
+            normRoleToken !== "head_of_department");
         const params = new URLSearchParams({
           role: role || "",
+          roleName: roleName || "",
           branch: isAllCompanyAccess ? "" : (userBranch || ""),
           department: isAllCompanyAccess ? "" : (userDepartment || ""),
           company_id: String(activeCompany?.id || 1),
@@ -176,22 +196,37 @@ export default function TeamLeaveRequests() {
 
         const response = await fetch(`${API_BASE_URL}/api/leave-requests?${params}`, {
           headers: {
-            'x-company-id': String(activeCompany?.id || 1)
+            'x-company-id': String(activeCompany?.id || 1),
+            ...(userId ? { 'x-operator-id': userId } : {}),
+            ...(scopeType ? { 'x-user-scope': encodeURIComponent(scopeType) } : {}),
           }
         });
         const data = await response.json();
 
         if (data.success) {
-          // Filter by activeCompany
+          // Filter by activeCompany (unless assure_leader whose active company is resolved server-side)
           const currentCompanyId = activeCompany?.id || 1;
+          const isAssureViewer = normRoleToken.includes("assure");
           let filtered = (data.leaveRequests || []).filter((r: any) => {
+            if (isAssureViewer) return true;
             const bUpper = String(r.branch || "").toUpperCase();
             const cId = r.company_id || (bUpper.startsWith('RV') ? 3 : bUpper === 'RAYRENT' ? 2 : 1);
             return cId === currentCompanyId;
           });
-          // If HOD, extra safe filter to ensure only same branch & department
-          if (role === 'head_of_department') {
-             filtered = filtered.filter((r: any) => r.department === userDepartment && r.branch === userBranch);
+          // For HOD with Department Data Only scope, normalize department comparison instead of strict ===
+          if (role === 'head_of_department' && scopeType === 'Department Data Only' && userDepartment) {
+            const normDept = (v?: string) =>
+              String(v || "").trim().replace(/\s+department$/i, "").trim().toLowerCase();
+            const myDept = normDept(userDepartment);
+            const currentUid = String(userId || "").trim().toLowerCase();
+            filtered = filtered.filter((r: any) => {
+              const rUid = String(r.user_id || "").trim().toLowerCase();
+              if (currentUid && rUid === currentUid) return true;
+              if (normDept(r.department) === myDept) return true;
+              const hist = Array.isArray(r.approval_history) ? r.approval_history : [];
+              if (currentUid && hist.some((h: any) => String(h.approver_id || "").trim().toLowerCase() === currentUid)) return true;
+              return String(r.status || "").trim().toLowerCase().startsWith("pending");
+            });
           }
           
           const formatted = filtered.map((request: any) => {
@@ -252,7 +287,7 @@ export default function TeamLeaveRequests() {
     };
 
     fetchRequests();
-  }, [role, userId, userBranch, userDepartment, activeCompany?.id]);
+  }, [role, roleName, scopeType, userId, userBranch, userDepartment, roleLoading, activeCompany?.id]);
 
   if (loading) {
     return (

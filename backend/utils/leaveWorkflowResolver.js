@@ -857,7 +857,7 @@ function canApproverActOnPendingLeave({
     return true;
   }
 
-  const pendingPart = normalizeToken(rawStatus.replace(/^Pending\s*/i, ""));
+  const pendingPart = normalizeToken(rawStatus.replace(/^Pending\s*/i, "")).replace(/approval$/, "");
   const roleTokens = new Set(
     [userCategoryRole, ...roleNamesList]
       .map((r) => normalizeToken(r))

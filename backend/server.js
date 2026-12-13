@@ -421,26 +421,51 @@ function buildCompanyWorkflowResolution(ctx, companyId, applicant) {
   });
 }
 
-async function resolveApproverCategoryFromDb(approverId, fallbackRole) {
+async function resolveApproverCategoryFromDb(approverId, fallbackRole, preferredCompanyId = null) {
   try {
     if (approverId) {
-      const [rows] = await pool.query(
-        `SELECT COALESCE(r.name, ur.role, p.role, '') AS role_name,
-                r.copied_from_role_name, r.role_type, r.scope_type
-         FROM profiles p
-         LEFT JOIN LATERAL (
-           SELECT cur1.role_id FROM company_user_roles cur1
-           WHERE cur1.user_id = p.user_id AND cur1.status = 'active'
-           ORDER BY cur1.company_id DESC, cur1.is_default DESC LIMIT 1
-         ) cur ON TRUE
-         LEFT JOIN LATERAL (
-           SELECT ur1.role, ur1.role_id FROM user_role ur1
-           WHERE ur1.user_id = p.user_id ORDER BY ur1.id DESC LIMIT 1
-         ) ur ON TRUE
-         LEFT JOIN roles r ON r.id = COALESCE(cur.role_id, p.role_id, ur.role_id)
-         WHERE p.user_id = ? LIMIT 1`,
-        [approverId]
-      );
+      const compIdNum =
+        preferredCompanyId !== null &&
+        preferredCompanyId !== undefined &&
+        !isNaN(parseInt(preferredCompanyId, 10))
+          ? parseInt(preferredCompanyId, 10)
+          : null;
+      const [rows] = compIdNum
+        ? await pool.query(
+            `SELECT COALESCE(r.name, ur.role, p.role, '') AS role_name,
+                    r.copied_from_role_name, r.role_type, r.scope_type
+             FROM profiles p
+             LEFT JOIN LATERAL (
+               SELECT cur1.role_id FROM company_user_roles cur1
+               WHERE cur1.user_id = p.user_id AND cur1.status = 'active'
+               ORDER BY (CASE WHEN cur1.company_id = ? THEN 0 ELSE 1 END), cur1.is_default DESC, cur1.company_id DESC
+               LIMIT 1
+             ) cur ON TRUE
+             LEFT JOIN LATERAL (
+               SELECT ur1.role, ur1.role_id FROM user_role ur1
+               WHERE ur1.user_id = p.user_id ORDER BY ur1.id DESC LIMIT 1
+             ) ur ON TRUE
+             LEFT JOIN roles r ON r.id = COALESCE(cur.role_id, p.role_id, ur.role_id)
+             WHERE p.user_id = ? LIMIT 1`,
+            [compIdNum, approverId]
+          )
+        : await pool.query(
+            `SELECT COALESCE(r.name, ur.role, p.role, '') AS role_name,
+                    r.copied_from_role_name, r.role_type, r.scope_type
+             FROM profiles p
+             LEFT JOIN LATERAL (
+               SELECT cur1.role_id FROM company_user_roles cur1
+               WHERE cur1.user_id = p.user_id AND cur1.status = 'active'
+               ORDER BY cur1.is_default DESC, cur1.company_id DESC LIMIT 1
+             ) cur ON TRUE
+             LEFT JOIN LATERAL (
+               SELECT ur1.role, ur1.role_id FROM user_role ur1
+               WHERE ur1.user_id = p.user_id ORDER BY ur1.id DESC LIMIT 1
+             ) ur ON TRUE
+             LEFT JOIN roles r ON r.id = COALESCE(cur.role_id, p.role_id, ur.role_id)
+             WHERE p.user_id = ? LIMIT 1`,
+            [approverId]
+          );
       if (rows && rows.length > 0) {
         const row = rows[0];
         const cat = classifyRoleCategory(
@@ -2347,7 +2372,7 @@ function getCompanyUserSqlFilterById(companyId, columnExpr = "user_id") {
             WHERE UPPER(TRIM(b_s.code)) = UPPER(TRIM(p_fb.branch)) AND b_s.company_id IS NOT NULL
             LIMIT 1
           ),
-          CASE WHEN UPPER(TRIM(COALESCE(p_fb.branch, ''))) = 'RAYRENT' THEN 2 ELSE 1 END
+          CASE WHEN UPPER(TRIM(COALESCE(p_fb.branch, ''))) LIKE 'RV%' THEN 3 WHEN UPPER(TRIM(COALESCE(p_fb.branch, ''))) = 'RAYRENT' THEN 2 ELSE 1 END
         ) = (${token})::int
       )
     )
@@ -7110,14 +7135,139 @@ app.get("/api/leave-requests", async (req, res) => {
     const scopeLookupUid = viewerId || effectiveTargetId;
     const resolvedScope = await resolveUserScope(req, scopeLookupUid, role);
     const viewerCategory = viewerId
-      ? await resolveApproverCategoryFromDb(viewerId, role)
+      ? await resolveApproverCategoryFromDb(viewerId, role, companyId)
       : classifyRoleCategory(role, null, null, resolvedScope);
     const normRole = safeLower(role).replace(/\s+/g, "_");
+    const rawQueryRoleName = safeString(req.query.roleName || req.query.role_name);
     const effectiveViewerRole =
       viewerCategory && viewerCategory !== "other" ? viewerCategory : normRole;
+
+    // Resolve full viewer DB context when querying as an approval/team viewer (no explicit userId filter)
+    let viewerDbScope = "";
+    let viewerRoleNames = [];
+    let viewerCopiedFromRoleName = "";
+    let viewerRoleType = "";
+    let viewerDbBranch = "";
+    let viewerDbDept = "";
+    let hasLeaveApprovalPerm = false;
+
+    if (!userId && viewerId) {
+      try {
+        const [vProfRows] = await pool.query(
+          `SELECT p.user_id, p.branch, p.department, p.role AS profile_role,
+                  r_p.name AS profile_role_name, r_p.copied_from_role_name AS profile_copied_from,
+                  r_p.role_type AS profile_role_type, r_p.scope_type AS profile_scope_type,
+                  ur.role AS ur_role, r_ur.name AS ur_role_name, r_ur.scope_type AS ur_scope_type
+             FROM profiles p
+             LEFT JOIN roles r_p ON r_p.id = p.role_id
+             LEFT JOIN LATERAL (
+               SELECT ur1.role, ur1.role_id
+                 FROM user_role ur1
+                WHERE ur1.user_id = p.user_id
+                ORDER BY ur1.id DESC
+                LIMIT 1
+             ) ur ON TRUE
+             LEFT JOIN roles r_ur ON r_ur.id = ur.role_id
+            WHERE p.user_id = ? OR LOWER(p.email) = LOWER(?)
+            LIMIT 1`,
+          [viewerId, viewerId]
+        );
+        const vp = vProfRows?.[0] || null;
+        const vCanonicalUid = safeString(vp?.user_id || viewerId);
+        const rSet = new Set([role, rawQueryRoleName].map(safeString).filter(Boolean));
+        if (vp) {
+          viewerDbBranch = safeString(vp.branch);
+          viewerDbDept = safeString(vp.department);
+          [vp.profile_role, vp.profile_role_name, vp.ur_role, vp.ur_role_name]
+            .map(safeString)
+            .filter(Boolean)
+            .forEach((n) => rSet.add(n));
+          viewerCopiedFromRoleName = safeString(vp.profile_copied_from);
+          viewerRoleType = safeString(vp.profile_role_type);
+          viewerDbScope = safeString(vp.profile_scope_type || vp.ur_scope_type);
+        }
+
+        const [vCurRows] = Number.isFinite(companyId)
+          ? await pool.query(
+              `SELECT cur.company_id, cur.branch_id, cur.department_id, r.name AS role_name,
+                      r.copied_from_role_name, r.role_type, r.scope_type
+                 FROM company_user_roles cur
+                 JOIN roles r ON r.id = cur.role_id
+                WHERE cur.user_id = ? AND cur.status = 'active'
+                ORDER BY (CASE WHEN cur.company_id = ? THEN 0 ELSE 1 END), cur.is_default DESC, cur.company_id DESC`,
+              [vCanonicalUid, companyId]
+            )
+          : await pool.query(
+              `SELECT cur.company_id, cur.branch_id, cur.department_id, r.name AS role_name,
+                      r.copied_from_role_name, r.role_type, r.scope_type
+                 FROM company_user_roles cur
+                 JOIN roles r ON r.id = cur.role_id
+                WHERE cur.user_id = ? AND cur.status = 'active'
+                ORDER BY cur.is_default DESC, cur.company_id DESC`,
+              [vCanonicalUid]
+            );
+        if (Array.isArray(vCurRows) && vCurRows.length > 0) {
+          const matchedCur = Number.isFinite(companyId)
+            ? vCurRows.filter((r) => Number(r.company_id) === Number(companyId))
+            : vCurRows;
+          const activeCurs = matchedCur.length > 0 ? matchedCur : [vCurRows[0]];
+          for (const cr of activeCurs) {
+            if (cr.role_name) rSet.add(safeString(cr.role_name));
+          }
+          const pCur = activeCurs[0];
+          if (pCur) {
+            if (pCur.copied_from_role_name) viewerCopiedFromRoleName = safeString(pCur.copied_from_role_name);
+            if (pCur.role_type) viewerRoleType = safeString(pCur.role_type);
+            if (pCur.scope_type) viewerDbScope = safeString(pCur.scope_type);
+            if (!viewerDbBranch && pCur.branch_id) viewerDbBranch = safeString(pCur.branch_id);
+            if (!viewerDbDept && pCur.department_id) viewerDbDept = safeString(pCur.department_id);
+          }
+        }
+        viewerRoleNames = Array.from(rSet);
+        const vPerms = await getUserPermissions(vCanonicalUid, role);
+        hasLeaveApprovalPerm =
+          Array.isArray(vPerms) &&
+          (vPerms.includes("*") || vPerms.includes("leave.approval") || vPerms.includes("leave.team_requests"));
+      } catch (vCtxErr) {
+        console.warn("Leave viewer context resolution warning:", vCtxErr.message);
+      }
+    }
+
+    const dbScopeLower = safeLower(viewerDbScope);
+    const isExplicitBranchScope =
+      resolvedScope === "Branch Data Only" ||
+      dbScopeLower.includes("branch") ||
+      effectiveViewerRole === "branch_leader" ||
+      normRole.includes("branch_leader") ||
+      normRole.includes("branch leader");
+    const isExplicitDeptScope =
+      resolvedScope === "Department Data Only" ||
+      dbScopeLower.includes("department") ||
+      effectiveViewerRole === "head_of_department" ||
+      normRole.includes("head_of_department") ||
+      normRole.includes("head of department") ||
+      normRole === "hod";
+
     const isGroupWideLeaveRole =
       resolvedScope === "Parent Group Data" ||
-      ["hr_admin", "hr", "admin", "managing_director", "md", "superadmin"].includes(effectiveViewerRole);
+      resolvedScope === "Company Staff Data" ||
+      [
+        "hr_admin",
+        "hr",
+        "admin",
+        "managing_director",
+        "md",
+        "superadmin",
+        "operation_manager",
+        "finance_manager",
+        "assure_leader",
+        "general_manager",
+        "administrative_assistant",
+      ].includes(effectiveViewerRole) ||
+      (!requesterId &&
+        hasLeaveApprovalPerm &&
+        !isExplicitBranchScope &&
+        !isExplicitDeptScope);
 
     if (companyId && !userId) {
       const leaveCompanyFilter = getCompanyUserSqlFilterById(companyId, "lr.user_id");
@@ -7132,35 +7282,63 @@ app.get("/api/leave-requests", async (req, res) => {
       )::int = 2`);
     }
 
-    if (resolvedScope === 'Own Data Only' && effectiveTargetId) {
-      filters.push("lr.user_id = ?");
-      params.push(effectiveTargetId);
-    } else if (userId) {
+    let scopedPostFilter = null;
+
+    if (userId) {
       filters.push("lr.user_id = ?");
       params.push(userId);
-    } else if (resolvedScope === 'Department Data Only') {
-      const safeDept = (await resolveRequesterDepartment(req, scopeLookupUid, department)) || "INVALID_BYPASS";
-      filters.push(getNormalizedDeptSql("p.department"));
-      params.push(safeDept, safeDept);
-    } else if (resolvedScope === 'Branch Data Only') {
-      const safeBranch = (branch && branch.toLowerCase() !== 'all') ? branch : 'INVALID_BYPASS';
-      filters.push("LOWER(p.branch) = LOWER(?)");
-      params.push(safeBranch);
-    } else if (resolvedScope === 'Company Staff Data' || resolvedScope === 'Parent Group Data' || isGroupWideLeaveRole) {
-      // HR Admin, MD, Operation Manager and company/group-wide roles see all branches & departments within scope
-    } else {
-      if ((effectiveViewerRole === "branch_leader" || normRole.includes("branch_leader") || normRole.includes("branch leader") || normRole.includes("branch")) && branch && branch !== 'all') {
-        filters.push("LOWER(p.branch) = LOWER(?)");
-        params.push(branch);
-      } else if ((effectiveViewerRole === "head_of_department" || normRole.includes("head_of_department") || normRole.includes("head of department") || normRole === "hod") && department && department !== 'all') {
+    } else if (resolvedScope === 'Own Data Only' && requesterId && !hasLeaveApprovalPerm) {
+      filters.push("lr.user_id = ?");
+      params.push(requesterId);
+    } else if (isGroupWideLeaveRole) {
+      // HR Admin, MD, Operation Manager, GM, Administrative Assistant, and company/group-wide approvers see all branches & departments within company scope
+    } else if (isExplicitDeptScope) {
+      const safeDept = (await resolveRequesterDepartment(req, scopeLookupUid, department || viewerDbDept)) || "";
+      if (viewerId) {
+        if (safeDept && safeDept.toLowerCase() !== "all") {
+          filters.push(`(${getNormalizedDeptSql("p.department")} OR LOWER(lr.user_id) = LOWER(?) OR EXISTS (SELECT 1 FROM leave_approvals la_v WHERE la_v.leave_id = lr.leave_id AND LOWER(la_v.approver_id) = LOWER(?)) OR lr.status ILIKE 'Pending%')`);
+          params.push(safeDept, safeDept, viewerId, viewerId);
+        } else {
+          filters.push(`(LOWER(lr.user_id) = LOWER(?) OR EXISTS (SELECT 1 FROM leave_approvals la_v WHERE la_v.leave_id = lr.leave_id AND LOWER(la_v.approver_id) = LOWER(?)) OR lr.status ILIKE 'Pending%')`);
+          params.push(viewerId, viewerId);
+        }
+        scopedPostFilter = { type: "dept", safeDept, safeBranch: "" };
+      } else if (safeDept && safeDept.toLowerCase() !== "all") {
         filters.push(getNormalizedDeptSql("p.department"));
-        params.push(department, department);
-      } else if (effectiveViewerRole === "head_of_department" || normRole.includes("head_of_department") || normRole.includes("head of department") || normRole === "hod") {
+        params.push(safeDept, safeDept);
+      } else {
         filters.push("1 = 0");
-      } else if (!isGroupWideLeaveRole && branch && branch !== 'all') {
-        filters.push("LOWER(p.branch) = LOWER(?)");
-        params.push(branch);
       }
+    } else if (isExplicitBranchScope) {
+      const rawSafeBranch = (branch && branch.toLowerCase() !== "all") ? branch : viewerDbBranch;
+      const safeBranch = (rawSafeBranch && rawSafeBranch.toLowerCase() !== "all") ? rawSafeBranch : "";
+      if (viewerId) {
+        if (safeBranch) {
+          filters.push(`(LOWER(TRIM(p.branch)) = LOWER(TRIM(?)) OR LOWER(lr.user_id) = LOWER(?) OR EXISTS (SELECT 1 FROM leave_approvals la_v WHERE la_v.leave_id = lr.leave_id AND LOWER(la_v.approver_id) = LOWER(?)) OR lr.status ILIKE 'Pending%')`);
+          params.push(safeBranch, viewerId, viewerId);
+        } else {
+          filters.push(`(LOWER(lr.user_id) = LOWER(?) OR EXISTS (SELECT 1 FROM leave_approvals la_v WHERE la_v.leave_id = lr.leave_id AND LOWER(la_v.approver_id) = LOWER(?)) OR lr.status ILIKE 'Pending%')`);
+          params.push(viewerId, viewerId);
+        }
+        scopedPostFilter = { type: "branch", safeDept: "", safeBranch };
+      } else {
+        filters.push("LOWER(TRIM(p.branch)) = LOWER(TRIM(?))");
+        params.push(safeBranch || "INVALID_BYPASS");
+      }
+    } else if (viewerId) {
+      const fallbackBranch = (branch && branch.toLowerCase() !== "all") ? branch : viewerDbBranch;
+      if (resolvedScope === "Own Data Only") {
+        filters.push(`(LOWER(lr.user_id) = LOWER(?) OR EXISTS (SELECT 1 FROM leave_approvals la_v WHERE la_v.leave_id = lr.leave_id AND LOWER(la_v.approver_id) = LOWER(?)) OR lr.status ILIKE 'Pending%')`);
+        params.push(viewerId, viewerId);
+        scopedPostFilter = { type: "own", safeDept: "", safeBranch: "" };
+      } else if (fallbackBranch && fallbackBranch.toLowerCase() !== "all") {
+        filters.push(`(LOWER(TRIM(p.branch)) = LOWER(TRIM(?)) OR LOWER(lr.user_id) = LOWER(?) OR EXISTS (SELECT 1 FROM leave_approvals la_v WHERE la_v.leave_id = lr.leave_id AND LOWER(la_v.approver_id) = LOWER(?)) OR lr.status ILIKE 'Pending%')`);
+        params.push(fallbackBranch, viewerId, viewerId);
+        scopedPostFilter = { type: "branch", safeDept: "", safeBranch: fallbackBranch };
+      }
+    } else if (branch && branch !== "all") {
+      filters.push("LOWER(TRIM(p.branch)) = LOWER(TRIM(?))");
+      params.push(branch);
     }
 
     if (date) {
@@ -7475,7 +7653,55 @@ app.get("/api/leave-requests", async (req, res) => {
       }
     }
 
-    res.json({ success: true, leaveRequests: rows });
+    let resultRows = rows || [];
+    if (scopedPostFilter && viewerId && resultRows.length > 0) {
+      const cleanViewerId = viewerId.trim().toLowerCase();
+      const normalizeDeptToken = (val) =>
+        String(val || "")
+          .trim()
+          .replace(/\s+department$/i, "")
+          .trim()
+          .toLowerCase();
+      const targetDept = normalizeDeptToken(scopedPostFilter.safeDept);
+      const targetBranch = String(scopedPostFilter.safeBranch || "").trim().toLowerCase();
+      const resolvedViewerBranch = (branch && branch.toLowerCase() !== "all") ? branch : viewerDbBranch;
+      const resolvedViewerDept = department || viewerDbDept;
+
+      resultRows = resultRows.filter((row) => {
+        if (String(row.user_id || "").trim().toLowerCase() === cleanViewerId) return true;
+        if (
+          Array.isArray(row.approval_history) &&
+          row.approval_history.some(
+            (h) => String(h.approver_id || "").trim().toLowerCase() === cleanViewerId
+          )
+        ) {
+          return true;
+        }
+        if (scopedPostFilter.type === "dept" && targetDept) {
+          if (normalizeDeptToken(row.department) === targetDept) return true;
+        }
+        if (scopedPostFilter.type === "branch" && targetBranch) {
+          if (String(row.branch || "").trim().toLowerCase() === targetBranch) return true;
+        }
+        if (/^Pending\b/i.test(String(row.status || "").trim())) {
+          return canApproverActOnPendingLeave({
+            userId: viewerId,
+            employeeId: viewerId,
+            userCategoryRole: effectiveViewerRole,
+            userRoleNames: viewerRoleNames,
+            userCopiedFromRoleName: viewerCopiedFromRoleName,
+            userRoleType: viewerRoleType,
+            userScopeType: viewerDbScope || resolvedScope,
+            userBranch: resolvedViewerBranch,
+            userDepartment: resolvedViewerDept,
+            leaveRow: row,
+          });
+        }
+        return false;
+      });
+    }
+
+    res.json({ success: true, leaveRequests: resultRows });
   } catch (err) {
     console.error("Leave Requests Error:", err);
     res.status(500).json({ success: false, error: err.message });

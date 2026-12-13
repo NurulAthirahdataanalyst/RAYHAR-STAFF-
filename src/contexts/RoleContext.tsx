@@ -293,13 +293,17 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (!user) {
+      lastFetchedUserRef.current = "";
+      isFetchingRef.current = false;
       setLoading(false);
       setUserName("");
       setUserBranch("");
       setUserDepartment("");
       setRole("employee");
       setRoleName("Employee");
+      setScopeType("Own Data Only");
       setPermissions([]);
+      setPermissionLevels({});
       return;
     }
 
