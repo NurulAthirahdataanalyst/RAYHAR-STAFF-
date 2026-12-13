@@ -1852,7 +1852,7 @@ export function StaffProfileDialog({
                                     className="analytics-stat-pill analytics-card-enter bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800/60 rounded-lg p-2 text-center"
                                     style={{ ["--card-delay" as string]: "210ms" }}
                                   >
-                                    <p className="text-lg font-black text-slate-600 dark:text-slate-300 leading-none mb-1">{analytics.attendance.monthly.absent}</p>
+                                    <p className="text-lg font-black text-red-600 dark:text-red-500 leading-none mb-1">{analytics.attendance.monthly.absent}</p>
                                     <p className="text-[10px] print:text-[13px] font-bold text-red-600 dark:text-red-500 uppercase tracking-wider">Absent</p>
                                   </div>
                                 </div>
@@ -1909,7 +1909,7 @@ export function StaffProfileDialog({
                                     className="analytics-stat-pill analytics-card-enter bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800/60 rounded-lg p-2 text-center"
                                     style={{ ["--card-delay" as string]: "260ms" }}
                                   >
-                                    <p className="text-lg font-black text-slate-600 dark:text-slate-300 leading-none mb-1">{analytics.attendance.yearly.absent}</p>
+                                    <p className="text-lg font-black text-red-600 dark:text-red-500 leading-none mb-1">{analytics.attendance.yearly.absent}</p>
                                     <p className="text-[10px] print:text-[13px] font-bold text-red-600 dark:text-red-500 uppercase tracking-wider">Absent</p>
                                   </div>
                                 </div>
