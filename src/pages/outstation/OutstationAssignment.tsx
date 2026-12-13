@@ -778,23 +778,19 @@ export default function OutstationAssignment() {
       {/* Top Action Bar */}
       <PageActions>
         <div className="flex w-full items-center justify-between gap-3 flex-wrap">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-2 px-0 text-foreground hover:bg-transparent hover:text-[#942392] transition-colors touch-target"
-            onClick={() => {
-              if (selectedEventKey) {
-                setSelectedEventKey(null);
-              } else {
-                navigate("/outstation");
-              }
-            }}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="text-[10px] font-black uppercase tracking-widest">
-              {selectedEventKey ? "Back to Events Overview" : "Back to Outstation Dashboard"}
-            </span>
-          </Button>
+          {!selectedEvent && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-2 px-0 text-foreground hover:bg-transparent hover:text-[#942392] transition-colors touch-target"
+              onClick={() => navigate("/outstation")}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="text-[10px] font-black uppercase tracking-widest">
+                Back to Outstation Dashboard
+              </span>
+            </Button>
+          )}
 
           <div className="flex items-center gap-2.5 ml-auto">
             {selectedEvent && canEditEvent(selectedEvent) && (
@@ -817,6 +813,23 @@ export default function OutstationAssignment() {
           </div>
         </div>
       </PageActions>
+
+      {selectedEvent && (
+        <div className="flex items-center">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-2 px-0 text-foreground hover:bg-transparent hover:text-[#942392] transition-colors touch-target"
+            onClick={() => setSelectedEventKey(null)}
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span className="text-[10px] font-black uppercase tracking-widest">
+              Back To Outstation Assignment Overview
+            </span>
+          </Button>
+        </div>
+      )}
 
       {/* Main Table Card */}
       <Card className="border border-slate-100 dark:border-slate-800 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] overflow-hidden">
