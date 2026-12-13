@@ -407,7 +407,7 @@
   .leave-print-root .leave-print-sheet,
   .leave-print-root .rounded-\[24px\] {
     border-radius: 0 !important;
-    border: 1px solid #E5E7EB !important;
+    border: none !important;
     box-shadow: none !important;
     background: white !important;
     padding: 32px 40px !important;

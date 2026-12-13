@@ -78,7 +78,9 @@ describe("useLeaveFormPrint inlined CSS and DOM exclusion", () => {
     // Inlined styles and safety styles are attached to iframe head
     const inlinedStyleEl = iframeDoc.getElementById("leave-form-inlined-styles");
     expect(inlinedStyleEl?.textContent).toContain(".leave-print-sheet");
-    expect(iframeDoc.getElementById("leave-form-safety-styles")).not.toBeNull();
+    const safetyStyleEl = iframeDoc.getElementById("leave-form-safety-styles");
+    expect(safetyStyleEl?.textContent).toContain("border: none !important;");
+    expect(safetyStyleEl?.textContent).toContain("margin: 0");
 
     // Non-printable sections (discussion card, buttons) are physically stripped from print DOM
     expect(iframeDoc.getElementById("leave-discussion-section")).toBeNull();

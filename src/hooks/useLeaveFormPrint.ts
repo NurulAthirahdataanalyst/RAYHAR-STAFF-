@@ -39,6 +39,10 @@ export function collectInMemoryStyles(doc: Document = document): string {
  * exclusions, and basic sheet framing never break even in degraded environments.
  */
 const SAFETY_PRINT_CSS = `
+  @page {
+    size: A4;
+    margin: 0;
+  }
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background: #ffffff !important;
@@ -51,6 +55,27 @@ const SAFETY_PRINT_CSS = `
   [data-print-exclude="true"],
   .print\\:hidden {
     display: none !important;
+  }
+  @media print {
+    @page {
+      size: A4;
+      margin: 0 !important;
+    }
+    #leave-form-print .leave-print-sheet,
+    .leave-print-root .leave-print-sheet {
+      border: none !important;
+      box-shadow: none !important;
+      padding: 16mm 18mm !important;
+      min-height: 285mm !important;
+      height: auto !important;
+    }
+    #leave-form-print [data-mc-print-page="true"],
+    .leave-print-root [data-mc-print-page="true"] {
+      border: none !important;
+      padding: 14mm 16mm !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+    }
   }
 `;
 

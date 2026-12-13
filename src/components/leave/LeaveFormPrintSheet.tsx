@@ -125,7 +125,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
     >
       <div
         className={cn(
-          "leave-print-sheet rounded-2xl sm:rounded-[24px] border border-border/50 p-3.5 sm:p-6 space-y-4 print:space-y-0 bg-card shadow-sm",
+          "leave-print-sheet rounded-2xl sm:rounded-[24px] border border-border/50 print:border-0 p-3.5 sm:p-6 space-y-4 print:space-y-0 bg-card shadow-sm",
           sheetClassName
         )}
       >
@@ -667,7 +667,8 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
 
       {showMcPrintPage && isSickLeave && mcFileUrl && (
         <div
-          className="opacity-0 h-0 w-0 overflow-hidden absolute print:static print:opacity-100 print:h-auto print:w-full print:break-before-page print:pt-6 print:border-2 print:border-black print:p-6 print:mt-6 print:overflow-visible"
+          data-mc-print-page="true"
+          className="opacity-0 h-0 w-0 overflow-hidden absolute print:static print:opacity-100 print:h-auto print:w-full print:break-before-page print:pt-6 print:border-0 print:p-6 print:mt-0 print:overflow-visible"
           style={{
             pageBreakBefore: "always",
             breakBefore: "page",
