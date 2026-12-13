@@ -1,11 +1,10 @@
-import { formatBranchName } from '@/utils/branchUtils';
-import { sanitizeUrl, safeFileUrl, downloadUploadedFile, getMcAttachmentUrl, preloadImage, isPdfUrl } from '@/utils/security';
-import { useEffect, useState } from "react";
+import { safeFileUrl, getMcAttachmentUrl, preloadImage, isPdfUrl } from '@/utils/security';
+import { useEffect, useRef, useState } from "react";
+import { useReactToPrint } from "react-to-print";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ApprovalHistoryTimeline, LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
 import { LeaveDiscussionCard } from "@/components/leave/LeaveDiscussionCard";
-import { HalfDayScheduleNotice } from "@/components/leave/HalfDayScheduleNotice";
+import { LeaveFormPrintSheet } from "@/components/leave/LeaveFormPrintSheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,10 +17,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { FileText, Printer, Loader2, ArrowLeft, PhoneCall, Eye, Calendar, MapPin, Clock, Check, X, Download, Upload, MessageSquare, User } from "lucide-react";
+import { FileText, Printer, Loader2, ArrowLeft, Eye, Calendar, MapPin, Check, X, Upload, MessageSquare } from "lucide-react";
 import { useRole } from "@/contexts/RoleContext";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-
 
 import PageActions from "@/components/layout/PageActions";
 import { MonthPicker } from "@/components/shared/MonthPicker";
@@ -30,14 +27,11 @@ import {
   getLeaveFormFileName,
   leaveTypeLabels,
   type LeaveType,
-  parseCutiGantiRows,
-  getCleanReason,
 } from "@/lib/leaveStorage";
 import {
   formatLeaveDays,
-  formatNullableLeaveDays,
+  formatLeavePdfTitle,
   getCompactSessionBadge,
-  getLeaveSessionLabel,
   isExpiredPendingLeave,
   resolveEffectiveLeaveStatus,
   ensureAutoRejectApprovalHistory,
@@ -162,61 +156,6 @@ type LeaveForm = {
 
 const formatDate = (value: string) => (value ? value.slice(0, 10) : "");
 
-const formatDisplayDate = (value?: string) => {
-  if (!value) return "-";
-  const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
-  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
-  if (isNaN(d.getTime())) return String(value);
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-};
-
-const formatPrintText = (value?: string | null) => {
-  if (!value) return "-";
-  const s = String(value).trim();
-  if (!s) return "-";
-  if (s === s.toUpperCase() && /[A-Z]/.test(s)) {
-    return s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-  }
-  return s;
-};
-
-const formatRole = (role: string) => {
-  if (!role) return "APPROVER";
-  const map: Record<string, string> = {
-    branch_leader: "BRANCH LEADER",
-    managing_director: "MANAGING DIRECTOR",
-    operation_manager: "OPERATION MANAGER",
-    finance_manager: "OPERATION MANAGER",
-    head_of_department: "HEAD OF DEPARTMENT",
-    hr_admin: "HR ADMIN",
-    branch_officer: "BRANCH OFFICER",
-    employee: "EMPLOYEE",
-  };
-  const key = role.toLowerCase().trim();
-  return map[key] || role.replace(/_/g, ' ').toUpperCase();
-};
-
-const formatApproverRole = (role: string, department?: string, branch?: string) => {
-  if (!role) return "APPROVER";
-  const normalized = role.toLowerCase().trim();
-  if (normalized === "head_of_department") {
-    return `HEAD OF DEPARTMENT (${department || "N/A"})`;
-  }
-  if (normalized === "branch_leader") {
-    return `BRANCH LEADER (${branch || "N/A"})`;
-  }
-  if (normalized === "operation_manager" || normalized === "finance_manager") {
-    return "OPERATION MANAGER";
-  }
-  if (normalized === "managing_director") {
-    return "MANAGING DIRECTOR";
-  }
-  if (normalized === "hr_admin") {
-    return "HR ADMIN";
-  }
-  return formatRole(role);
-};
-
 const statusVariant = (status: string) => {
   switch (status) {
     case "Approved": return "default" as const;
@@ -237,6 +176,13 @@ export default function LeaveFormView() {
   const [activeTab, setActiveTab] = useState<FormTabFilter>("pending");
   const [mcBlobUrl, setMcBlobUrl] = useState<string | null>(null);
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
+  const printRef = useRef<HTMLDivElement>(null);
+  const printTitleRef = useRef<string>("LEAVE REQUEST");
+
+  const handlePrint = useReactToPrint({
+    contentRef: printRef,
+    documentTitle: () => printTitleRef.current,
+  });
 
   useEffect(() => {
     let active = true;
@@ -460,23 +406,6 @@ export default function LeaveFormView() {
         .catch((err) => console.error("Error fetching fallback leave balance:", err));
     }
   }, [selectedForm?.id, userId]);
-
-  const handleDownloadMCFile = async (e: React.MouseEvent, form: any) => {
-    e.preventDefault();
-    try {
-        // Extract original extension
-        const urlParts = String(form.mcFileUrl || "").split('.');
-        const ext = urlParts.length > 1 ? urlParts[urlParts.length - 1] : 'pdf';
-        
-        // Create filename: Full Name - branch - leave_type
-        const filename = `${form.employee} - ${form.branch} - ${leaveTypeLabels[form.type as keyof typeof leaveTypeLabels] || form.type}.${ext}`;
-        
-        await downloadUploadedFile(form.mcFileUrl, filename);
-    } catch (error) {
-        console.error("Download failed:", error);
-        toast.error("Failed to download file");
-    }
-  };
 
   const handleExport = () => {
     if (filteredForms.length === 0) {
@@ -848,306 +777,20 @@ export default function LeaveFormView() {
                 </DialogHeader>
               </div>
 
-              <div id="leave-form-print" className="p-4 sm:p-8 print:p-0 space-y-6 print:space-y-0">
-                <div className="leave-print-sheet rounded-[24px] border border-border/50 p-6 sm:p-8 space-y-6 print:space-y-0 bg-card shadow-sm print:shadow-none print:rounded-none print:break-inside-avoid">
-                  <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-[#111] print:pb-3">
-                    <h2 className="text-2xl print:text-[30px] print:leading-tight font-black tracking-tighter print:tracking-tight text-foreground dark:text-purple-400">RAYHAR GROUP</h2>
-                    <p className="text-[10px] print:text-[13px] font-black print:font-bold tracking-[0.2em] print:tracking-[0.38em] uppercase opacity-60 print:opacity-100 print:text-[#666] print:mt-1 dark:text-purple-300">Permohonan Cuti Kakitangan</p>
-                  </div>
-
-                  <div className="space-y-4 print:space-y-0">
-                    <div className="flex items-center gap-2 print:mb-4">
-                      <User className="w-4 h-4 text-[#942392] print:hidden" />
-                      <h3 className="text-[10px] print:text-[12px] font-black print:font-extrabold uppercase tracking-[0.1em] print:tracking-[0.15em]">Maklumat Kakitangan</h3>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4 print:gap-y-5 print:gap-x-8 text-xs font-bold">
-                      <div className="space-y-1 print:space-y-1">
-                        <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Nama Penuh</span>
-                        <p className="break-words font-bold print:font-normal print:text-[12.5px]">{formatPrintText(selectedForm.employee)}</p>
-                      </div>
-                      <div className="space-y-1 print:space-y-1">
-                        <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Cawangan</span>
-                        <p className="font-bold print:font-normal print:text-[12.5px]">{formatBranchName(selectedForm.branch)}</p>
-                      </div>
-                      <div className="space-y-1 print:space-y-1">
-                        <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">No. Telefon</span>
-                        <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">{selectedForm.phone || (selectedForm as any).applicant_phone || "-"}</p>
-                      </div>
-                      <div className="space-y-1 print:space-y-1">
-                        <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Jenis Cuti</span>
-                        <p className="font-bold print:font-normal print:text-[12.5px]">{selectedForm.type}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4 print:space-y-8">
-                    <div className="grid grid-cols-2 gap-4 print:gap-x-8 text-xs font-bold">
-                      {!(selectedForm.type === "Replacement Leave" || selectedForm.type === "Cuti Ganti") && (
-                      <div className="space-y-2 print:space-y-1">
-                        <p className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Sebab / Tujuan</p>
-                        <div className="rounded-[16px] border border-border/40 print:border-none print:border-0 print:border-transparent print:bg-transparent p-4 font-bold print:font-normal text-foreground bg-muted/10 text-xs print:text-[12.5px] leading-relaxed whitespace-pre-wrap break-words min-h-[50px] print:min-h-0 max-h-[100px] overflow-y-auto print:max-h-none print:overflow-visible print:p-0">
-                          {formatPrintText(getCleanReason(selectedForm.reason) || "-")}
-                        </div>
-                      </div>
-                      )}
-                      <div className="space-y-1 col-start-2">
-                        <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Status</span>
-                        <div className={`font-black print:font-bold uppercase print:normal-case print:text-[12.5px] print:text-[#111] ${
-                          selectedForm.status === "Rejected" ? "text-[#ff0000]" :
-                          selectedForm.status === "Approved" ? "text-emerald-600" :
-                          "text-[#942392]"
-                        }`}>
-                          {getDisplayStatus(selectedForm.status, selectedForm.branch)}
-                          <LeaveStatusDecisionBy
-                            status={selectedForm.status}
-                            approvalHistory={selectedForm.approvalHistory}
-                            approverRole={selectedForm.approverRole}
-                            branch={selectedForm.branch}
-                            department={selectedForm.department}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {!(selectedForm.type === "Replacement Leave" || selectedForm.type === "Cuti Ganti") ? (
-                      <div className={`grid ${
-                        (selectedForm.type === "Unpaid Leave" || selectedForm.type === "Cuti Tanpa Gaji")
-                          ? "grid-cols-3"
-                          : "grid-cols-2 sm:grid-cols-4 print:grid-cols-4"
-                      } gap-4 print:gap-x-6 text-xs font-bold`}>
-                        <div className="space-y-1 print:space-y-1">
-                          <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Dari</span>
-                          <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">{formatDisplayDate(selectedForm.from)}</p>
-                        </div>
-                        <div className="space-y-1 print:space-y-1">
-                          <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Hingga</span>
-                          <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">{formatDisplayDate(selectedForm.to)}</p>
-                        </div>
-                        <div className="space-y-1 print:space-y-1">
-                          <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Bilangan Hari</span>
-                          <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">
-                            {formatLeaveDays(selectedForm.days)} Days
-                            {getLeaveSessionLabel(selectedForm) ? (
-                              <span className="block text-[10px] text-[#942392] font-black">{getLeaveSessionLabel(selectedForm)}</span>
-                            ) : null}
-                          </p>
-                        </div>
-                        {!(selectedForm.type === "Unpaid Leave" || selectedForm.type === "Cuti Tanpa Gaji") && (
-                          <div className="space-y-1 print:space-y-1">
-                            <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Baki Layak</span>
-                            <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">
-                              {selectedForm.balance !== undefined && selectedForm.balance !== null
-                                ? `${formatNullableLeaveDays(selectedForm.balance)} Days`
-                                : "-"}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-between p-3 bg-muted/30 rounded-[20px] border border-border/50">
-                        <span className="text-[10px] print:text-[13px] font-black uppercase text-slate-950 dark:text-slate-50 tracking-wider pl-2">Jumlah Hari Cuti Ganti</span>
-                        <div className="text-center bg-white dark:bg-slate-900 rounded-[14px] border border-border/50 px-6 py-1.5 shadow-sm flex flex-col justify-center">
-                          <p className="text-[9px] print:text-[13px] uppercase font-black text-[#942392]">Days</p>
-                          <p className="font-black text-lg text-[#942392] leading-none mt-0.5">{formatLeaveDays(selectedForm.days)}</p>
-                        </div>
-                      </div>
-                    )}
-
-                    <HalfDayScheduleNotice
-                      request={selectedForm}
-                      perspective="employee"
-                      canVerify={false}
-                    />
-                  </div>
-
-                   {/* Conditional Fields: Cuti Ganti */}
-                  {(selectedForm.type === "Replacement Leave" || selectedForm.type === "Cuti Ganti") && (() => {
-                    const rows = parseCutiGantiRows(
-                      selectedForm.reason,
-                      selectedForm.cutiGantiTarikh,
-                      selectedForm.cutiGantiHari,
-                      selectedForm.cutiGantiJam
-                    );
-                    return (
-                      <div className="space-y-3">
-                        <p className="text-[10px] print:text-[13px] font-black uppercase text-blue-600 opacity-80 tracking-widest px-1">Butiran Cuti Ganti</p>
-                        <div className="border border-blue-500/20 rounded-[20px] overflow-hidden bg-blue-500/5">
-                          <Table>
-                            <TableHeader>
-                              <TableRow className="bg-blue-500/10 hover:bg-blue-500/10 border-b border-blue-500/20">
-                                <TableHead className="py-2.5 px-4 text-[10px] print:text-[13px]">Tarikh Cuti</TableHead>
-                                <TableHead className="py-2.5 px-4 text-[10px] print:text-[13px]">Tarikh/Hari Cuti Ganti</TableHead>
-                                <TableHead className="py-2.5 px-4 text-[10px] print:text-[13px]">Keterangan / Tugasan</TableHead>
-                                <TableHead className="py-2.5 px-4 text-[10px] print:text-[13px] text-right">Jam Bekerja</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody className="divide-y divide-blue-500/10 font-bold text-foreground/80">
-                              {rows.map((row, idx) => {
-                                let actualHours: number | null = null;
-                                let hasCalculated = false;
-                                if (selectedForm.replacementValidations && selectedForm.replacementValidations.length > 0) {
-                                  const val = selectedForm.replacementValidations.find((v: any) => {
-                                    const valDateStr = String(v.replacement_date).substring(0, 10);
-                                    let rowDateStr = row.tarikhGanti;
-                                    if (rowDateStr.includes("/")) {
-                                       const parts = rowDateStr.split("/");
-                                       if (parts.length === 3) {
-                                          rowDateStr = `${parts[2]}-${parts[1]}-${parts[0]}`;
-                                       }
-                                    }
-                                    return valDateStr === rowDateStr;
-                                  });
-                                  if (val) {
-                                    if (val.validation_status === "Passed" || val.validation_status === "Validated" || val.validation_status === "Failed" || val.validation_status === "Completed" || (val.actual_hours !== null && val.actual_hours > 0)) {
-                                      actualHours = val.actual_hours;
-                                      hasCalculated = true;
-                                    }
-                                  }
-                                }
-                                return (
-                                <TableRow key={idx} className="hover:bg-blue-500/5">
-                                  <TableCell className="py-2 px-4">{row.tarikhCuti || "-"}</TableCell>
-                                  <TableCell className="py-2 px-4">{row.tarikhGanti || "-"}</TableCell>
-                                  <TableCell className="py-2 px-4 whitespace-normal break-words max-w-[200px] text-[9px] print:text-[13px] text-blue-900/80 font-medium">{row.keterangan || "-"}</TableCell>
-                                  <TableCell className="py-2 px-4 text-right">{hasCalculated ? `${actualHours} Jam` : "-- Jam"}</TableCell>
-                                </TableRow>
-                                );
-                              })}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Conditional Fields: Cuti Tanpa Gaji */}
-                  {(selectedForm.type === "Unpaid Leave" || selectedForm.type === "Cuti Tanpa Gaji") && (
-                    <div className="grid grid-cols-2 gap-4 print:gap-y-6 print:gap-x-8 text-[8px] print:text-[13px] p-4 print:px-0">
-                      <div>
-                        <p className="uppercase font-black text-slate-950 dark:text-slate-50">No. Tel H/P</p>
-                        <p className="font-black mt-0.5">{selectedForm.cutiTanpaGajiPhone || "-"}</p>
-                      </div>
-                      <div>
-                        <p className="uppercase font-black text-slate-950 dark:text-slate-50">Tandatangan</p>
-                        <p className="font-black mt-0.5 text-slate-950 dark:text-slate-50 flex items-center gap-1.5">
-                          {selectedForm.cutiTanpaGajiSignature ? (
-                            "✓ DISAHKAN"
-                          ) : (
-                            "TIADA PENGESAHAN"
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Conditional Fields: Cuti Sakit (MC) */}
-                  {/* Conditional Fields: Cuti Sakit (MC) */}
-                  {(selectedForm.type === "Sick Leave" || selectedForm.type === "Cuti Sakit") && (
-                    <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-[16px] flex items-center justify-between group print:hidden">
-                      <div className="flex items-center gap-3">
-                        <FileText className="w-5 h-5 text-[#942392]" />
-                        <span className="text-[10px] print:text-[13px] font-black text-[#942392] uppercase tracking-widest">MC Attachment</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <TooltipProvider delayDuration={200}>
-                          {selectedForm.mcFileUrl && (
-                            <>
-                              {/* View File button */}
-                              <a
-                                href={sanitizeUrl(getMcAttachmentUrl(selectedForm.mcFileUrl) || safeFileUrl(selectedForm.mcFileUrl, "about:blank"))}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center justify-center h-8 px-4 text-[10px] print:text-[13px] font-black uppercase tracking-widest bg-[#942392] text-white rounded-md hover:bg-[#5e0080] transition-colors shadow-sm"
-                              >
-                                View File
-                              </a>
-                              {/* Download icon with tooltip */}
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <button
-                                    onClick={(e) => handleDownloadMCFile(e, selectedForm)}
-                                    className="flex items-center justify-center h-8 w-8 rounded-md border border-[#942392]/20 text-[#942392] hover:bg-[#942392] hover:text-white transition-colors"
-                                  >
-                                    <Download className="w-4 h-4" />
-                                  </button>
-                                </TooltipTrigger>
-                                <TooltipContent side="top">
-                                  <p className="text-xs font-bold">Download File</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </>
-                          )}
-                        </TooltipProvider>
-                      </div>
-                    </div>
-                  )}
-
-
-                  <div className="hidden print:block border-t border-[#111]" />
-
-                  {/* Waris Section */}
-                  <div className="pt-4 border-t border-border/50 print:border-t-0 print:pt-0 space-y-4 print:space-y-0">
-                    <div className="flex items-center gap-2 print:mb-4">
-                      <PhoneCall className="w-4 h-4 text-rose-500 print:hidden" />
-                      <h3 className="text-[10px] print:text-[12px] font-black print:font-extrabold uppercase tracking-[0.1em] print:tracking-[0.15em]">Maklumat Waris (Kecemasan)</h3>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4 print:gap-y-5 print:gap-x-8">
-                      <div className="space-y-1 print:space-y-1">
-                        <span className="text-[10px] print:text-[11px] print:normal-case font-black print:font-bold text-slate-950 dark:text-slate-50 uppercase">Nama</span>
-                        <p className="text-xs print:text-[12.5px] font-bold print:font-normal truncate">{formatPrintText(selectedForm.warisNama)}</p>
-                      </div>
-                      <div className="space-y-1 print:space-y-1">
-                        <span className="text-[10px] print:text-[11px] print:normal-case font-black print:font-bold text-slate-950 dark:text-slate-50 uppercase">Hubungan</span>
-                        <p className="text-xs print:text-[12.5px] font-bold print:font-normal truncate">{formatPrintText(selectedForm.warisHubungan)}</p>
-                      </div>
-                      <div className="space-y-1 print:space-y-1">
-                        <span className="text-[10px] print:text-[11px] print:normal-case font-black print:font-bold text-slate-950 dark:text-slate-50 uppercase">No. Telefon</span>
-                        <p className="text-xs print:text-[12.5px] font-bold print:font-normal text-foreground">{selectedForm.warisPhone}</p>
-                      </div>
-                      <div className="space-y-1 print:space-y-1">
-                        <span className="text-[10px] print:text-[11px] print:normal-case font-black print:font-bold text-slate-950 dark:text-slate-50 uppercase">Alamat</span>
-                        <p className="text-xs print:text-[12.5px] font-bold print:font-normal break-words leading-relaxed">{formatPrintText(selectedForm.warisAlamat)}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="hidden print:block border-t border-[#111]" />
-
-                  {/* Approval History Timeline (Vertical Flow) */}
-                  <div className="space-y-4 print:space-y-0 pt-4 border-t border-border/50 print:border-t-0 print:pt-0">
-                    <ApprovalHistoryTimeline 
-                      status={selectedForm.status} 
-                      approverRole={selectedForm.approverRole || "HR Admin"} 
-                      approvalHistory={selectedForm.approvalHistory}
-                      branch={selectedForm.branch || "HQ"} 
-                      department={selectedForm.department || ""}
-                      pendingApproverName={selectedForm.pending_approver_name}
-                    />
-                    
-                    {/* Render remarks below the timeline if they exist */}
-                    {selectedForm.approvalHistory && selectedForm.approvalHistory.length > 0 && selectedForm.approvalHistory.some(h => h.remarks) && (
-                      <div className="mt-4 space-y-2">
-                        {selectedForm.approvalHistory.filter(h => h.remarks).map((history, idx) => (
-                          <div key={idx} className="bg-muted/30 rounded-xl p-3 border border-border/40">
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <span className="text-[10px] print:text-[13px] font-black text-foreground/70">
-                                Remark by {history.approver_name || history.approver_id}
-                              </span>
-                              <span className="text-[10px] print:text-[13px] font-black text-foreground/50">
-                                {new Date(history.created_at).toLocaleDateString('ms-MY')}
-                              </span>
-                            </div>
-                            <p className="text-[8px] print:text-[13px] italic text-foreground bg-white/50 dark:bg-black/20 p-2 rounded-lg mt-1">
-                              "{history.remarks}"
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Leave Discussion (Separate from Approval Comments) */}
+              <LeaveFormPrintSheet
+                request={selectedForm}
+                employeeName={selectedForm.employee || (selectedForm as any).name || userName}
+                branchCode={selectedForm.branch || userBranch || "HQ"}
+                department={selectedForm.department || ""}
+                phone={selectedForm.phone || (selectedForm as any).applicant_phone}
+                rootId="leave-form-print"
+                rootRef={printRef}
+                rootClassName="p-3 sm:p-6 print:p-0 space-y-3 sm:space-y-4"
+                halfDayPerspective="employee"
+                canVerifyHalfDay={false}
+                replacementValidationMode="hoursOnly"
+                mcBlobUrl={mcBlobUrl}
+                afterApprovalHistory={
                   <LeaveDiscussionCard
                     leaveRequest={selectedForm}
                     role="employee"
@@ -1159,25 +802,9 @@ export default function LeaveFormView() {
                       );
                     }}
                   />
-
-                  <div className="hidden print:grid grid-cols-2 gap-12 pt-6 text-center">
-                    <div className="border-t border-[#111] pt-2">
-                      <p className="text-[12px] font-bold uppercase">Tandatangan Kakitangan</p>
-                    </div>
-                    <div className="border-t border-[#111] pt-2">
-                      <p className="text-[12px] font-bold uppercase">Kelulusan Pengurus / HR</p>
-                    </div>
-                  </div>
-
-                  <p className="hidden print:block text-[11px] text-center italic text-[#444]">
-                    Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
-                  </p>
-
-                  <p className="text-[8px] print:text-[13px] text-center italic text-muted-foreground pt-4 print:hidden">
-                    Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
-                  </p>
-
-                  <div className="pt-4 flex justify-end gap-3 print:hidden">
+                }
+                bottomAction={
+                  <div className="pt-4 flex justify-end gap-3">
                     <Button
                       type="button"
                       variant="outline"
@@ -1186,10 +813,13 @@ export default function LeaveFormView() {
                       onClick={async () => {
                         setIsPrinting(true);
                         try {
-                          const originalTitle = document.title;
-                          const empName = selectedForm?.employee || (selectedForm as any)?.name || userName || "UNKNOWN";
+                          const empName =
+                            selectedForm?.employee ||
+                            (selectedForm as any)?.name ||
+                            userName ||
+                            "UNKNOWN";
                           const branchCode = selectedForm?.branch || userBranch || "HQ";
-                          document.title = `LEAVE REQUEST ( ${empName.toUpperCase()} - ${branchCode.toUpperCase()} )`;
+                          printTitleRef.current = formatLeavePdfTitle(empName, branchCode);
                           if (selectedForm?.mcFileUrl && !isPdfUrl(selectedForm.mcFileUrl) && !mcBlobUrl) {
                             const directUrl = getMcAttachmentUrl(selectedForm.mcFileUrl);
                             const fallbackUrl = safeFileUrl(selectedForm.mcFileUrl);
@@ -1199,8 +829,7 @@ export default function LeaveFormView() {
                             }
                             await new Promise((r) => setTimeout(r, 300));
                           }
-                          window.print();
-                          setTimeout(() => { document.title = originalTitle; }, 500);
+                          handlePrint();
                         } finally {
                           setIsPrinting(false);
                         }
@@ -1210,46 +839,8 @@ export default function LeaveFormView() {
                       {isPrinting ? "Preparing..." : "Export to PDF"}
                     </Button>
                   </div>
-                </div>
-              </div>
-            {/* Print-only MC Document Page */}
-                  {(selectedForm.type === "Sick Leave" || selectedForm.type === "Cuti Sakit") && selectedForm.mcFileUrl && (
-                    <div 
-                      className="h-0 overflow-hidden opacity-0 print:h-auto print:opacity-100 print:overflow-visible break-before-page w-full print:pt-6 print:border-2 print:border-black print:p-6 print:mt-6"
-                      style={{
-                        pageBreakBefore: "always",
-                        breakBefore: "page",
-                        pageBreakInside: "avoid",
-                        breakInside: "avoid"
-                      }}
-                    >
-                      <div className="text-center mb-6">
-                        <h2 className="text-xl font-bold uppercase tracking-widest text-black border-b-2 border-black inline-block pb-2">MC DOCUMENT</h2>
-                      </div>
-                      {isPdfUrl(selectedForm.mcFileUrl) ? (
-                        <div className="p-8 border-2 border-slate-300 rounded-xl text-center my-6 space-y-3 bg-slate-50/50">
-                          <FileText className="w-12 h-12 mx-auto text-[#942392]" />
-                          <p className="font-black text-sm uppercase text-slate-800 tracking-wider">Lampiran Sijil Cuti Sakit (Format PDF)</p>
-                          <p className="text-xs text-slate-600 font-mono break-all">{selectedForm.mcFileUrl.split('/').pop()}</p>
-                          <p className="text-xs text-slate-500 italic mt-2">Dokumen ini telah dilampirkan dalam format PDF. Sila guna butang &quot;View File&quot; atau &quot;Download File&quot; dalam portal untuk melihat fail asal.</p>
-                        </div>
-                      ) : (
-                        <div className="w-full flex items-center justify-center max-h-[750px]">
-                          <img 
-                            src={sanitizeUrl(mcBlobUrl || getMcAttachmentUrl(selectedForm.mcFileUrl) || safeFileUrl(selectedForm.mcFileUrl, "about:blank"))} 
-                            alt="MC Attachment" 
-                            className="max-w-full max-h-[750px] object-contain block mx-auto"
-                            onError={(e) => {
-                              const currentSrc = e.currentTarget.src;
-                              if (currentSrc.includes('supabase.co')) {
-                                e.currentTarget.src = sanitizeUrl(safeFileUrl(selectedForm.mcFileUrl, "about:blank"));
-                              }
-                            }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
+                }
+              />
                 
             </>
           )}

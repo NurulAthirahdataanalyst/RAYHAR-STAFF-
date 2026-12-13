@@ -693,3 +693,24 @@ export function getLeaveDisplayStatus(
       return s;
   }
 }
+
+/**
+ * Formats the PDF / browser print document title for a leave form:
+ * `LEAVE REQUEST ( <FULL NAME OF EMPLOYEE> - <BRANCH> )`
+ */
+export function formatLeavePdfTitle(
+  employeeName?: string | null,
+  branch?: string | null
+): string {
+  const cleanName =
+    String(employeeName || "UNKNOWN")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toUpperCase() || "UNKNOWN";
+  const cleanBranch =
+    String(branch || "HQ")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toUpperCase() || "HQ";
+  return `LEAVE REQUEST ( ${cleanName} - ${cleanBranch} )`;
+}

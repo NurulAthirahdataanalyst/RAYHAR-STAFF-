@@ -1,5 +1,6 @@
 import React from "react";
 import { Download, FileText, PhoneCall, User } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApprovalHistoryTimeline, LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
 import { HalfDayScheduleNotice } from "@/components/leave/HalfDayScheduleNotice";
@@ -36,6 +37,13 @@ interface LeaveFormPrintSheetProps {
   sheetClassName?: string;
   topAction?: React.ReactNode;
   bottomAction?: React.ReactNode;
+  afterApprovalHistory?: React.ReactNode;
+  balanceOverride?: number | string | null;
+  halfDayPerspective?: "admin" | "employee";
+  canVerifyHalfDay?: boolean;
+  halfDayActorId?: string;
+  halfDayActorRole?: string;
+  replacementValidationMode?: "none" | "hoursOnly" | "hoursAndStatus";
   mcBlobUrl?: string | null;
   showMcPrintPage?: boolean;
 }
@@ -52,6 +60,13 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
   sheetClassName,
   topAction,
   bottomAction,
+  afterApprovalHistory,
+  balanceOverride,
+  halfDayPerspective = "admin",
+  canVerifyHalfDay = false,
+  halfDayActorId = "",
+  halfDayActorRole = "",
+  replacementValidationMode = "none",
   mcBlobUrl,
   showMcPrintPage = true,
 }) => {
@@ -247,9 +262,14 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
                     Baki Layak
                   </span>
                   <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">
-                    {request.balance !== undefined && request.balance !== null
-                      ? `${formatNullableLeaveDays(request.balance)} Days`
-                      : "-"}
+                    {(() => {
+                      const rawBal = balanceOverride !== undefined ? balanceOverride : request.balance;
+                      if (rawBal === undefined || rawBal === null || rawBal === "" || rawBal === "-") {
+                        return "-";
+                      }
+                      const formatted = formatNullableLeaveDays(rawBal);
+                      return formatted !== "-" ? `${formatted} Days` : "-";
+                    })()}
                   </p>
                 </div>
               )}
@@ -272,8 +292,10 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
 
           <HalfDayScheduleNotice
             request={request}
-            perspective="admin"
-            canVerify={false}
+            perspective={halfDayPerspective}
+            canVerify={canVerifyHalfDay}
+            actorId={halfDayActorId}
+            actorRole={halfDayActorRole}
           />
         </div>
 
@@ -285,6 +307,22 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
               request.cutiGantiHari ?? request.cuti_ganti_hari,
               request.cutiGantiJam ?? request.cuti_ganti_jam
             );
+            const validations = Array.isArray(request.replacementValidations)
+              ? request.replacementValidations
+              : [];
+            const findValidation = (tarikhGanti: string) => {
+              let normalizedRowDate = String(tarikhGanti || "").trim();
+              if (normalizedRowDate.includes("/")) {
+                const parts = normalizedRowDate.split("/");
+                if (parts.length === 3) {
+                  normalizedRowDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+                }
+              }
+              return validations.find((v: any) => {
+                const valDateStr = String(v?.replacement_date || "").slice(0, 10);
+                return Boolean(valDateStr && valDateStr === normalizedRowDate);
+              });
+            };
             return (
               <div className="space-y-3">
                 <p className="text-[10px] print:text-[13px] font-black uppercase text-blue-600 opacity-80 tracking-widest px-1">
@@ -306,21 +344,121 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
                         <TableHead className="py-2.5 px-4 text-[8px] print:text-[13px] text-right">
                           Jam Bekerja
                         </TableHead>
+                        {replacementValidationMode === "hoursAndStatus" && (
+                          <TableHead className="py-2.5 px-4 text-[8px] print:text-[13px] text-center">
+                            Status
+                          </TableHead>
+                        )}
                       </TableRow>
                     </TableHeader>
                     <TableBody className="divide-y divide-blue-500/10 font-bold text-foreground/80">
-                      {rows.map((row: any, idx: number) => (
-                        <TableRow key={idx} className="hover:bg-blue-500/5">
-                          <TableCell className="py-2 px-4">{row.tarikhCuti || "-"}</TableCell>
-                          <TableCell className="py-2 px-4">{row.tarikhGanti || "-"}</TableCell>
-                          <TableCell className="py-2 px-4 whitespace-normal break-words max-w-[200px] text-[9px] print:text-[13px] text-blue-900/80 font-medium">
-                            {row.keterangan || "-"}
-                          </TableCell>
-                          <TableCell className="py-2 px-4 text-right">
-                            {row.jamGanti || 0} Jam
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      {rows.map((row: any, idx: number) => {
+                        const validation =
+                          replacementValidationMode !== "none"
+                            ? findValidation(row.tarikhGanti)
+                            : null;
+                        const hasCalculatedHours =
+                          validation &&
+                          (validation.validation_status === "Passed" ||
+                            validation.validation_status === "Validated" ||
+                            validation.validation_status === "Failed" ||
+                            validation.validation_status === "Completed" ||
+                            (validation.actual_hours !== null &&
+                              validation.actual_hours !== undefined &&
+                              Number(validation.actual_hours) > 0));
+
+                        let statusBadge: React.ReactNode = null;
+                        if (replacementValidationMode === "hoursAndStatus") {
+                          if (validation) {
+                            if (
+                              validation.validation_status === "Pending" ||
+                              validation.validation_status === "Awaiting Replacement Date" ||
+                              validation.validation_status === "Waiting for Replacement Date"
+                            ) {
+                              statusBadge = (
+                                <Badge
+                                  variant="outline"
+                                  className="bg-yellow-50 text-yellow-700 border-yellow-200"
+                                >
+                                  {validation.validation_status === "Pending"
+                                    ? "Pending"
+                                    : "Awaiting Replacement Date"}
+                                </Badge>
+                              );
+                            } else if (
+                              validation.validation_status === "Passed" ||
+                              validation.validation_status === "Validated"
+                            ) {
+                              statusBadge = (
+                                <Badge
+                                  variant="outline"
+                                  className="bg-green-50 text-green-700 border-green-200"
+                                >
+                                  Passed
+                                </Badge>
+                              );
+                            } else if (validation.validation_status === "Cancelled") {
+                              statusBadge = (
+                                <Badge
+                                  variant="outline"
+                                  className="bg-slate-50 text-slate-600 border-slate-200"
+                                >
+                                  Cancelled
+                                </Badge>
+                              );
+                            } else {
+                              statusBadge = (
+                                <Badge
+                                  variant="outline"
+                                  className="bg-red-50 text-red-700 border-red-200"
+                                >
+                                  Failed
+                                </Badge>
+                              );
+                            }
+                          } else {
+                            statusBadge = (
+                              <Badge variant="outline" className="opacity-50">
+                                N/A
+                              </Badge>
+                            );
+                          }
+                        }
+
+                        return (
+                          <TableRow key={idx} className="hover:bg-blue-500/5">
+                            <TableCell className="py-2 px-4">{row.tarikhCuti || "-"}</TableCell>
+                            <TableCell className="py-2 px-4">{row.tarikhGanti || "-"}</TableCell>
+                            <TableCell className="py-2 px-4 whitespace-normal break-words max-w-[200px] text-[9px] print:text-[13px] text-blue-900/80 font-medium">
+                              {row.keterangan || "-"}
+                            </TableCell>
+                            <TableCell className="py-2 px-4 text-right">
+                              {replacementValidationMode === "hoursAndStatus" ? (
+                                validation?.actual_hours !== undefined &&
+                                validation.actual_hours !== null ? (
+                                  <span className="font-bold text-blue-600">
+                                    {Number(validation.actual_hours).toFixed(1)} /{" "}
+                                    {row.jamGanti || 4} Jam
+                                  </span>
+                                ) : (
+                                  <span>{row.jamGanti || 0} Jam</span>
+                                )
+                              ) : replacementValidationMode === "hoursOnly" ? (
+                                hasCalculatedHours ? (
+                                  `${validation.actual_hours} Jam`
+                                ) : (
+                                  "-- Jam"
+                                )
+                              ) : (
+                                `${row.jamGanti || 0} Jam`
+                              )}
+                            </TableCell>
+                            {replacementValidationMode === "hoursAndStatus" && (
+                              <TableCell className="py-2 px-4 text-center">{statusBadge}</TableCell>
+                            )}
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </div>
@@ -487,11 +625,13 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
             )}
         </div>
 
-        <div className="hidden print:grid grid-cols-2 gap-12 pt-6 text-center">
-          <div className="border-t border-[#111] pt-2">
+        {afterApprovalHistory}
+
+        <div className="hidden print:grid grid-cols-2 gap-16 pt-16 print:pt-[72px] text-center">
+          <div className="border-t border-[#111] pt-2.5">
             <p className="text-[12px] font-bold uppercase">Tandatangan Kakitangan</p>
           </div>
-          <div className="border-t border-[#111] pt-2">
+          <div className="border-t border-[#111] pt-2.5">
             <p className="text-[12px] font-bold uppercase">Kelulusan Pengurus / HR</p>
           </div>
         </div>

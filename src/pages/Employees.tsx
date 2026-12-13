@@ -9,6 +9,7 @@ import PageActions from '@/components/layout/PageActions';
 import { useRole } from "@/contexts/RoleContext";
 import { LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
 import { LeaveFormPrintSheet } from "@/components/leave/LeaveFormPrintSheet";
+import { formatLeavePdfTitle } from "@/utils/leaveFormat";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -133,9 +134,11 @@ export default function Employees() {
   const canEditEmployees = role === "hr_admin" || role === "admin" || (canEdit("employee.directory") && role !== "branch_leader" && role !== "head_of_department");
   const canAccessMasterOverview = role === "hr_admin" || role === "managing_director" || role === "operation_manager" || hasPermission(["employee.department", "employee.role"]);
   const printRef = useRef<HTMLDivElement>(null);
-  
+  const printTitleRef = useRef<string>("LEAVE REQUEST");
+
   const handlePrint = useReactToPrint({
     contentRef: printRef,
+    documentTitle: () => printTitleRef.current,
   });
   const [search, setSearch] = useState("");
   const [empSearchOpen, setEmpSearchOpen] = useState(false);
@@ -2028,18 +2031,23 @@ export default function Employees() {
                         variant="outline"
                         className="gap-2 border-[#942392] text-[#942392] hover:bg-[#942392]/5 rounded-xl font-black text-[8px] print:text-[13px] uppercase tracking-widest px-6"
                         onClick={async () => {
-                          const originalTitle = document.title;
-                          const empName = selectedEmployee?.name || selectedEmployee?.full_name || "UNKNOWN";
-                          const branch = selectedEmployee?.branch || selectedEmployee?.branch_code || "HQ";
-                          document.title = `LEAVE REQUEST ( ${empName.toUpperCase()} - ${branch.toUpperCase()} )`;
+                          const empName =
+                            req.employee ||
+                            req.full_name ||
+                            selectedEmployee?.name ||
+                            selectedEmployee?.full_name ||
+                            "UNKNOWN";
+                          const branch =
+                            req.branch ||
+                            selectedEmployee?.branch ||
+                            selectedEmployee?.branch_code ||
+                            "HQ";
+                          printTitleRef.current = formatLeavePdfTitle(empName, branch);
                           if (req.mc_file_url) {
                             await preloadImage(getMcAttachmentUrl(req.mc_file_url), safeFileUrl(req.mc_file_url));
                             await new Promise((r) => setTimeout(r, 200));
                           }
                           handlePrint();
-                          setTimeout(() => {
-                            document.title = originalTitle;
-                          }, 500);
                         }}
                       >
                         <Printer className="w-4 h-4" /> Save to PDF

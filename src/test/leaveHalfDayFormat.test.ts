@@ -3,6 +3,7 @@ import {
   computeHalfAwareLeaveDays,
   formatLeaveBalance,
   formatLeaveDays,
+  formatLeavePdfTitle,
   formatSignedLeaveDays,
   getCompactSessionBadge,
   getHalfDayDialogDetails,
@@ -148,5 +149,15 @@ describe("Leave 14.0 Days formatting & Idea A + B Half-Day calculations", () => 
     expect(getHalfDayStatusMeta("Attendance Completed").completedStepCount).toBe(4);
     expect(getHalfDayStatusMeta("Attendance Incomplete").isIncomplete).toBe(true);
     expect(getHalfDayStatusMeta("Leave Verified").completedStepCount).toBe(5);
+  });
+
+  it("formats leave request PDF title with uppercase full name and branch", () => {
+    expect(formatLeavePdfTitle("Siti Nur Faqieha Binti Duis", "hq")).toBe(
+      "LEAVE REQUEST ( SITI NUR FAQIEHA BINTI DUIS - HQ )"
+    );
+    expect(formatLeavePdfTitle("  mohd   faizal bin ismail ", " rayrent ")).toBe(
+      "LEAVE REQUEST ( MOHD FAIZAL BIN ISMAIL - RAYRENT )"
+    );
+    expect(formatLeavePdfTitle(undefined, null)).toBe("LEAVE REQUEST ( UNKNOWN - HQ )");
   });
 });
