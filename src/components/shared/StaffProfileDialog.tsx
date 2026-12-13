@@ -2717,9 +2717,9 @@ export function StaffProfileDialog({
       <Dialog open={!!viewLeaveStatus} onOpenChange={(open) => !open && setViewLeaveStatus(null)}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden p-0 border-0 border-none shadow-2xl rounded-2xl flex flex-col">
           <div className="print:hidden flex flex-col flex-1 overflow-hidden">
-            <DialogHeader className="bg-[#942392] p-6 text-white shrink-0 border-none">
+            <DialogHeader className="bg-[#942392] p-4 sm:p-6 pr-12 text-white shrink-0 border-none text-left">
               <DialogTitle className="flex items-center gap-2 text-white">
-                <FileText className="h-5 w-5 text-white/90" />
+                <FileText className="h-5 w-5 text-white/90 shrink-0" />
                 {viewLeaveStatus} Leaves ({selectedAnalyticsYear}) - {selectedEmployee?.name}
               </DialogTitle>
               <DialogDescription className="text-white/80">
@@ -2727,7 +2727,7 @@ export function StaffProfileDialog({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="p-6 overflow-y-auto flex-1">
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1">
 
           {loadingLeaves ? (
             <div className="flex justify-center p-8">
@@ -2738,7 +2738,7 @@ export function StaffProfileDialog({
               {filteredStatusLeaves.length === 0 ? (
                 <p className="text-sm text-center text-foreground p-4 italic">No {viewLeaveStatus?.toLowerCase()} leave records found for {selectedAnalyticsYear}.</p>
               ) : (
-                <div className="border border-border/50 rounded-xl overflow-hidden">
+                <div className="border border-border/50 rounded-xl overflow-x-auto">
                   <Table>
                     <TableHeader className="bg-muted/50">
                       <TableRow>
