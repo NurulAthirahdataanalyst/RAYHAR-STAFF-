@@ -125,7 +125,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
     >
       <div
         className={cn(
-          "leave-print-sheet rounded-2xl sm:rounded-[24px] border border-border/50 print:border-0 p-3.5 sm:p-6 space-y-4 print:space-y-0 bg-card shadow-sm",
+          "leave-print-sheet rounded-2xl sm:rounded-[24px] border border-border/50 print:border-0 p-3.5 sm:p-6 space-y-4 print:space-y-0 bg-card shadow-sm print:shadow-none",
           sheetClassName
         )}
       >
@@ -585,7 +585,18 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
 
         <div className="hidden print:block border-t border-[#111]" />
 
-        <div className="space-y-4 print:space-y-0 pt-4 border-t border-border/50 print:border-t-0 print:pt-0">
+        <div className="hidden print:block">
+          <div className="flex items-center gap-2">
+            <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[#111]">
+              KELULUSAN
+            </h3>
+          </div>
+        </div>
+
+        <div
+          className="space-y-4 pt-4 border-t border-border/50 print:hidden"
+          data-print-exclude="true"
+        >
           <ApprovalHistoryTimeline
             status={effectiveStatus}
             approverRole={approverRole}
@@ -644,6 +655,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
           <div className="border-t border-[#111] pt-2.5">
             <p className="text-[12px] font-bold uppercase">Kelulusan Pengurus / HR</p>
+            <p className="text-[12px] font-normal text-[#222] mt-1">Nur Hasyimah Binti Hassan</p>
           </div>
         </div>
 

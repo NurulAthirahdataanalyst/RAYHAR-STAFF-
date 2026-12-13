@@ -68,6 +68,15 @@ const SAFETY_PRINT_CSS = `
       size: A4;
       margin: 0;
     }
+    *,
+    *::before,
+    *::after {
+      box-shadow: none !important;
+      -webkit-box-shadow: none !important;
+      filter: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
     #leave-form-print,
     .leave-print-root {
       border: none !important;
