@@ -318,18 +318,48 @@
     margin: 0 !important;
   }
 
-  /* 2. Hide everything that isn't the form */
-  #root, 
-  header, 
-  nav, 
-  aside, 
-  footer, 
+  /* 2. Hide chrome and non-printable UI; only hide #root when printing a portal leave form modal */
+  body:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root) #root {
+    display: none !important;
+  }
+
+  header,
+  nav,
+  aside,
+  footer,
   button,
   .print\:hidden,
   [role="dialog"] > button, /* Hide dialog close button */
   .sonner-toast,
   .toaster {
     display: none !important;
+  }
+
+  /* Ensure normal app pages inside #root expand cleanly across print pages */
+  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root,
+  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root > div,
+  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root main {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root .overflow-hidden,
+  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root .overflow-y-auto,
+  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root .overflow-x-auto {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body:not(:has([data-radix-portal] #leave-form-print, [data-radix-portal] .leave-print-root)) #root [data-sticky-page-header="true"] {
+    position: static !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-shadow: none !important;
   }
 
   /* 3. Ensure the portal containing the dialog is visible and stretches full-width */

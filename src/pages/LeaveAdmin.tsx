@@ -943,7 +943,7 @@ export default function LeaveAdmin() {
       </div>
 
       {/* Main Content Area */}
-      <div className="mb-4 space-y-2.5">
+      <div className="mb-4 space-y-2.5 print:hidden">
         <div className="flex flex-wrap items-center gap-2">
           {/* Employee / Leave ID Search Filter */}
           <div className="w-full sm:w-[270px] lg:w-[290px] shrink-0">
@@ -1289,7 +1289,7 @@ export default function LeaveAdmin() {
                     <TableHead className="px-3 py-4 text-[10px]">To</TableHead>
                     <TableHead className="px-3 py-4 text-[10px]">Days</TableHead>
                     <TableHead className="px-3 py-4 text-[10px]">Status</TableHead>
-                    {canApprove && <TableHead className="px-3 py-4 text-[10px] text-right">Actions</TableHead>}
+                    {canApprove && <TableHead className="px-3 py-4 text-[10px] text-right print:hidden">Actions</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-border/40">
@@ -1332,7 +1332,7 @@ export default function LeaveAdmin() {
                     <TableHead className="px-3 py-4 text-[10px]">To</TableHead>
                     <TableHead className="px-3 py-4 text-[10px]">Days</TableHead>
                     <TableHead className="px-3 py-4 text-[10px]">Status</TableHead>
-                    {canApprove && <TableHead className="px-3 py-4 text-[10px] text-right">Actions</TableHead>}
+                    {canApprove && <TableHead className="px-3 py-4 text-[10px] text-right print:hidden">Actions</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-border/40">
@@ -1418,7 +1418,7 @@ export default function LeaveAdmin() {
                           </div>
                         </TableCell>
                         {canApprove && (
-                          <TableCell className="px-3 py-3.5 text-right">
+                          <TableCell className="px-3 py-3.5 text-right print:hidden">
                             {!isOwnLeaveRequest(req) &&
                             canUserActOnLeaveStage({
                               userRole: role,
@@ -1474,7 +1474,7 @@ export default function LeaveAdmin() {
             </div>
           )}
           {!loading && filteredRequests.length > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between p-4 border-t border-gray-100 dark:border-slate-800 gap-4 bg-slate-50/50 dark:bg-slate-900/50">
+            <div className="print:hidden flex flex-col sm:flex-row items-center justify-between p-4 border-t border-gray-100 dark:border-slate-800 gap-4 bg-slate-50/50 dark:bg-slate-900/50">
                 <div className="flex items-center gap-4 text-[10px] font-bold text-foreground uppercase tracking-widest">
                   <span>TOTAL SHOWING {((currentPage - 1) * itemsPerPage) + 1} TO {Math.min(currentPage * itemsPerPage, filteredRequests.length)} OF {filteredRequests.length} ENTRIES</span>
                   <div className="flex items-center gap-2">

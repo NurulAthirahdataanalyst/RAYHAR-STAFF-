@@ -570,7 +570,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {/* ═══════ MOBILE TOP BAR ═══════ */}
         <div 
           ref={mobileTopBarRef}
-          className="lg:hidden shrink-0 relative z-30 px-2.5 pb-2 pt-2 bg-background/95 backdrop-blur-md transition-colors duration-300"
+          className="lg:hidden print:hidden shrink-0 relative z-30 px-2.5 pb-2 pt-2 bg-background/95 backdrop-blur-md transition-colors duration-300"
           style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
         >
           <div className="bg-[#942392] rounded-[16px] p-1.5 px-2.5 flex items-center justify-between gap-2 shadow-lg border border-[#942392]/15 top-nav-bar">
@@ -646,7 +646,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-none relative min-w-0 scroll-smooth">
         {/* ═══════ SUBTLE WORKSPACE CONTEXT INDICATOR (Only when switched away from Home Company) ═══════ */}
         {isSwitchedWorkspace && activeCompany && homeCompany && (
-          <div className="w-full px-3 sm:px-5 py-2 bg-amber-50/95 dark:bg-amber-950/35 border-b border-amber-300/70 dark:border-amber-700/40 backdrop-blur-xs flex flex-wrap items-center justify-between gap-2 transition-all animate-in fade-in slide-in-from-top-1 duration-200">
+          <div className="print:hidden w-full px-3 sm:px-5 py-2 bg-amber-50/95 dark:bg-amber-950/35 border-b border-amber-300/70 dark:border-amber-700/40 backdrop-blur-xs flex flex-wrap items-center justify-between gap-2 transition-all animate-in fade-in slide-in-from-top-1 duration-200">
             <div className="flex items-center gap-2 text-xs text-amber-950 dark:text-amber-100 min-w-0">
               <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#942392]/10 dark:bg-amber-400/15 text-[#942392] dark:text-amber-300 shrink-0">
                 <Building2 className="w-3.5 h-3.5" />
