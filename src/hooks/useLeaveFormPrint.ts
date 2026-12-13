@@ -18,12 +18,19 @@ export function collectInMemoryStyles(doc: Document = document): string {
       const rules = sheet.cssRules;
       if (!rules) continue;
       for (const rule of Array.from(rules)) {
-        // Avoid copying external @import rules into inline <style> blocks
-        if (typeof CSSRule !== "undefined" && rule.type === CSSRule.IMPORT_RULE) {
+        // Avoid copying external @import rules or parent @page margins into the leave form iframe
+        if (
+          typeof CSSRule !== "undefined" &&
+          (rule.type === CSSRule.IMPORT_RULE || rule.type === CSSRule.PAGE_RULE)
+        ) {
           continue;
         }
         if (typeof rule.cssText === "string" && rule.cssText.trim()) {
-          chunks.push(rule.cssText);
+          // Strip any nested @page rules (e.g. inside @media print) so leave-form @page margin: 0 always wins
+          const cleaned = rule.cssText.replace(/@page\s*\{[^}]*\}/gi, "");
+          if (cleaned.trim()) {
+            chunks.push(cleaned);
+          }
         }
       }
     } catch {
@@ -59,12 +66,27 @@ const SAFETY_PRINT_CSS = `
   @media print {
     @page {
       size: A4;
-      margin: 0 !important;
+      margin: 0;
+    }
+    #leave-form-print,
+    .leave-print-root {
+      border: none !important;
+      border-top: none !important;
+      border-right: none !important;
+      border-bottom: none !important;
+      border-left: none !important;
+      box-shadow: none !important;
+      outline: none !important;
     }
     #leave-form-print .leave-print-sheet,
     .leave-print-root .leave-print-sheet {
       border: none !important;
+      border-top: none !important;
+      border-right: none !important;
+      border-bottom: none !important;
+      border-left: none !important;
       box-shadow: none !important;
+      outline: none !important;
       padding: 16mm 18mm !important;
       min-height: 285mm !important;
       height: auto !important;

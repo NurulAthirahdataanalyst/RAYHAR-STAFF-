@@ -14,7 +14,7 @@ describe("useLeaveFormPrint inlined CSS and DOM exclusion", () => {
     addedStyleEl = document.createElement("style");
     addedStyleEl.textContent = `
       .leave-print-sheet { border: 1px solid #e5e7eb; padding: 32px 40px; }
-      @media print { .print\\:hidden { display: none !important; } }
+      @media print { @page { size: A4; margin: 10mm !important; } .print\\:hidden { display: none !important; } }
     `;
     document.head.appendChild(addedStyleEl);
   });
@@ -78,9 +78,11 @@ describe("useLeaveFormPrint inlined CSS and DOM exclusion", () => {
     // Inlined styles and safety styles are attached to iframe head
     const inlinedStyleEl = iframeDoc.getElementById("leave-form-inlined-styles");
     expect(inlinedStyleEl?.textContent).toContain(".leave-print-sheet");
+    expect(inlinedStyleEl?.textContent).not.toContain("10mm");
     const safetyStyleEl = iframeDoc.getElementById("leave-form-safety-styles");
     expect(safetyStyleEl?.textContent).toContain("border: none !important;");
-    expect(safetyStyleEl?.textContent).toContain("margin: 0");
+    expect(safetyStyleEl?.textContent).toContain("border-bottom: none !important;");
+    expect(safetyStyleEl?.textContent).toContain("margin: 0;");
 
     // Non-printable sections (discussion card, buttons) are physically stripped from print DOM
     expect(iframeDoc.getElementById("leave-discussion-section")).toBeNull();
