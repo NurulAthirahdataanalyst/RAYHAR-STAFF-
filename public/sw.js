@@ -1,5 +1,5 @@
 // Rayhar Staff Portal - Service Worker
-const CACHE_NAME = 'rayhar-staff-v4';
+const CACHE_NAME = 'rayhar-staff-v5';
 const STATIC_ASSETS = [
   '/favicon.png',
 ];
@@ -23,9 +23,8 @@ self.addEventListener('activate', (event) => {
           .filter((name) => name !== CACHE_NAME)
           .map((name) => caches.delete(name))
       );
-    })
+    }).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 // Fetch event - network-first strategy for API and HTML navigations, cache-first for static assets
@@ -36,15 +35,19 @@ self.addEventListener('fetch', (event) => {
   // Skip non-GET requests
   if (request.method !== 'GET') return;
 
-  // Network-first for API calls
-  if (url.pathname.startsWith('/api') || url.hostname !== self.location.hostname) {
+  // Never intercept service worker script itself or API/cross-origin calls
+  if (
+    url.pathname === '/sw.js' ||
+    url.pathname.startsWith('/api') ||
+    url.hostname !== self.location.hostname
+  ) {
     return;
   }
 
-  // Network-first for navigation (HTML page requests) to prevent stale JS bundles
+  // Network-first (bypassing HTTP cache) for navigation / HTML requests so all users get the latest build immediately
   if (request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const responseClone = networkResponse.clone();

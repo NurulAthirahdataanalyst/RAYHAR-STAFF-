@@ -293,45 +293,7 @@ export const ApprovalHistoryTimeline: React.FC<ApprovalHistoryTimelineProps> = (
   }
 
   return (
-    <>
-    {/* Print-only: clean vertical timeline */}
-    <div className="hidden print:block">
-      <div className="flex items-center gap-2 mb-4">
-        <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[#111]">
-          APPROVAL HISTORY
-        </h3>
-      </div>
-      <div className="space-y-3">
-        {displayItems.map((item, index) => {
-          const isApproved = item.status === 'Approved';
-          const isRejected = item.status === 'Rejected';
-          const hasName = item.name && item.name.toUpperCase() !== 'APPROVER' && item.name.toUpperCase() !== 'MANAGEMENT';
-          return (
-            <div key={index} className="flex items-start gap-3.5 break-inside-avoid">
-              <div
-                className={`mt-1 w-[11px] h-[11px] rounded-full shrink-0 ${
-                  isApproved ? 'bg-emerald-500' : isRejected ? 'bg-rose-500' : 'bg-amber-400'
-                }`}
-              />
-              <div className="text-[12.5px] leading-snug font-normal text-[#222]">
-                {item.dateLong && <p className="font-bold text-[#111]">{item.dateLong}</p>}
-                <p>{item.status}</p>
-                {hasName ? (
-                  <>
-                    <p>{toTitleCase(String(item.name))}</p>
-                    <p>{item.roleLabel}</p>
-                  </>
-                ) : (
-                  <p>{item.roleLabel}</p>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-
-    <div className="space-y-4 print:hidden">
+    <div className="space-y-4 print:hidden" data-print-exclude="true">
       <div className="flex items-center gap-2 mb-3">
         <Clock className="w-4 h-4 text-foreground" />
         <h3 className="text-xs print:text-[11px] font-black uppercase tracking-[0.2em] text-foreground">
@@ -430,7 +392,6 @@ export const ApprovalHistoryTimeline: React.FC<ApprovalHistoryTimelineProps> = (
         })}
       </div>
     </div>
-    </>
   );
 };
 
