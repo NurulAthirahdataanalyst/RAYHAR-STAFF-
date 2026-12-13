@@ -360,7 +360,8 @@
   }
 
   /* 4. Format the printable form to fit the page perfectly */
-  #leave-form-print {
+  #leave-form-print,
+  .leave-print-root {
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -371,7 +372,10 @@
     box-sizing: border-box !important;
   }
 
-  #leave-form-print .rounded-\[24px\] {
+  #leave-form-print .leave-print-sheet,
+  #leave-form-print .rounded-\[24px\],
+  .leave-print-root .leave-print-sheet,
+  .leave-print-root .rounded-\[24px\] {
     border-radius: 0 !important;
     border: 1px solid #E5E7EB !important;
     box-shadow: none !important;
@@ -388,12 +392,16 @@
     justify-content: space-between !important;
   }
 
-  #leave-form-print .rounded-\[24px\] > * {
+  #leave-form-print .leave-print-sheet > *,
+  #leave-form-print .rounded-\[24px\] > *,
+  .leave-print-root .leave-print-sheet > *,
+  .leave-print-root .rounded-\[24px\] > * {
     margin-top: 0 !important;
     margin-bottom: 0 !important;
   }
 
-  #leave-form-print .rounded-\[20px\] {
+  #leave-form-print .rounded-\[20px\],
+  .leave-print-root .rounded-\[20px\] {
     border-radius: 0 !important;
     border: 1.5px solid #000 !important;
     box-shadow: none !important;
@@ -431,40 +439,52 @@
   }
 
   /* Keep colors for approval history status badges and dots in print */
-  #leave-form-print .bg-emerald-500 {
+  #leave-form-print .bg-emerald-500,
+  .leave-print-root .bg-emerald-500 {
     background-color: #16A34A !important;
   }
-  #leave-form-print .bg-rose-500 {
+  #leave-form-print .bg-rose-500,
+  .leave-print-root .bg-rose-500 {
     background-color: #DC2626 !important;
   }
-  #leave-form-print .bg-amber-400 {
+  #leave-form-print .bg-amber-400,
+  .leave-print-root .bg-amber-400 {
     background-color: #F59E0B !important;
   }
-  #leave-form-print .bg-emerald-500\/10 {
+  #leave-form-print .bg-emerald-500\/10,
+  .leave-print-root .bg-emerald-500\/10 {
     background-color: #e6f4ea !important;
   }
-  #leave-form-print .bg-rose-500\/10 {
+  #leave-form-print .bg-rose-500\/10,
+  .leave-print-root .bg-rose-500\/10 {
     background-color: #fce8e6 !important;
   }
-  #leave-form-print .text-emerald-600 {
+  #leave-form-print .text-emerald-600,
+  .leave-print-root .text-emerald-600 {
     color: #137333 !important;
   }
-  #leave-form-print .text-rose-600 {
+  #leave-form-print .text-rose-600,
+  .leave-print-root .text-rose-600 {
     color: #c5221f !important;
   }
-  #leave-form-print .print\:text-\[\#111\] {
+  #leave-form-print .print\:text-\[\#111\],
+  .leave-print-root .print\:text-\[\#111\] {
     color: #111 !important;
   }
-  #leave-form-print .print\:text-\[\#222\] {
+  #leave-form-print .print\:text-\[\#222\],
+  .leave-print-root .print\:text-\[\#222\] {
     color: #222 !important;
   }
-  #leave-form-print .print\:text-\[\#444\] {
+  #leave-form-print .print\:text-\[\#444\],
+  .leave-print-root .print\:text-\[\#444\] {
     color: #444 !important;
   }
-  #leave-form-print .print\:text-\[\#666\] {
+  #leave-form-print .print\:text-\[\#666\],
+  .leave-print-root .print\:text-\[\#666\] {
     color: #666 !important;
   }
-  #leave-form-print [class*="before:bg-gradient-to-b"]::before {
+  #leave-form-print [class*="before:bg-gradient-to-b"]::before,
+  .leave-print-root [class*="before:bg-gradient-to-b"]::before {
     background-color: #e5e7eb !important;
     background-image: none !important;
   }

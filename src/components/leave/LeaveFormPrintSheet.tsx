@@ -1,0 +1,562 @@
+import React from "react";
+import { Download, FileText, PhoneCall, User } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ApprovalHistoryTimeline, LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
+import { HalfDayScheduleNotice } from "@/components/leave/HalfDayScheduleNotice";
+import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
+import { formatBranchName } from "@/utils/branchUtils";
+import {
+  downloadUploadedFile,
+  getMcAttachmentUrl,
+  isPdfUrl,
+  safeFileUrl,
+  sanitizeUrl,
+} from "@/utils/security";
+import {
+  ensureAutoRejectApprovalHistory,
+  formatLeaveDays,
+  formatLeavePrintDate,
+  formatLeavePrintText,
+  formatNullableLeaveDays,
+  getLeaveDisplayStatus,
+  getLeaveSessionLabel,
+  isExpiredPendingLeave,
+} from "@/utils/leaveFormat";
+import { cn } from "@/lib/utils";
+
+interface LeaveFormPrintSheetProps {
+  request: any;
+  employeeName?: string;
+  branchCode?: string;
+  department?: string;
+  phone?: string;
+  rootId?: string;
+  rootRef?: React.Ref<HTMLDivElement>;
+  rootClassName?: string;
+  sheetClassName?: string;
+  topAction?: React.ReactNode;
+  bottomAction?: React.ReactNode;
+  mcBlobUrl?: string | null;
+  showMcPrintPage?: boolean;
+}
+
+export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
+  request,
+  employeeName,
+  branchCode,
+  department,
+  phone,
+  rootId,
+  rootRef,
+  rootClassName,
+  sheetClassName,
+  topAction,
+  bottomAction,
+  mcBlobUrl,
+  showMcPrintPage = true,
+}) => {
+  if (!request) return null;
+
+  const leaveType = String(request.type || request.leave_type || "-");
+  const isReplacementLeave = leaveType === "Replacement Leave" || leaveType === "Cuti Ganti";
+  const isUnpaidLeave = leaveType === "Unpaid Leave" || leaveType === "Cuti Tanpa Gaji";
+  const isSickLeave = leaveType === "Sick Leave" || leaveType === "Cuti Sakit";
+
+  const resolvedName = employeeName || request.employee || request.full_name || request.name || "-";
+  const resolvedBranch = branchCode || request.branch || request.branch_code || "HQ";
+  const resolvedDept = department || request.department || "";
+  const resolvedPhone = phone || request.phone || request.applicant_phone || "-";
+  const resolvedCompany = request.companyName || request.company_name;
+
+  const fromDate = request.from || request.start_date;
+  const toDate = request.to || request.end_date;
+
+  const rawStatus = String(request.status || "").trim();
+  const expiredPending = isExpiredPendingLeave(rawStatus, fromDate);
+  const effectiveStatus = expiredPending ? "Rejected" : rawStatus;
+  const effectiveApprovalHistory = expiredPending
+    ? ensureAutoRejectApprovalHistory(
+        request.approvalHistory || request.approval_history,
+        rawStatus
+      )
+    : Array.isArray(request.approvalHistory || request.approval_history)
+      ? request.approvalHistory || request.approval_history
+      : [];
+
+  const approverRole =
+    request.approverRole ||
+    request.approver_role ||
+    (effectiveApprovalHistory.length > 0
+      ? effectiveApprovalHistory[effectiveApprovalHistory.length - 1].approver_role
+      : "");
+
+  const mcFileUrl = request.mcFileUrl || request.mc_file_url || "";
+  const cutiTanpaGajiPhone = request.cutiTanpaGajiPhone ?? request.cuti_tanpa_gaji_phone;
+  const cutiTanpaGajiSignature =
+    request.cutiTanpaGajiSignature ?? request.cuti_tanpa_gaji_signature;
+
+  const warisNama = request.warisNama ?? request.waris_nama;
+  const warisHubungan = request.warisHubungan ?? request.waris_hubungan;
+  const warisPhone = request.warisPhone ?? request.waris_phone;
+  const warisAlamat = request.warisAlamat ?? request.waris_alamat;
+
+  const sessionLabel = getLeaveSessionLabel(request);
+
+  return (
+    <div
+      id={rootId}
+      ref={rootRef}
+      className={cn("leave-print-root", rootClassName)}
+    >
+      <div
+        className={cn(
+          "leave-print-sheet rounded-2xl sm:rounded-[24px] border border-border/50 p-3.5 sm:p-6 space-y-4 print:space-y-0 bg-card shadow-sm",
+          sheetClassName
+        )}
+      >
+        {topAction && <div className="print:hidden">{topAction}</div>}
+
+        <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-[#111] print:pb-3">
+          <h2 className="text-2xl print:text-[30px] print:leading-tight font-black tracking-tighter print:tracking-tight text-foreground dark:text-purple-400">
+            RAYHAR GROUP
+          </h2>
+          <p className="text-[10px] print:text-[13px] font-black print:font-bold tracking-[0.2em] print:tracking-[0.38em] uppercase opacity-60 print:opacity-100 print:text-[#666] print:mt-1 dark:text-purple-300">
+            Permohonan Cuti Kakitangan
+          </p>
+        </div>
+
+        <div className="space-y-4 print:space-y-0">
+          <div className="flex items-center gap-2 print:mb-4">
+            <User className="w-4 h-4 text-[#942392] print:hidden" />
+            <h3 className="text-[10px] print:text-[12px] font-black print:font-extrabold uppercase tracking-[0.1em] print:tracking-[0.15em]">
+              Maklumat Kakitangan
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 print:gap-y-5 print:gap-x-8 text-xs font-bold">
+            <div className="space-y-1 print:space-y-1">
+              <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">
+                Nama Penuh
+              </span>
+              <p className="break-words font-bold print:font-normal print:text-[12.5px]">
+                {formatLeavePrintText(resolvedName)}
+              </p>
+            </div>
+            <div className="space-y-1 print:space-y-1">
+              <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">
+                Cawangan
+              </span>
+              <p className="font-bold print:font-normal print:text-[12.5px]">
+                {formatBranchName(resolvedBranch)}
+              </p>
+            </div>
+            <div className="space-y-1 print:space-y-1">
+              <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">
+                No. Telefon
+              </span>
+              <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">
+                {resolvedPhone}
+              </p>
+            </div>
+            <div className="space-y-1 print:space-y-1">
+              <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">
+                Jenis Cuti
+              </span>
+              <p className="font-bold print:font-normal print:text-[12.5px]">{leaveType}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4 print:space-y-8">
+          <div className="grid grid-cols-2 gap-4 print:gap-x-8 text-xs font-bold">
+            {!isReplacementLeave && (
+              <div className="space-y-2 print:space-y-1">
+                <p className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">
+                  Sebab / Tujuan
+                </p>
+                <div className="rounded-[16px] border border-border/40 print:border-none print:border-0 print:border-transparent print:bg-transparent p-4 font-bold print:font-normal text-foreground bg-muted/10 text-xs print:text-[12.5px] leading-relaxed whitespace-pre-wrap break-words min-h-[50px] print:min-h-0 print:p-0">
+                  {formatLeavePrintText(getCleanReason(request.reason) || "-")}
+                </div>
+              </div>
+            )}
+            <div className="space-y-1 col-start-2">
+              <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">
+                Status
+              </span>
+              <div
+                className={`font-black print:font-bold uppercase print:normal-case print:text-[12.5px] print:text-[#111] ${
+                  effectiveStatus === "Rejected"
+                    ? "text-rose-600"
+                    : effectiveStatus === "Approved"
+                      ? "text-emerald-600"
+                      : "text-[#942392]"
+                }`}
+              >
+                {getLeaveDisplayStatus(effectiveStatus, resolvedBranch, resolvedCompany)}
+                <LeaveStatusDecisionBy
+                  status={effectiveStatus}
+                  approvalHistory={effectiveApprovalHistory}
+                  approverRole={approverRole}
+                  branch={resolvedBranch}
+                  department={resolvedDept}
+                />
+              </div>
+            </div>
+          </div>
+
+          {!isReplacementLeave ? (
+            <div
+              className={`grid ${
+                isUnpaidLeave
+                  ? "grid-cols-3"
+                  : "grid-cols-2 sm:grid-cols-4 print:grid-cols-4"
+              } gap-4 print:gap-x-6 text-xs font-bold`}
+            >
+              <div className="space-y-1 print:space-y-1">
+                <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">
+                  Dari
+                </span>
+                <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">
+                  {formatLeavePrintDate(fromDate)}
+                </p>
+              </div>
+              <div className="space-y-1 print:space-y-1">
+                <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">
+                  Hingga
+                </span>
+                <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">
+                  {formatLeavePrintDate(toDate)}
+                </p>
+              </div>
+              <div className="space-y-1 print:space-y-1">
+                <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">
+                  Bilangan Hari
+                </span>
+                <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">
+                  {formatLeaveDays(request.days)} Days
+                  {sessionLabel ? (
+                    <span className="block text-[10px] text-[#942392] font-black">
+                      {sessionLabel}
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+              {!isUnpaidLeave && (
+                <div className="space-y-1 print:space-y-1">
+                  <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">
+                    Baki Layak
+                  </span>
+                  <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">
+                    {request.balance !== undefined && request.balance !== null
+                      ? `${formatNullableLeaveDays(request.balance)} Days`
+                      : "-"}
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between p-3 bg-muted/30 rounded-[20px] border border-border/50">
+              <span className="text-[10px] print:text-[13px] font-black uppercase text-slate-950 dark:text-slate-50 tracking-wider pl-2">
+                Jumlah Hari Cuti Ganti
+              </span>
+              <div className="text-center bg-white dark:bg-slate-900 rounded-[14px] border border-border/50 px-6 py-1.5 shadow-sm flex flex-col justify-center">
+                <p className="text-[9px] print:text-[13px] uppercase font-black text-[#942392]">
+                  Days
+                </p>
+                <p className="font-black text-lg text-[#942392] leading-none mt-0.5">
+                  {formatLeaveDays(request.days)}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <HalfDayScheduleNotice
+            request={request}
+            perspective="admin"
+            canVerify={false}
+          />
+        </div>
+
+        {isReplacementLeave &&
+          (() => {
+            const rows = parseCutiGantiRows(
+              request.reason,
+              request.cutiGantiTarikh ?? request.cuti_ganti_tarikh,
+              request.cutiGantiHari ?? request.cuti_ganti_hari,
+              request.cutiGantiJam ?? request.cuti_ganti_jam
+            );
+            return (
+              <div className="space-y-3">
+                <p className="text-[10px] print:text-[13px] font-black uppercase text-blue-600 opacity-80 tracking-widest px-1">
+                  Butiran Cuti Ganti
+                </p>
+                <div className="border border-blue-500/20 rounded-[20px] overflow-x-auto bg-blue-500/5">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-blue-500/10 hover:bg-blue-500/10 border-b border-blue-500/20">
+                        <TableHead className="py-2.5 px-4 text-[8px] print:text-[13px]">
+                          Tarikh Cuti
+                        </TableHead>
+                        <TableHead className="py-2.5 px-4 text-[8px] print:text-[13px]">
+                          Tarikh/Hari Cuti Ganti
+                        </TableHead>
+                        <TableHead className="py-2.5 px-4 text-[8px] print:text-[13px]">
+                          Keterangan / Tugasan
+                        </TableHead>
+                        <TableHead className="py-2.5 px-4 text-[8px] print:text-[13px] text-right">
+                          Jam Bekerja
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-blue-500/10 font-bold text-foreground/80">
+                      {rows.map((row: any, idx: number) => (
+                        <TableRow key={idx} className="hover:bg-blue-500/5">
+                          <TableCell className="py-2 px-4">{row.tarikhCuti || "-"}</TableCell>
+                          <TableCell className="py-2 px-4">{row.tarikhGanti || "-"}</TableCell>
+                          <TableCell className="py-2 px-4 whitespace-normal break-words max-w-[200px] text-[9px] print:text-[13px] text-blue-900/80 font-medium">
+                            {row.keterangan || "-"}
+                          </TableCell>
+                          <TableCell className="py-2 px-4 text-right">
+                            {row.jamGanti || 0} Jam
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            );
+          })()}
+
+        {isUnpaidLeave && (
+          <div className="grid grid-cols-2 gap-4 print:gap-y-6 print:gap-x-8 text-[8px] print:text-[13px] p-4 print:px-0">
+            <div>
+              <p className="uppercase font-black text-slate-950 dark:text-slate-50">No. Tel H/P</p>
+              <p className="font-black mt-0.5">{cutiTanpaGajiPhone || "-"}</p>
+            </div>
+            <div>
+              <p className="uppercase font-black text-slate-950 dark:text-slate-50">Tandatangan</p>
+              <p className="font-black mt-0.5 text-slate-950 dark:text-slate-50 flex items-center gap-1.5">
+                {cutiTanpaGajiSignature ? "✓ DISAHKAN" : "TIADA PENGESAHAN"}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {isSickLeave && mcFileUrl && (
+          <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-[16px] flex items-center justify-between group print:hidden">
+            <div className="flex items-center gap-3">
+              <FileText className="w-5 h-5 text-[#942392]" />
+              <span className="text-[10px] print:text-[13px] font-black text-[#942392] uppercase tracking-widest">
+                MC Attachment
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <a
+                href={sanitizeUrl(
+                  getMcAttachmentUrl(mcFileUrl) || safeFileUrl(mcFileUrl, "about:blank")
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[10px] print:text-[13px] font-black uppercase tracking-widest bg-[#942392] text-white px-4 py-2 rounded-xl hover:bg-[#5e0080] transition-colors shadow-lg"
+              >
+                View File
+              </a>
+              <button
+                type="button"
+                onClick={async (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  try {
+                    let originalExt = "pdf";
+                    const match = mcFileUrl.match(/\.([a-zA-Z0-9]+)$/);
+                    if (match) {
+                      originalExt = match[1];
+                    }
+                    const filename = `${resolvedName} - ${resolvedBranch} - ${leaveType}.${originalExt}`;
+                    await downloadUploadedFile(mcFileUrl, filename);
+                  } catch {
+                    import("react-hot-toast").then(({ toast }) =>
+                      toast.error("Failed to download file")
+                    );
+                  }
+                }}
+                className="flex items-center justify-center gap-1.5 h-8 px-3 rounded-md border border-[#942392]/20 text-[#942392] hover:bg-[#942392] hover:text-white transition-colors"
+                title="Download File"
+              >
+                <Download className="w-4 h-4" />
+                <span className="text-[10px] font-bold uppercase tracking-wider hidden sm:inline-block">
+                  Download File
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="hidden print:block border-t border-[#111]" />
+
+        <div className="pt-4 border-t border-border/50 print:border-t-0 print:pt-0 space-y-4 print:space-y-0">
+          <div className="flex items-center gap-2 print:mb-4">
+            <PhoneCall className="w-4 h-4 text-rose-500 print:hidden" />
+            <h3 className="text-[10px] print:text-[12px] font-black print:font-extrabold uppercase tracking-[0.1em] print:tracking-[0.15em]">
+              Maklumat Waris (Kecemasan)
+            </h3>
+          </div>
+          <div className="grid grid-cols-2 gap-4 print:gap-y-5 print:gap-x-8">
+            <div className="space-y-1 print:space-y-1">
+              <span className="text-[10px] print:text-[11px] print:normal-case font-black print:font-bold text-slate-950 dark:text-slate-50 uppercase">
+                Nama
+              </span>
+              <p className="text-xs print:text-[12.5px] font-bold print:font-normal truncate">
+                {formatLeavePrintText(warisNama)}
+              </p>
+            </div>
+            <div className="space-y-1 print:space-y-1">
+              <span className="text-[10px] print:text-[11px] print:normal-case font-black print:font-bold text-slate-950 dark:text-slate-50 uppercase">
+                Hubungan
+              </span>
+              <p className="text-xs print:text-[12.5px] font-bold print:font-normal truncate">
+                {formatLeavePrintText(warisHubungan)}
+              </p>
+            </div>
+            <div className="space-y-1 print:space-y-1">
+              <span className="text-[10px] print:text-[11px] print:normal-case font-black print:font-bold text-slate-950 dark:text-slate-50 uppercase">
+                No. Telefon
+              </span>
+              <p className="text-xs print:text-[12.5px] font-bold print:font-normal text-foreground">
+                {warisPhone || "-"}
+              </p>
+            </div>
+            <div className="space-y-1 print:space-y-1">
+              <span className="text-[10px] print:text-[11px] print:normal-case font-black print:font-bold text-slate-950 dark:text-slate-50 uppercase">
+                Alamat
+              </span>
+              <p className="text-xs print:text-[12.5px] font-bold print:font-normal break-words leading-relaxed">
+                {formatLeavePrintText(warisAlamat)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="hidden print:block border-t border-[#111]" />
+
+        <div className="space-y-4 print:space-y-0 pt-4 border-t border-border/50 print:border-t-0 print:pt-0">
+          <ApprovalHistoryTimeline
+            status={effectiveStatus}
+            approverRole={approverRole}
+            approvalHistory={effectiveApprovalHistory}
+            branch={resolvedBranch}
+            department={resolvedDept}
+            pendingApproverName={request.pendingApproverName || request.pending_approver_name}
+          />
+
+          {effectiveApprovalHistory.length > 0 &&
+            effectiveApprovalHistory.some((h: any) => h.remarks) && (
+              <div className="mt-4 space-y-2">
+                {effectiveApprovalHistory
+                  .filter((h: any) => h.remarks)
+                  .map((history: any, idx: number) => {
+                    const isSys =
+                      String(history.approver_id || history.approver_name || "")
+                        .trim()
+                        .toUpperCase() === "SYSTEM";
+                    return (
+                      <div
+                        key={idx}
+                        className="bg-muted/30 rounded-xl p-3 border border-border/40"
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-[10px] print:text-[13px] font-black text-foreground/70">
+                            {isSys
+                              ? "System Auto-Rejection"
+                              : `Remark by ${history.approver_name || history.approver_id}`}
+                          </span>
+                          <span className="text-[10px] print:text-[13px] font-black text-foreground/50">
+                            {history.created_at
+                              ? new Date(history.created_at).toLocaleDateString("ms-MY")
+                              : ""}
+                          </span>
+                        </div>
+                        <p className="text-[8px] print:text-[13px] italic text-foreground bg-white/50 dark:bg-black/20 p-2 rounded-lg mt-1">
+                          "{history.remarks}"
+                        </p>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+        </div>
+
+        <div className="hidden print:grid grid-cols-2 gap-12 pt-6 text-center">
+          <div className="border-t border-[#111] pt-2">
+            <p className="text-[12px] font-bold uppercase">Tandatangan Kakitangan</p>
+          </div>
+          <div className="border-t border-[#111] pt-2">
+            <p className="text-[12px] font-bold uppercase">Kelulusan Pengurus / HR</p>
+          </div>
+        </div>
+
+        <p className="hidden print:block text-[11px] text-center italic text-[#444]">
+          Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
+        </p>
+
+        <p className="text-[8px] print:text-[13px] text-center italic text-muted-foreground pt-4 print:hidden">
+          Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
+        </p>
+
+        {bottomAction && <div className="print:hidden">{bottomAction}</div>}
+      </div>
+
+      {showMcPrintPage && isSickLeave && mcFileUrl && (
+        <div
+          className="opacity-0 h-0 w-0 overflow-hidden absolute print:static print:opacity-100 print:h-auto print:w-full print:break-before-page print:pt-6 print:border-2 print:border-black print:p-6 print:mt-6 print:overflow-visible"
+          style={{
+            pageBreakBefore: "always",
+            breakBefore: "page",
+            pageBreakInside: "avoid",
+            breakInside: "avoid",
+          }}
+        >
+          <div className="text-center mb-6">
+            <h2 className="text-xl font-bold uppercase tracking-widest text-black border-b-2 border-black inline-block pb-2">
+              MC DOCUMENT
+            </h2>
+          </div>
+          {isPdfUrl(mcFileUrl) ? (
+            <div className="p-8 border-2 border-slate-300 rounded-xl text-center my-6 space-y-3 bg-slate-50/50">
+              <FileText className="w-12 h-12 mx-auto text-[#942392]" />
+              <p className="font-black text-sm uppercase text-slate-800 tracking-wider">
+                Lampiran Sijil Cuti Sakit (Format PDF)
+              </p>
+              <p className="text-xs text-slate-600 font-mono break-all">
+                {mcFileUrl.split("/").pop()}
+              </p>
+              <p className="text-xs text-slate-500 italic mt-2">
+                Dokumen ini telah dilampirkan dalam format PDF. Sila guna butang &quot;View
+                File&quot; atau &quot;Download File&quot; dalam portal untuk melihat fail asal.
+              </p>
+            </div>
+          ) : (
+            <div className="w-full flex items-center justify-center max-h-[750px]">
+              <img
+                src={sanitizeUrl(
+                  mcBlobUrl ||
+                    getMcAttachmentUrl(mcFileUrl) ||
+                    safeFileUrl(mcFileUrl, "about:blank")
+                )}
+                alt="MC Attachment"
+                className="max-w-full max-h-[750px] object-contain block mx-auto"
+                onError={(e) => {
+                  const currentSrc = e.currentTarget.src;
+                  if (currentSrc.includes("supabase.co")) {
+                    e.currentTarget.src = sanitizeUrl(safeFileUrl(mcFileUrl, "about:blank"));
+                  }
+                }}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

@@ -490,7 +490,7 @@ export default function TeamLeaveRequests() {
               </div>
 
               <div id="leave-form-print" className="p-3 sm:p-6 print:p-0 space-y-3 sm:space-y-4">
-                <div className="rounded-2xl sm:rounded-[24px] border border-border/50 p-3.5 sm:p-6 space-y-4 print:space-y-0 bg-card shadow-sm">
+                <div className="leave-print-sheet rounded-2xl sm:rounded-[24px] border border-border/50 p-3.5 sm:p-6 space-y-4 print:space-y-0 bg-card shadow-sm">
                   <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-[#111] print:pb-3">
                     <h2 className="text-2xl print:text-[30px] print:leading-tight font-black tracking-tighter print:tracking-tight text-foreground dark:text-purple-400">RAYHAR GROUP</h2>
                     <p className="text-[10px] print:text-[13px] font-black print:font-bold tracking-[0.2em] print:tracking-[0.38em] uppercase opacity-60 print:opacity-100 print:text-[#666] print:mt-1 dark:text-purple-300">Permohonan Cuti Kakitangan</p>
@@ -552,7 +552,7 @@ export default function TeamLeaveRequests() {
                     </div>
 
                     {!(selectedRequest.type === "Replacement Leave" || selectedRequest.type === "Cuti Ganti") ? (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-4 print:gap-x-6 text-xs font-bold">
+                      <div className={`grid ${(selectedRequest.type === "Unpaid Leave" || selectedRequest.type === "Cuti Tanpa Gaji") ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4 print:grid-cols-4"} gap-4 print:gap-x-6 text-xs font-bold`}>
                         <div className="space-y-1 print:space-y-1">
                           <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Dari</span>
                           <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">{formatDisplayDate(selectedRequest.from)}</p>
@@ -570,14 +570,16 @@ export default function TeamLeaveRequests() {
                             ) : null}
                           </p>
                         </div>
-                        <div className="space-y-1 print:space-y-1">
-                          <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Baki Layak</span>
-                          <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">
-                            {selectedRequest.balance !== undefined && selectedRequest.balance !== null
-                              ? `${formatNullableLeaveDays(selectedRequest.balance)} Days`
-                              : "-"}
-                          </p>
-                        </div>
+                        {!(selectedRequest.type === "Unpaid Leave" || selectedRequest.type === "Cuti Tanpa Gaji") && (
+                          <div className="space-y-1 print:space-y-1">
+                            <span className="text-[9px] print:text-[11px] print:normal-case uppercase font-black print:font-bold text-slate-950 dark:text-slate-50">Baki Layak</span>
+                            <p className="font-bold print:font-normal print:text-[12.5px] text-foreground">
+                              {selectedRequest.balance !== undefined && selectedRequest.balance !== null
+                                ? `${formatNullableLeaveDays(selectedRequest.balance)} Days`
+                                : "-"}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="flex items-center justify-between p-3 bg-muted/30 rounded-[20px] border border-border/50">

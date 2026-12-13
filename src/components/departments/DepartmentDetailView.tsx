@@ -34,7 +34,7 @@ import { toast } from 'sonner';
 import { API_BASE_URL } from '@/config/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { CompanyDepartment } from '@/modules/multi-company/types/multiCompany.types';
-import { LeaveStatusDecisionBy } from '@/components/leave/ApprovalHistoryTimeline';
+import { LeaveFormPrintSheet } from '@/components/leave/LeaveFormPrintSheet';
 
 type DepartmentEmployee = {
   user_id: string;
@@ -918,102 +918,36 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                 }
 
                 return matching.map((req) => (
-                  <div
+                  <LeaveFormPrintSheet
                     key={req.leave_id}
-                    id={`dept-leave-form-${req.leave_id}`}
-                    className="rounded-[24px] border border-border/50 p-5 sm:p-6 space-y-5 bg-card shadow-sm"
-                  >
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const el = document.getElementById(`dept-leave-form-${req.leave_id}`);
-                          if (!el) return;
-                          const originalTitle = document.title;
-                          document.title = `Leave_Form_${selectedEmployee?.full_name?.replace(/ /g, '_') || 'Staff'}_${req.start_date}`;
-                          handlePrint(() => el);
-                          setTimeout(() => {
-                            document.title = originalTitle;
-                          }, 500);
-                        }}
-                        className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-[#942392] text-white px-3 py-2 rounded-xl hover:bg-[#5e0080] transition-colors shadow-md cursor-pointer"
-                      >
-                        <FileText className="w-3.5 h-3.5" />
-                        Save to PDF
-                      </button>
-                    </div>
-
-                    <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4">
-                      <h2 className="text-2xl font-black tracking-tighter text-foreground dark:text-purple-400">
-                        RAYHAR GROUP
-                      </h2>
-                      <p className="text-[10px] font-black tracking-[0.2em] uppercase opacity-60 dark:text-purple-300">
-                        Permohonan Cuti Kakitangan
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4 text-xs font-bold">
-                      <div className="space-y-1">
-                        <span className="text-[9px] uppercase font-black text-slate-950 dark:text-slate-50">
-                          Nama Penuh
-                        </span>
-                        <p className="border-b pb-1 border-border/40 truncate">
-                          {selectedEmployee?.full_name}
-                        </p>
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-[9px] uppercase font-black text-slate-950 dark:text-slate-50">
-                          Cawangan
-                        </span>
-                        <p className="border-b pb-1 border-border/40">
-                          {selectedEmployee?.branch || 'HQ'}
-                        </p>
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-[9px] uppercase font-black text-slate-950 dark:text-slate-50">
-                          Jenis Cuti
-                        </span>
-                        <p className="border-b pb-1 border-border/40">{req.leave_type}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-[9px] uppercase font-black text-slate-950 dark:text-slate-50">
-                          Status
-                        </span>
-                        <p
-                          className={`font-black uppercase ${
-                            req.status === 'Rejected'
-                              ? 'text-rose-600'
-                              : req.status === 'Approved'
-                                ? 'text-emerald-600'
-                                : 'text-[#942392]'
-                          }`}
+                    request={req}
+                    employeeName={selectedEmployee?.full_name}
+                    branchCode={req.branch || selectedEmployee?.branch || 'HQ'}
+                    department={req.department || selectedEmployee?.department || department.name}
+                    phone={req.phone || req.applicant_phone}
+                    rootId={`dept-leave-form-${req.leave_id}`}
+                    topAction={
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const el = document.getElementById(`dept-leave-form-${req.leave_id}`);
+                            if (!el) return;
+                            const originalTitle = document.title;
+                            document.title = `Leave_Form_${selectedEmployee?.full_name?.replace(/ /g, '_') || 'Staff'}_${req.start_date}`;
+                            handlePrint(() => el);
+                            setTimeout(() => {
+                              document.title = originalTitle;
+                            }, 500);
+                          }}
+                          className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-[#942392] text-white px-3 py-2 rounded-xl hover:bg-[#5e0080] transition-colors shadow-md cursor-pointer"
                         >
-                          {req.status}
-                          <LeaveStatusDecisionBy
-                            status={req.status}
-                            approvalHistory={
-                              Array.isArray(req.approval_history) ? req.approval_history : []
-                            }
-                            approverRole={req.approver_role}
-                            branch={selectedEmployee?.branch || 'HQ'}
-                            department={selectedEmployee?.department || department.name}
-                          />
-                        </p>
+                          <FileText className="w-3.5 h-3.5" />
+                          Save to PDF
+                        </button>
                       </div>
-                      <div className="space-y-1">
-                        <span className="text-[9px] uppercase font-black text-slate-950 dark:text-slate-50">
-                          Dari
-                        </span>
-                        <p className="border-b pb-1 border-border/40">{req.from || req.start_date}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-[9px] uppercase font-black text-slate-950 dark:text-slate-50">
-                          Hingga
-                        </span>
-                        <p className="border-b pb-1 border-border/40">{req.to || req.end_date}</p>
-                      </div>
-                    </div>
-                  </div>
+                    }
+                  />
                 ));
               })()
             )}

@@ -604,3 +604,92 @@ export function matchesLeaveSearchQuery(
 
   return false;
 }
+
+/**
+ * Formats a leave date into `12 Dec 2026` style for the printable A4 leave form.
+ */
+export function formatLeavePrintDate(value?: string | null): string {
+  if (!value) return "-";
+  const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/**
+ * Converts ALL-CAPS strings (e.g. "MOHD FAIZAL BIN ISMAIL") to Title Case for clean print output.
+ */
+export function formatLeavePrintText(value?: string | null): string {
+  if (!value) return "-";
+  const s = String(value).trim();
+  if (!s) return "-";
+  if (s === s.toUpperCase() && /[A-Z]/.test(s)) {
+    return s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+  return s;
+}
+
+/**
+ * Resolves the human-readable status label used in leave details and printable forms.
+ */
+export function getLeaveDisplayStatus(
+  status?: string | null,
+  branch?: string | null,
+  companyName?: string | null
+): string {
+  const s = String(status || "").trim();
+  const isRayRent =
+    (branch && branch.toUpperCase() === "RAYRENT") ||
+    (companyName && companyName.toLowerCase().includes("rayrent"));
+
+  const isRayharVacation =
+    (branch && branch.toUpperCase().includes("RV")) ||
+    (companyName && companyName.toLowerCase().includes("vacation"));
+
+  if (isRayRent && (s === "Pending MD" || s === "Pending Managing Director")) {
+    return "Awaiting Branch Leader Approval";
+  }
+
+  if (
+    isRayharVacation &&
+    (s === "Pending Travel Consultant" ||
+      s === "Pending Travel Consultant Approval" ||
+      s === "Pending MD" ||
+      s === "Pending Managing Director" ||
+      s === "Pending HOD")
+  ) {
+    return "Awaiting Administrative Assistant Approval";
+  }
+
+  switch (s) {
+    case "Pending HOD":
+    case "Pending Head of Department":
+      return "Awaiting Head of Department Approval";
+    case "Pending Operation":
+    case "Pending Operation Manager":
+    case "Pending Finance":
+    case "Pending Finance Manager":
+      return "Awaiting Operation Manager Approval";
+    case "Pending MD":
+    case "Pending Managing Director":
+      return "Awaiting Managing Director Approval";
+    case "Pending Branch Leader":
+      return "Awaiting Branch Leader Approval";
+    case "Pending Assure Leader":
+    case "Pending Assure":
+      return "Awaiting Assure Leader Approval";
+    case "Pending Administrative Assistant":
+    case "Pending Administrative Assistant Approval":
+    case "Pending Administrative":
+      return "Awaiting Administrative Assistant Approval";
+    case "Pending General Manager":
+    case "Pending General Manager Approval":
+      return "Awaiting General Manager Approval";
+    default:
+      if (s && s.startsWith("Pending ")) {
+        const rolePart = s.replace(/^Pending\s+/, "");
+        return `Awaiting ${rolePart} Approval`;
+      }
+      return s;
+  }
+}

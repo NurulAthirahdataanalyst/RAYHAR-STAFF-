@@ -1,5 +1,6 @@
 import { sanitizeUrl, safeFileUrl } from '@/utils/security';
 import { LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
+import { LeaveFormPrintSheet } from "@/components/leave/LeaveFormPrintSheet";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -2209,27 +2210,20 @@ export default function Branches() {
                         return status.includes("pending");
                       return status === viewStatus;
                     })
-                    .map((req) => {
-                      const fromStr = new Date(
-                        req.start_date,
-                      ).toLocaleDateString("ms-MY", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                      });
-                      const toStr = new Date(req.end_date).toLocaleDateString(
-                        "ms-MY",
-                        { day: "2-digit", month: "2-digit", year: "numeric" },
-                      );
-                      return (
-                        <div
-                          key={req.leave_id}
-                          id={`leave-form-${req.leave_id}`}
-                          className="rounded-[24px] border border-border/50 p-5 sm:p-6 space-y-6 bg-card shadow-sm hover:shadow-md transition-all"
-                        >
-                          {/* Save to PDF Button */}
+                    .map((req) => (
+                      <LeaveFormPrintSheet
+                        key={req.leave_id}
+                        request={req}
+                        employeeName={selectedEmployee?.full_name}
+                        branchCode={req.branch || selectedBranch?.code || "HQ"}
+                        department={req.department || selectedEmployee?.department || ""}
+                        phone={req.phone || req.applicant_phone || selectedEmployee?.phone}
+                        rootId={`leave-form-${req.leave_id}`}
+                        sheetClassName="hover:shadow-md transition-all"
+                        topAction={
                           <div className="flex justify-end mb-2">
                             <button
+                              type="button"
                               onClick={() => {
                                 const el = document.getElementById(`leave-form-${req.leave_id}`);
                                 if (!el) return;
@@ -2246,234 +2240,9 @@ export default function Branches() {
                               Save to PDF
                             </button>
                           </div>
-                          <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4">
-                            <h2 className="text-2xl print:text-4xl font-black tracking-tighter text-foreground dark:text-purple-400">
-                              RAYHAR GROUP
-                            </h2>
-                            <p className="text-[10px] print:text-xs font-black tracking-[0.2em] print:tracking-[0.3em] uppercase opacity-60 dark:text-purple-300">
-                              Permohonan Cuti Kakitangan
-                            </p>
-                          </div>
-
-                          <div className="space-y-4">
-                            <div className="flex items-center gap-2">
-                              <User className="w-4 h-4 text-[#942392]" />
-                              <h3 className="text-[10px] print:text-[13px] font-black uppercase tracking-[0.2em]">
-                                Maklumat Kakitangan
-                              </h3>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4 print:gap-y-6 print:gap-x-8 text-xs print:text-[11px] font-bold">
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[9px] print:text-[13px] uppercase font-black text-slate-950 dark:text-slate-50">
-                                  Nama Penuh
-                                </span>
-                                <p className="border-b pb-1 print:pb-2 border-border/40 truncate">
-                                  {selectedEmployee?.full_name}
-                                </p>
-                              </div>
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[9px] print:text-[13px] uppercase font-black text-slate-950 dark:text-slate-50">
-                                  Cawangan
-                                </span>
-                                <p className="border-b pb-1 print:pb-2 border-border/40">
-                                  {selectedBranch?.code || "HQ"}
-                                </p>
-                              </div>
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[9px] print:text-[13px] uppercase font-black text-slate-950 dark:text-slate-50">
-                                  Jenis Cuti
-                                </span>
-                                <p className="border-b pb-1 print:pb-2 border-border/40">
-                                  {req.leave_type}
-                                </p>
-                              </div>
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[9px] print:text-[13px] uppercase font-black text-slate-950 dark:text-slate-50">
-                                  Status
-                                </span>
-                                <p
-                                  className={`font-black uppercase ${
-                                    req.status === "Rejected" ? "text-rose-600" :
-                                    req.status === "Approved" ? "text-emerald-600" :
-                                    "text-[#942392]"
-                                  }`}
-                                >
-                                  {req.status}
-                                  <LeaveStatusDecisionBy
-                                    status={req.status}
-                                    approvalHistory={Array.isArray(req.approval_history) ? req.approval_history : []}
-                                    approverRole={req.approver_role}
-                                    branch={selectedBranch?.code}
-                                    department={selectedEmployee?.department}
-                                  />
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-
-                          {!(req.leave_type === "Replacement Leave" || req.leave_type === "Cuti Ganti") ? (
-                            <div className="grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-4 print:gap-x-8 text-xs print:text-[11px] font-bold">
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[9px] print:text-[13px] uppercase font-black text-slate-950 dark:text-slate-50">Dari</span>
-                                <p className="border-b pb-1 print:pb-2 border-border/40 font-bold text-foreground">{req.from}</p>
-                              </div>
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[9px] print:text-[13px] uppercase font-black text-slate-950 dark:text-slate-50">Hingga</span>
-                                <p className="border-b pb-1 print:pb-2 border-border/40 font-bold text-foreground">{req.to}</p>
-                              </div>
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[9px] print:text-[13px] uppercase font-black text-slate-950 dark:text-slate-50">Bilangan Hari</span>
-                                <p className="border-b pb-1 print:pb-2 border-border/40 font-bold text-foreground">{req.days}</p>
-                              </div>
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[9px] print:text-[13px] uppercase font-black text-slate-950 dark:text-slate-50">Baki Layak</span>
-                                <p className="border-b pb-1 print:pb-2 border-border/40 font-bold text-foreground">{req.balance ?? "-"} HARI</p>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-between p-3 bg-muted/30 rounded-[20px] border border-border/50">
-                              <span className="text-[10px] print:text-[13px] font-black uppercase text-slate-950 dark:text-slate-50 tracking-wider pl-2">Jumlah Hari Cuti Ganti</span>
-                              <div className="text-center bg-white dark:bg-slate-900 rounded-[14px] border border-border/50 px-6 py-1.5 shadow-sm flex flex-col justify-center">
-                                <p className="text-[9px] print:text-[13px] uppercase font-black text-[#942392]">Hari</p>
-                                <p className="font-black text-lg text-[#942392] leading-none mt-0.5">{req.days}</p>
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="space-y-2">
-                            <p className="text-[9px] print:text-[13px] uppercase font-black text-slate-950 dark:text-slate-50">
-                              Sebab / Tujuan
-                            </p>
-                            <p className="rounded-[16px] border border-border/40 p-4 font-bold text-foreground bg-muted/10 text-xs print:text-[11px] leading-relaxed">
-                              "{getCleanReason(req.reason) || "-"}"
-                            </p>
-                          </div>
-
-                          {(req.leave_type === "Sick Leave" ||
-                            req.leave_type === "Cuti Sakit") &&
-                            req.mc_file_url && (
-                              <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-[16px] flex items-center justify-between group print:hidden">
-                                <div className="flex items-center gap-3">
-                                  <FileText className="w-5 h-5 text-[#942392]" />
-                                  <span className="text-[10px] print:text-[13px] font-black text-[#942392] uppercase tracking-widest">
-                                    MC Attachment
-                                  </span>
-                                </div>
-                                <a
-                                  href={sanitizeUrl(safeFileUrl(req.mc_file_url, "about:blank"))}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-[10px] print:text-[13px] font-black uppercase tracking-widest bg-[#942392] text-white px-4 py-2 rounded-xl hover:bg-[#5e0080] transition-colors shadow-lg"
-                                >
-                                  View File
-                                </a>
-                              </div>
-                            )}
-
-                          <div className="pt-4 border-t border-border/50 space-y-4">
-                            <div className="flex items-center gap-2">
-                              <PhoneCall className="w-4 h-4 text-rose-500" />
-                              <h3 className="text-[10px] print:text-[13px] font-black uppercase tracking-[0.2em]">
-                                Maklumat Waris (Kecemasan)
-                              </h3>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4 print:gap-y-6 print:gap-x-8 bg-muted/20 print:bg-transparent print:border-none p-4 print:px-0 rounded-[20px]">
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[10px] print:text-[13px] font-black text-slate-950 dark:text-slate-50 uppercase">
-                                  Nama
-                                </span>
-                                <p className="text-xs print:text-[11px] font-bold truncate">
-                                  {req.waris_nama || "-"}
-                                </p>
-                              </div>
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[10px] print:text-[13px] font-black text-slate-950 dark:text-slate-50 uppercase">
-                                  Hubungan
-                                </span>
-                                <p className="text-xs print:text-[11px] font-bold truncate">
-                                  {req.waris_hubungan || "-"}
-                                </p>
-                              </div>
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[10px] print:text-[13px] font-black text-slate-950 dark:text-slate-50 uppercase">
-                                  No. Telefon
-                                </span>
-                                <p className="text-xs print:text-[11px] font-bold text-foreground">
-                                  {req.waris_phone || "-"}
-                                </p>
-                              </div>
-                              <div className="space-y-1 print:space-y-1.5">
-                                <span className="text-[10px] print:text-[13px] font-black text-slate-950 dark:text-slate-50 uppercase">
-                                  Alamat
-                                </span>
-                                <p className="text-[10px] print:text-[13px] font-bold text-foreground break-words">
-                                  {req.waris_alamat || "-"}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Approval History Timeline */}
-                          {req.approval_history && req.approval_history.length > 0 && (
-                            <div className="space-y-4 pt-4 border-t border-border/50">
-                              <div className="flex items-center gap-2">
-                                <Clock className="w-4 h-4 text-[#942392]" />
-                                <h3 className="text-[10px] print:text-[13px] font-black uppercase tracking-[0.2em]">
-                                  Approval History
-                                </h3>
-                              </div>
-                              <div className="relative space-y-4 before:absolute before:inset-0 before:ml-4 before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border/50 before:to-transparent">
-                                {req.approval_history.map((history: any, idx: number) => (
-                                  <div key={idx} className="relative flex items-start gap-4">
-                                    <div className={`absolute left-4 -translate-x-1/2 flex h-2 w-2 items-center justify-center rounded-full border border-white dark:border-slate-900 ${history.status === 'Approved' ? 'bg-[#228b22]' : 'bg-rose-500'} z-10`} />
-                                    <div className="ml-6 flex-1 bg-muted/30 rounded-[16px] p-3 border border-border/40">
-                                      <div className="flex items-center justify-between gap-2 mb-1">
-                                        <div className="flex items-center gap-2">
-                                          <span className={`text-[10px] print:text-[13px] font-black uppercase px-2 py-0.5 rounded-md ${history.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600'}`}>
-                                            {history.status}
-                                          </span>
-                                          <span className="text-[10px] print:text-[13px] font-black text-foreground/70">
-                                            by {history.approver_name || history.approver_id}
-                                          </span>
-                                        </div>
-                                        <span className="text-[10px] print:text-[13px] font-black text-foreground/50">
-                                          {new Date(history.created_at).toLocaleDateString('ms-MY')}
-                                        </span>
-                                      </div>
-                                      {history.remarks && (
-                                        <p className="text-[8px] print:text-[13px] italic text-foreground bg-white/50 dark:bg-black/20 p-2 rounded-lg mt-1">
-                                          "{history.remarks}"
-                                        </p>
-                                      )}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Signatures hidden on screen, visible on print */}
-                          <div className="hidden print:block pt-24 mt-12 pb-2">
-                            <div className="grid grid-cols-2 gap-16">
-                              <div className="border-t border-foreground pt-2 text-center">
-                                <p className="text-[10px] print:text-[13px] font-bold uppercase">Tandatangan Kakitangan</p>
-                              </div>
-                              <div className="border-t border-foreground pt-2 text-center">
-                                <p className="text-[10px] print:text-[13px] font-bold uppercase">Kelulusan Pengurus / HR</p>
-                              </div>
-                            </div>
-                            <p className="text-[9px] print:text-[13px] text-center italic mt-4 text-foreground">
-                              Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
-                            </p>
-                          </div>
-
-                          <p className="text-[8px] print:text-[13px] text-center italic text-muted-foreground pt-4 print:hidden">
-                            Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
-                          </p>
-                        </div>
-                      );
-                    })
+                        }
+                      />
+                    ))
                 )}
               </div>
             )}

@@ -849,7 +849,7 @@ export default function LeaveFormView() {
               </div>
 
               <div id="leave-form-print" className="p-4 sm:p-8 print:p-0 space-y-6 print:space-y-0">
-                <div className="rounded-[24px] border border-border/50 p-6 sm:p-8 space-y-6 print:space-y-0 bg-card shadow-sm print:shadow-none print:rounded-none print:break-inside-avoid">
+                <div className="leave-print-sheet rounded-[24px] border border-border/50 p-6 sm:p-8 space-y-6 print:space-y-0 bg-card shadow-sm print:shadow-none print:rounded-none print:break-inside-avoid">
                   <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-[#111] print:pb-3">
                     <h2 className="text-2xl print:text-[30px] print:leading-tight font-black tracking-tighter print:tracking-tight text-foreground dark:text-purple-400">RAYHAR GROUP</h2>
                     <p className="text-[10px] print:text-[13px] font-black print:font-bold tracking-[0.2em] print:tracking-[0.38em] uppercase opacity-60 print:opacity-100 print:text-[#666] print:mt-1 dark:text-purple-300">Permohonan Cuti Kakitangan</p>
