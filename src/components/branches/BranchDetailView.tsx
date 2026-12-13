@@ -28,6 +28,7 @@ import { CompanyBranch, WorkSchedule } from '@/modules/multi-company/types/multi
 import { toProperCase, formatBranchDisplayName } from '@/utils/branchUtils';
 import { getBranchOperatingHoursDisplay } from '@/utils/scheduleZoneUtils';
 import { LeaveFormPrintSheet } from '@/components/leave/LeaveFormPrintSheet';
+import { formatLeavePdfTitle } from '@/utils/leaveFormat';
 
 type BranchEmployee = {
   department?: string;
@@ -138,7 +139,10 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({
   const [employeeLeaves, setEmployeeLeaves] = useState<any[]>([]);
   const [loadingLeaves, setLoadingLeaves] = useState(false);
 
-  const handlePrint = useReactToPrint({});
+  const printTitleRef = useRef<string>('LEAVE REQUEST');
+  const handlePrint = useReactToPrint({
+    documentTitle: () => printTitleRef.current,
+  });
 
   const fetchBranchEmployees = async () => {
     if (!branch?.code) return;
@@ -1045,12 +1049,17 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({
                           onClick={() => {
                             const el = document.getElementById(`branch-leave-form-${req.leave_id}`);
                             if (!el) return;
-                            const originalTitle = document.title;
-                            document.title = `Leave_Form_${selectedEmployee?.full_name?.replace(/ /g, '_') || 'Staff'}_${req.start_date}`;
+                            const empName =
+                              req.employee ||
+                              req.full_name ||
+                              selectedEmployee?.full_name ||
+                              'UNKNOWN';
+                            const branchCode =
+                              req.branch ||
+                              branch.code ||
+                              'HQ';
+                            printTitleRef.current = formatLeavePdfTitle(empName, branchCode);
                             handlePrint(() => el);
-                            setTimeout(() => {
-                              document.title = originalTitle;
-                            }, 500);
                           }}
                           className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-[#942392] text-white px-3 py-2 rounded-xl hover:bg-[#5e0080] transition-colors shadow-md cursor-pointer"
                         >

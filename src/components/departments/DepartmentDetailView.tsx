@@ -35,6 +35,7 @@ import { API_BASE_URL } from '@/config/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { CompanyDepartment } from '@/modules/multi-company/types/multiCompany.types';
 import { LeaveFormPrintSheet } from '@/components/leave/LeaveFormPrintSheet';
+import { formatLeavePdfTitle } from '@/utils/leaveFormat';
 
 type DepartmentEmployee = {
   user_id: string;
@@ -179,7 +180,10 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
   const [selectedNewHod, setSelectedNewHod] = useState('');
   const [isTransferring, setIsTransferring] = useState(false);
 
-  const handlePrint = useReactToPrint({});
+  const printTitleRef = useRef<string>('LEAVE REQUEST');
+  const handlePrint = useReactToPrint({
+    documentTitle: () => printTitleRef.current,
+  });
 
   const matchesDepartment = (empDept?: string | null) => {
     if (!empDept || !department?.name) return false;
@@ -933,12 +937,17 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                           onClick={() => {
                             const el = document.getElementById(`dept-leave-form-${req.leave_id}`);
                             if (!el) return;
-                            const originalTitle = document.title;
-                            document.title = `Leave_Form_${selectedEmployee?.full_name?.replace(/ /g, '_') || 'Staff'}_${req.start_date}`;
+                            const empName =
+                              req.employee ||
+                              req.full_name ||
+                              selectedEmployee?.full_name ||
+                              'UNKNOWN';
+                            const branchCode =
+                              req.branch ||
+                              selectedEmployee?.branch ||
+                              'HQ';
+                            printTitleRef.current = formatLeavePdfTitle(empName, branchCode);
                             handlePrint(() => el);
-                            setTimeout(() => {
-                              document.title = originalTitle;
-                            }, 500);
                           }}
                           className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-[#942392] text-white px-3 py-2 rounded-xl hover:bg-[#5e0080] transition-colors shadow-md cursor-pointer"
                         >

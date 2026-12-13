@@ -1,6 +1,7 @@
 import { sanitizeUrl, safeFileUrl } from '@/utils/security';
 import { LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
 import { LeaveFormPrintSheet } from "@/components/leave/LeaveFormPrintSheet";
+import { formatLeavePdfTitle } from "@/utils/leaveFormat";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -410,7 +411,10 @@ export default function Branches() {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   
-  const handlePrint = useReactToPrint({});
+  const printTitleRef = useRef<string>("LEAVE REQUEST");
+  const handlePrint = useReactToPrint({
+    documentTitle: () => printTitleRef.current,
+  });
   const [loading, setLoading] = useState(false);
   const [viewLeaveStatus, setViewLeaveStatus] = useState<
     "Approved" | "Pending" | "Rejected" | null
@@ -2227,12 +2231,18 @@ export default function Branches() {
                               onClick={() => {
                                 const el = document.getElementById(`leave-form-${req.leave_id}`);
                                 if (!el) return;
-                                const originalTitle = document.title;
-                                document.title = `Leave_Form_${selectedEmployee?.full_name?.replace(/ /g,'_') || 'Staff'}_${req.start_date}`;
+                                const empName =
+                                  req.employee ||
+                                  req.full_name ||
+                                  selectedEmployee?.full_name ||
+                                  "UNKNOWN";
+                                const branch =
+                                  req.branch ||
+                                  selectedEmployee?.branch ||
+                                  selectedBranch?.code ||
+                                  "HQ";
+                                printTitleRef.current = formatLeavePdfTitle(empName, branch);
                                 handlePrint(() => el);
-                                setTimeout(() => {
-                                  document.title = originalTitle;
-                                }, 500);
                               }}
                               className="pdf-btn flex items-center gap-1.5 text-[10px] print:text-[13px] font-black uppercase tracking-widest bg-[#942392] text-white px-3 py-2 rounded-xl hover:bg-[#5e0080] transition-colors shadow-md"
                             >
