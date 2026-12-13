@@ -1,6 +1,6 @@
 import { safeFileUrl, getMcAttachmentUrl, preloadImage, isPdfUrl } from '@/utils/security';
 import { useEffect, useRef, useState } from "react";
-import { useReactToPrint } from "react-to-print";
+import { useLeaveFormPrint } from "@/hooks/useLeaveFormPrint";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LeaveDiscussionCard } from "@/components/leave/LeaveDiscussionCard";
@@ -17,7 +17,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { FileText, Printer, Loader2, ArrowLeft, Eye, Calendar, MapPin, Check, X, Upload, MessageSquare } from "lucide-react";
+import { FileText, Printer, Loader2, ArrowLeft, Eye, Calendar, MapPin, Check, X, Upload, MessageSquare, Download } from "lucide-react";
 import { useRole } from "@/contexts/RoleContext";
 
 import PageActions from "@/components/layout/PageActions";
@@ -179,9 +179,9 @@ export default function LeaveFormView() {
   const printRef = useRef<HTMLDivElement>(null);
   const printTitleRef = useRef<string>("LEAVE REQUEST");
 
-  const handlePrint = useReactToPrint({
+  const handlePrint = useLeaveFormPrint({
     contentRef: printRef,
-    documentTitle: () => printTitleRef.current,
+    getDocumentTitle: () => printTitleRef.current,
   });
 
   useEffect(() => {

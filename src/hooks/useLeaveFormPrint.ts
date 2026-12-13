@@ -1,0 +1,184 @@
+import { type RefObject } from "react";
+import { useReactToPrint } from "react-to-print";
+
+/**
+ * Collects all readable CSS rules from stylesheets already loaded in memory
+ * (skipping @import rules and cross-origin sheets that restrict cssRules access).
+ *
+ * Inlining already-loaded CSS directly into the print iframe makes printing
+ * 100% immune to stale Vercel asset hashes, SPA HTML rewrites, or service-worker
+ * cache mismatches when the iframe opens.
+ */
+export function collectInMemoryStyles(doc: Document = document): string {
+  const chunks: string[] = [];
+  const sheets = Array.from(doc.styleSheets || []);
+
+  for (const sheet of sheets) {
+    try {
+      const rules = sheet.cssRules;
+      if (!rules) continue;
+      for (const rule of Array.from(rules)) {
+        // Avoid copying external @import rules into inline <style> blocks
+        if (typeof CSSRule !== "undefined" && rule.type === CSSRule.IMPORT_RULE) {
+          continue;
+        }
+        if (typeof rule.cssText === "string" && rule.cssText.trim()) {
+          chunks.push(rule.cssText);
+        }
+      }
+    } catch {
+      // Cross-origin stylesheets (e.g. Google Fonts) throw SecurityError on cssRules; skip safely
+    }
+  }
+
+  return chunks.join("\n");
+}
+
+/**
+ * Minimal safety stylesheet appended to the print iframe so fonts, print-hidden
+ * exclusions, and basic sheet framing never break even in degraded environments.
+ */
+const SAFETY_PRINT_CSS = `
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  [data-print-exclude="true"],
+  .print\\:hidden {
+    display: none !important;
+  }
+`;
+
+function waitForPaint(win: Window): Promise<void> {
+  return new Promise((resolve) => {
+    const raf = typeof win.requestAnimationFrame === "function"
+      ? win.requestAnimationFrame.bind(win)
+      : (cb: FrameRequestCallback) => window.setTimeout(cb, 16);
+
+    raf(() => {
+      window.setTimeout(resolve, 100);
+    });
+  });
+}
+
+/**
+ * Prepares a react-to-print iframe with inlined in-memory CSS, removes non-printable
+ * interactive sections from the cloned DOM, applies the PDF document title, and prints.
+ */
+export async function printLeaveIframeWithInlinedStyles(
+  iframe: HTMLIFrameElement,
+  documentTitle: string
+): Promise<void> {
+  const iframeDoc = iframe.contentDocument ?? iframe.contentWindow?.document;
+  const iframeWin = iframe.contentWindow;
+  if (!iframeDoc || !iframeWin) return;
+
+  // 1. Strip interactive / screen-only nodes from the cloned print DOM so they can never print
+  const excludedNodes = iframeDoc.body.querySelectorAll(
+    '[data-print-exclude="true"], .print\\:hidden'
+  );
+  excludedNodes.forEach((node) => node.remove());
+
+  // 2. Inline all already-loaded application stylesheets synchronously from memory
+  const inlinedCss = collectInMemoryStyles(document);
+  if (inlinedCss.trim().length > 0) {
+    const styleEl = iframeDoc.createElement("style");
+    styleEl.setAttribute("id", "leave-form-inlined-styles");
+    styleEl.appendChild(iframeDoc.createTextNode(inlinedCss));
+    iframeDoc.head.appendChild(styleEl);
+  } else {
+    // Fallback if CSSOM rules were unavailable: clone stylesheet links and wait briefly
+    const linkPromises: Promise<void>[] = [];
+    const links = document.querySelectorAll("link[rel~='stylesheet']");
+    links.forEach((origLink) => {
+      const href = origLink.getAttribute("href");
+      if (!href) return;
+      const clonedLink = iframeDoc.createElement("link");
+      clonedLink.rel = "stylesheet";
+      clonedLink.href = href;
+      linkPromises.push(
+        new Promise<void>((resolve) => {
+          const timer = window.setTimeout(resolve, 1500);
+          clonedLink.onload = () => {
+            window.clearTimeout(timer);
+            resolve();
+          };
+          clonedLink.onerror = () => {
+            window.clearTimeout(timer);
+            resolve();
+          };
+        })
+      );
+      iframeDoc.head.appendChild(clonedLink);
+    });
+    if (linkPromises.length > 0) {
+      await Promise.all(linkPromises);
+    }
+  }
+
+  // 3. Append non-blocking Google Fonts link if present on parent document (for Inter font)
+  const fontLinks = document.querySelectorAll('link[rel~="stylesheet"][href*="fonts.googleapis.com"]');
+  fontLinks.forEach((origFont) => {
+    const href = origFont.getAttribute("href");
+    if (!href) return;
+    const linkEl = iframeDoc.createElement("link");
+    linkEl.rel = "stylesheet";
+    linkEl.href = href;
+    iframeDoc.head.appendChild(linkEl);
+  });
+
+  // 4. Append minimal safety print rules
+  const safetyEl = iframeDoc.createElement("style");
+  safetyEl.setAttribute("id", "leave-form-safety-styles");
+  safetyEl.appendChild(iframeDoc.createTextNode(SAFETY_PRINT_CSS));
+  iframeDoc.head.appendChild(safetyEl);
+
+  await waitForPaint(iframeWin);
+
+  // 5. Apply standardized PDF filename title synchronously around print()
+  const prevOwnerTitle = iframe.ownerDocument.title;
+  const prevIframeTitle = iframeDoc.title;
+  const cleanTitle = String(documentTitle || "").trim();
+
+  if (cleanTitle) {
+    iframe.ownerDocument.title = cleanTitle;
+    iframeDoc.title = cleanTitle;
+  }
+
+  try {
+    iframeWin.focus();
+    iframeWin.print();
+  } finally {
+    if (cleanTitle) {
+      iframe.ownerDocument.title = prevOwnerTitle;
+      iframeDoc.title = prevIframeTitle;
+    }
+  }
+}
+
+interface UseLeaveFormPrintOptions {
+  contentRef?: RefObject<HTMLDivElement | null>;
+  getDocumentTitle: () => string;
+}
+
+/**
+ * Drop-in replacement for useReactToPrint for all leave form modals/views.
+ * Ensures in-memory CSS is always applied in the print iframe and sets the PDF filename.
+ */
+export function useLeaveFormPrint({
+  contentRef,
+  getDocumentTitle,
+}: UseLeaveFormPrintOptions) {
+  return useReactToPrint({
+    contentRef,
+    ignoreGlobalStyles: true,
+    print: async (iframe) => {
+      await printLeaveIframeWithInlinedStyles(iframe, getDocumentTitle());
+    },
+  });
+}

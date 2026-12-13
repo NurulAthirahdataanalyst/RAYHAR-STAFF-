@@ -1,6 +1,6 @@
 import { safeFileUrl, getMcAttachmentUrl, preloadImage, isPdfUrl } from '@/utils/security';
 import React, { useEffect, useRef, useState } from "react";
-import { useReactToPrint } from "react-to-print";
+import { useLeaveFormPrint } from "@/hooks/useLeaveFormPrint";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRole, normalizeRole } from "@/contexts/RoleContext";
 import {
@@ -73,9 +73,9 @@ export function LeaveDetailsModal({ selectedRequest, onClose, role, onApprove, o
   const printRef = useRef<HTMLDivElement>(null);
   const printTitleRef = useRef<string>("LEAVE REQUEST");
 
-  const handlePrint = useReactToPrint({
+  const handlePrint = useLeaveFormPrint({
     contentRef: printRef,
-    documentTitle: () => printTitleRef.current,
+    getDocumentTitle: () => printTitleRef.current,
   });
 
   useEffect(() => {

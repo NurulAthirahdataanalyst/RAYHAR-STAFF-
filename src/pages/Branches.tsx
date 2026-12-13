@@ -164,7 +164,7 @@ import {
 
 
 import { toast } from "sonner";
-import { useReactToPrint } from "react-to-print";
+import { useLeaveFormPrint } from "@/hooks/useLeaveFormPrint";
 import { getCleanReason } from "@/lib/leaveStorage";
 import PageActions from "@/components/layout/PageActions";
 
@@ -412,8 +412,8 @@ export default function Branches() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   
   const printTitleRef = useRef<string>("LEAVE REQUEST");
-  const handlePrint = useReactToPrint({
-    documentTitle: () => printTitleRef.current,
+  const handlePrint = useLeaveFormPrint({
+    getDocumentTitle: () => printTitleRef.current,
   });
   const [loading, setLoading] = useState(false);
   const [viewLeaveStatus, setViewLeaveStatus] = useState<

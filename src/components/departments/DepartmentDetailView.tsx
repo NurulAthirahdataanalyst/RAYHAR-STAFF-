@@ -29,7 +29,7 @@ import {
   UserCog,
   Users,
 } from 'lucide-react';
-import { useReactToPrint } from 'react-to-print';
+import { useLeaveFormPrint } from '@/hooks/useLeaveFormPrint';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/config/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -181,8 +181,8 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
   const [isTransferring, setIsTransferring] = useState(false);
 
   const printTitleRef = useRef<string>('LEAVE REQUEST');
-  const handlePrint = useReactToPrint({
-    documentTitle: () => printTitleRef.current,
+  const handlePrint = useLeaveFormPrint({
+    getDocumentTitle: () => printTitleRef.current,
   });
 
   const matchesDepartment = (empDept?: string | null) => {

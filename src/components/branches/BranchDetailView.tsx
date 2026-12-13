@@ -21,7 +21,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useReactToPrint } from 'react-to-print';
+import { useLeaveFormPrint } from '@/hooks/useLeaveFormPrint';
 import { API_BASE_URL } from '@/config/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { CompanyBranch, WorkSchedule } from '@/modules/multi-company/types/multiCompany.types';
@@ -140,8 +140,8 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({
   const [loadingLeaves, setLoadingLeaves] = useState(false);
 
   const printTitleRef = useRef<string>('LEAVE REQUEST');
-  const handlePrint = useReactToPrint({
-    documentTitle: () => printTitleRef.current,
+  const handlePrint = useLeaveFormPrint({
+    getDocumentTitle: () => printTitleRef.current,
   });
 
   const fetchBranchEmployees = async () => {

@@ -2,10 +2,10 @@ import { safeFileUrl, getMcAttachmentUrl, preloadImage, isPdfUrl } from '@/utils
 import { useRole } from "@/contexts/RoleContext";
 import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
 import { useState, useEffect, useRef } from "react";
-import { useReactToPrint } from "react-to-print";
+import { useLeaveFormPrint } from "@/hooks/useLeaveFormPrint";
 import { API_BASE_URL } from "@/config/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Users, CalendarClock, CalendarX2, Building2, FileText, Printer, MessageSquare } from 'lucide-react';
+import { Loader2, Users, CalendarClock, CalendarX2, Building2, FileText, Printer, MessageSquare, X } from 'lucide-react';
 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,9 +41,9 @@ export default function TeamLeaveRequests() {
   const printRef = useRef<HTMLDivElement>(null);
   const printTitleRef = useRef<string>("LEAVE REQUEST");
 
-  const handlePrint = useReactToPrint({
+  const handlePrint = useLeaveFormPrint({
     contentRef: printRef,
-    documentTitle: () => printTitleRef.current,
+    getDocumentTitle: () => printTitleRef.current,
   });
 
   useEffect(() => {

@@ -50,7 +50,7 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { useReactToPrint } from "react-to-print";
+import { useLeaveFormPrint } from "@/hooks/useLeaveFormPrint";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -198,9 +198,9 @@ export function StaffProfileDialog({
   const printRef = useRef<HTMLDivElement>(null);
   const printTitleRef = useRef<string>("LEAVE REQUEST");
 
-  const handlePrint = useReactToPrint({
+  const handlePrint = useLeaveFormPrint({
     contentRef: printRef,
-    documentTitle: () => printTitleRef.current,
+    getDocumentTitle: () => printTitleRef.current,
   });
   const [search, setSearch] = useState("");
   const [selectedBranch, setSelectedBranch] = useState("All");

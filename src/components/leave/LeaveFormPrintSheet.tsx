@@ -129,7 +129,11 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           sheetClassName
         )}
       >
-        {topAction && <div className="print:hidden">{topAction}</div>}
+        {topAction && (
+          <div className="print:hidden" data-print-exclude="true">
+            {topAction}
+          </div>
+        )}
 
         <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-[#111] print:pb-3">
           <h2 className="text-2xl print:text-[30px] print:leading-tight font-black tracking-tighter print:tracking-tight text-foreground dark:text-purple-400">
@@ -482,7 +486,10 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
         )}
 
         {isSickLeave && mcFileUrl && (
-          <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-[16px] flex items-center justify-between group print:hidden">
+          <div
+            className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-[16px] flex items-center justify-between group print:hidden"
+            data-print-exclude="true"
+          >
             <div className="flex items-center gap-3">
               <FileText className="w-5 h-5 text-[#942392]" />
               <span className="text-[10px] print:text-[13px] font-black text-[#942392] uppercase tracking-widest">
@@ -625,7 +632,11 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
             )}
         </div>
 
-        {afterApprovalHistory}
+        {afterApprovalHistory && (
+          <div className="print:hidden" data-print-exclude="true">
+            {afterApprovalHistory}
+          </div>
+        )}
 
         <div className="hidden print:grid grid-cols-2 gap-16 pt-16 print:pt-[72px] text-center">
           <div className="border-t border-[#111] pt-2.5">
@@ -640,11 +651,18 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
         </p>
 
-        <p className="text-[8px] print:text-[13px] text-center italic text-muted-foreground pt-4 print:hidden">
+        <p
+          className="text-[8px] print:text-[13px] text-center italic text-muted-foreground pt-4 print:hidden"
+          data-print-exclude="true"
+        >
           Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
         </p>
 
-        {bottomAction && <div className="print:hidden">{bottomAction}</div>}
+        {bottomAction && (
+          <div className="print:hidden" data-print-exclude="true">
+            {bottomAction}
+          </div>
+        )}
       </div>
 
       {showMcPrintPage && isSickLeave && mcFileUrl && (
