@@ -1382,16 +1382,15 @@ main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(:has(table)) {
     opacity 220ms ease;
 }
 
-main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(:has(table)):not(.overflow-visible),
+/* Hover shine sweep is reserved for KPI / stat cards only */
 main .ui-stat-card:not(.no-card-anim):not(:has(table)):not(.overflow-visible),
-main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(:has(table)):not(.overflow-visible) {
+main .kpi-card-bottom-shadow:not(.no-card-anim):not(:has(table)):not(.overflow-visible) {
   position: relative;
   overflow: hidden;
 }
 
-main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(:has(table)):not(.overflow-visible)::after,
 main .ui-stat-card:not(.no-card-anim):not(:has(table)):not(.overflow-visible)::after,
-main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(:has(table)):not(.overflow-visible)::after {
+main .kpi-card-bottom-shadow:not(.no-card-anim):not(:has(table)):not(.overflow-visible)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1407,9 +1406,8 @@ main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(:has(table)):n
   z-index: 1;
 }
 
-.dark main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(:has(table)):not(.overflow-visible)::after,
 .dark main .ui-stat-card:not(.no-card-anim):not(:has(table)):not(.overflow-visible)::after,
-.dark main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(:has(table)):not(.overflow-visible)::after {
+.dark main .kpi-card-bottom-shadow:not(.no-card-anim):not(:has(table)):not(.overflow-visible)::after {
   background: linear-gradient(
     115deg,
     transparent 30%,
@@ -1435,9 +1433,8 @@ main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(:has(table)):h
     0 4px 12px -4px rgba(0, 0, 0, 0.25) !important;
 }
 
-main .ui-card:not(.kpi-interactive-card):not(.no-card-anim):not(:has(table)):not(.overflow-visible):hover::after,
 main .ui-stat-card:not(.no-card-anim):not(:has(table)):not(.overflow-visible):hover::after,
-main .kpi-card-bottom-shadow:not(.ui-card):not(.no-card-anim):not(:has(table)):not(.overflow-visible):hover::after {
+main .kpi-card-bottom-shadow:not(.no-card-anim):not(:has(table)):not(.overflow-visible):hover::after {
   transform: translateX(115%);
 }
 
