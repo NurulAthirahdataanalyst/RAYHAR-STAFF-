@@ -87,7 +87,7 @@ export function EntitlementDetailModal({ log, onClose }: { log: EntitlementHisto
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
       {/* Overlay */}
-      <div className="absolute inset-0 bg-black/50 pointer-events-auto" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-md animate-in fade-in-0 duration-200 pointer-events-auto" onClick={onClose} />
       {/* Modal */}
       <div className="relative w-full max-w-md max-h-[90vh] bg-card rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 pointer-events-auto">
         {/* Modal header */}
