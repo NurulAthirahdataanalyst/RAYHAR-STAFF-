@@ -1335,7 +1335,7 @@ export default function Employees() {
           </Badge>
       </div>
 
-      <Card className="border-none shadow-sm overflow-hidden bg-card/60 backdrop-blur-md">
+      <Card className="no-card-anim border-none shadow-sm overflow-hidden bg-card/60 backdrop-blur-md">
         <CardContent className="p-0">
           {loading ? (
             <>
@@ -1666,7 +1666,7 @@ export default function Employees() {
           {onDutyTempStaff.length > 0 && (
             <div>
               <h3 className="text-sm font-black uppercase tracking-wider text-foreground mb-4">Temporary Staff On Duty</h3>
-              <Card className="border-none shadow-sm overflow-hidden bg-card/60 backdrop-blur-md rounded-[24px]">
+              <Card className="no-card-anim border-none shadow-sm overflow-hidden bg-card/60 backdrop-blur-md rounded-[24px]">
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
@@ -1713,7 +1713,7 @@ export default function Employees() {
           {/* History Section */}
           <div>
             <h3 className="text-sm font-black uppercase tracking-wider text-foreground mb-4">History of Temporary Staff</h3>
-            <Card className="border-none shadow-sm overflow-hidden bg-card rounded-[24px]">
+            <Card className="no-card-anim border-none shadow-sm overflow-hidden bg-card rounded-[24px]">
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">

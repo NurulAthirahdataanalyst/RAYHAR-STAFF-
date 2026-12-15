@@ -343,7 +343,7 @@ export default function TeamLeaveRequests() {
         </div>
 
         {/* Table */}
-        <Card className="border-border shadow-sm">
+        <Card className="no-card-anim border-border shadow-sm">
           <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <CardTitle className="text-lg">Team Leave Requests Log</CardTitle>
             <div className="relative w-full sm:w-72">
