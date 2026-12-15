@@ -11,6 +11,8 @@ import { ApprovalHistoryTimeline, LeaveStatusDecisionBy } from "@/components/lea
 import { LeaveFormPrintSheet } from "@/components/leave/LeaveFormPrintSheet";
 import { formatLeavePdfTitle } from "@/utils/leaveFormat";
 import { useRole } from "@/contexts/RoleContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { logLeaveAllocationChanges } from "@/lib/entitlementHistory";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -190,6 +192,7 @@ export function StaffProfileDialog({
   onBack?: () => void;
 }) {
   const { role, userBranch, userDepartment, userId: currentUserId } = useRole();
+  const { user: currentAuthUser } = useAuth();
   const storedUserId = typeof window !== 'undefined' ? (localStorage.getItem("user_id") || localStorage.getItem("userId")) : null;
   const storedUserEmail = typeof window !== 'undefined' ? (localStorage.getItem("user_email") || localStorage.getItem("email")) : null;
 
@@ -607,6 +610,35 @@ export function StaffProfileDialog({
       const data = await res.json();
       if (res.ok && data.success) {
         const savedEmp = data.employee || {};
+        const prevAnnual = Number(selectedEmployee.annual_leave_entitlement ?? 0);
+        const prevMedical = Number(selectedEmployee.medical_leave_entitlement ?? 0);
+        const prevReplacement = Number(selectedEmployee.replacement_leave_entitlement ?? 0);
+        const prevUnpaid = Number(selectedEmployee.unpaid_leave_entitlement ?? 0);
+
+        const nextAnnual = "annual_leave_entitlement" in savedEmp ? Number(savedEmp.annual_leave_entitlement ?? 0) : (editAnnualLeave !== "" ? Number(editAnnualLeave) : prevAnnual);
+        const nextMedical = "medical_leave_entitlement" in savedEmp ? Number(savedEmp.medical_leave_entitlement ?? 0) : (editMedicalLeave !== "" ? Number(editMedicalLeave) : prevMedical);
+        const nextReplacement = editReplacementLeave !== "" ? Number(editReplacementLeave) : prevReplacement;
+        const nextUnpaid = "unpaid_leave_entitlement" in savedEmp ? Number(savedEmp.unpaid_leave_entitlement ?? 0) : (editUnpaidLeave !== "" ? Number(editUnpaidLeave) : prevUnpaid);
+
+        const adminName = currentAuthUser?.full_name || currentAuthUser?.name || "";
+        const performedByStr = adminName ? `HR Admin - ${adminName}` : "HR Admin";
+        logLeaveAllocationChanges({
+          employee_id: selectedEmployee.user_id,
+          employee_name: savedEmp.full_name || editFullName || selectedEmployee.full_name || selectedEmployee.name || "",
+          branch: savedEmp.branch || editBranch || selectedEmployee.branch || "HQ",
+          department: ("department" in savedEmp ? savedEmp.department : cleanedDepartment) || selectedEmployee.department || "",
+          performed_by: performedByStr,
+          performed_role: "HR Admin",
+          source_module: "Employee Directory",
+          mode: "edit",
+          changes: [
+            { leave_type: "Annual & Emergency Leave", previous_balance: prevAnnual, new_balance: nextAnnual },
+            { leave_type: "Medical Leave", previous_balance: prevMedical, new_balance: nextMedical },
+            { leave_type: "Replacement Leave", previous_balance: prevReplacement, new_balance: nextReplacement },
+            { leave_type: "Unpaid Leave", previous_balance: prevUnpaid, new_balance: nextUnpaid },
+          ],
+        });
+
         toast({ title: "Updated!", description: "Personal information saved successfully." });
         setSelectedEmployee((prev: any) => ({
           ...prev,
@@ -620,10 +652,10 @@ export function StaffProfileDialog({
           branch: savedEmp.branch || editBranch || prev.branch,
           department: "department" in savedEmp ? savedEmp.department : cleanedDepartment,
           status: savedEmp.status || editStatus || prev.status,
-          annual_leave_entitlement: "annual_leave_entitlement" in savedEmp ? savedEmp.annual_leave_entitlement : (editAnnualLeave !== "" ? Number(editAnnualLeave) : prev.annual_leave_entitlement),
-          medical_leave_entitlement: "medical_leave_entitlement" in savedEmp ? savedEmp.medical_leave_entitlement : (editMedicalLeave !== "" ? Number(editMedicalLeave) : prev.medical_leave_entitlement),
-          replacement_leave_entitlement: editReplacementLeave !== "" ? Number(editReplacementLeave) : prev.replacement_leave_entitlement,
-          unpaid_leave_entitlement: "unpaid_leave_entitlement" in savedEmp ? savedEmp.unpaid_leave_entitlement : (editUnpaidLeave !== "" ? Number(editUnpaidLeave) : prev.unpaid_leave_entitlement),
+          annual_leave_entitlement: nextAnnual,
+          medical_leave_entitlement: nextMedical,
+          replacement_leave_entitlement: nextReplacement,
+          unpaid_leave_entitlement: nextUnpaid,
           custom_leave_allocation: true,
         }));
         window.dispatchEvent(new CustomEvent("app:refresh"));

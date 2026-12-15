@@ -28,6 +28,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCompany } from '../../../contexts/CompanyContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { logLeaveAllocationChanges } from '@/lib/entitlementHistory';
 import { multiCompanyApi } from '../../../services/multiCompanyApi';
 import { API_BASE_URL } from '@/config/api';
 import { CompanyBranch, CompanyDepartment, CompanyRole } from '../../../types/multiCompany.types';
@@ -38,6 +40,7 @@ import { formatMyKad, parseMyKad, formatMalaysianPhone, calculateWorkExperience,
 export const Tab2_EmployeeConfig: React.FC = () => {
   const navigate = useNavigate();
   const { companies, activeCompany } = useCompany();
+  const { user: currentAuthUser } = useAuth();
   const [subTab, setSubTab] = useState<'onboard' | 'transfer' | 'history'>('onboard');
 
   // Form states - Personal & Identity
@@ -173,6 +176,25 @@ export const Tab2_EmployeeConfig: React.FC = () => {
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Failed to onboard employee');
       }
+
+      const adminName = currentAuthUser?.full_name || currentAuthUser?.name || '';
+      const performedByStr = adminName ? `HR Admin - ${adminName}` : 'HR Admin';
+      logLeaveAllocationChanges({
+        employee_id: data.user?.user_id || '',
+        employee_name: data.user?.full_name || fullName.trim().toUpperCase(),
+        branch: selectedBranch || 'HQ',
+        department: selectedDepartment || '',
+        performed_by: performedByStr,
+        performed_role: 'HR Admin',
+        source_module: 'Settings Hub',
+        mode: 'initial',
+        changes: [
+          { leave_type: 'Annual & Emergency Leave', previous_balance: 0, new_balance: annualLeaveDays.trim() !== '' ? Number(annualLeaveDays) : 0 },
+          { leave_type: 'Medical Leave', previous_balance: 0, new_balance: medicalLeaveDays.trim() !== '' ? Number(medicalLeaveDays) : 0 },
+          { leave_type: 'Replacement Leave', previous_balance: 0, new_balance: replacementLeaveDays.trim() !== '' ? Number(replacementLeaveDays) : 0 },
+          { leave_type: 'Unpaid Leave', previous_balance: 0, new_balance: unpaidLeaveDays.trim() !== '' ? Number(unpaidLeaveDays) : 0 },
+        ],
+      });
 
       toast.success(`Staff ${fullName} successfully onboarded into ${companies.find(c => c.id === selectedCompanyId)?.company_name || 'selected company'}!`);
       handleReset();

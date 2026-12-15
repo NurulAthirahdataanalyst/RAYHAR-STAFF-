@@ -130,3 +130,62 @@ export function getHistoryLogs(): EntitlementHistoryLog[] {
     return [];
   }
 }
+
+export function logLeaveAllocationChanges(params: {
+  employee_id: string;
+  employee_name: string;
+  branch?: string;
+  department?: string;
+  performed_by: string;
+  performed_role?: string;
+  source_module: string;
+  mode: 'edit' | 'initial';
+  changes: Array<{
+    leave_type: string;
+    previous_balance: number;
+    new_balance: number;
+  }>;
+}): void {
+  const isInitial = params.mode === 'initial';
+  let logged = false;
+
+  for (const item of params.changes) {
+    const prev = Number(Number(item.previous_balance || 0).toFixed(2));
+    const next = Number(Number(item.new_balance || 0).toFixed(2));
+    const delta = Number((next - prev).toFixed(2));
+
+    if (isInitial ? next <= 0 : delta === 0) continue;
+
+    appendHistoryLog(
+      buildHistoryLog({
+        employee_id: params.employee_id,
+        employee_name: params.employee_name,
+        branch: params.branch || 'HQ',
+        department: params.department || '',
+        leave_type: item.leave_type,
+        action: isInitial
+          ? `Initial Leave Allocation (${item.leave_type})`
+          : `Leave Allocation Update (${item.leave_type})`,
+        action_type: isInitial ? 'Initial Allocation' : 'Manual Adjustment',
+        previous_balance: prev,
+        adjustment: delta,
+        new_balance: next,
+        reason: isInitial
+          ? `Initial leave allocation set during staff onboarding (${params.source_module})`
+          : `Manual leave allocation updated in ${params.source_module}`,
+        performed_by: params.performed_by,
+        performed_role: params.performed_role || 'HR Admin',
+        source_module: params.source_module,
+      })
+    );
+    logged = true;
+  }
+
+  if (logged) {
+    try {
+      new BroadcastChannel('rayhar_leave_refresh').postMessage('refresh');
+    } catch {
+      // Ignore if BroadcastChannel is not supported
+    }
+  }
+}

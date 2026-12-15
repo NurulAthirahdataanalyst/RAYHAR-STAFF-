@@ -7,6 +7,8 @@ import { MonthPicker } from '@/components/shared/MonthPicker';
 import { TableScrollTopButton } from '@/components/shared/TableScrollTopButton';
 import PageActions from '@/components/layout/PageActions';
 import { useRole } from "@/contexts/RoleContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { logLeaveAllocationChanges } from "@/lib/entitlementHistory";
 import { LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
 import { LeaveFormPrintSheet } from "@/components/leave/LeaveFormPrintSheet";
 import { formatLeavePdfTitle } from "@/utils/leaveFormat";
@@ -124,6 +126,7 @@ export default function Employees() {
 
   const { activeCompany, companies } = useCompany();
   const { role, userBranch, userDepartment, scopeType, canEdit, hasPermission } = useRole();
+  const { user: currentAuthUser } = useAuth();
   const isDepartmentScoped = scopeType === "Department Data Only" || (!scopeType && role === "head_of_department");
   const isBranchScoped = scopeType === "Branch Data Only" || (!scopeType && role === "branch_leader");
   const [workspaceModalOpen, setWorkspaceModalOpen] = useState(false);
@@ -1010,6 +1013,24 @@ export default function Employees() {
       const data = await response.json();
 
       if (response.ok && data.success) {
+        const adminName = currentAuthUser?.full_name || currentAuthUser?.name || "";
+        const performedByStr = adminName ? `HR Admin - ${adminName}` : "HR Admin";
+        logLeaveAllocationChanges({
+          employee_id: data.user?.user_id || "",
+          employee_name: data.user?.full_name || signupName,
+          branch: signupBranch || "HQ",
+          department: signupDepartment && signupDepartment !== "NONE" ? signupDepartment : "",
+          performed_by: performedByStr,
+          performed_role: "HR Admin",
+          source_module: "Employee Directory",
+          mode: "initial",
+          changes: [
+            { leave_type: "Annual & Emergency Leave", previous_balance: 0, new_balance: signupAnnualLeave.trim() !== "" ? Number(signupAnnualLeave) : 0 },
+            { leave_type: "Medical Leave", previous_balance: 0, new_balance: signupMedicalLeave.trim() !== "" ? Number(signupMedicalLeave) : 0 },
+            { leave_type: "Replacement Leave", previous_balance: 0, new_balance: signupReplacementLeave.trim() !== "" ? Number(signupReplacementLeave) : 0 },
+            { leave_type: "Unpaid Leave", previous_balance: 0, new_balance: signupUnpaidLeave.trim() !== "" ? Number(signupUnpaidLeave) : 0 },
+          ],
+        });
         toast({ title: "User Created!", description: `Successfully created user ${data.user.full_name}` });
         setIsAddModalOpen(false);
         // Reset form
