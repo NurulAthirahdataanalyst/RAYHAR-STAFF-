@@ -10,6 +10,7 @@ import { format, isToday } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useRole } from "@/contexts/RoleContext";
 import { API_BASE_URL } from "@/config/api";
+import { subscribePresenceStream } from "@/utils/presenceStream";
 
 const parseLocalDate = (value: string | null) => {
   if (!value) return null;
@@ -38,8 +39,23 @@ interface PresenceFeedProps {
 export default function PresenceFeed({ isCollapsed = false }: PresenceFeedProps) {
   const { role, userBranch, userDepartment } = useRole();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [activities, setActivities] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [activities, setActivities] = useState<any[]>(() => {
+    try {
+      const cached = sessionStorage.getItem("presence_feed_activities");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !sessionStorage.getItem("presence_feed_activities");
+    } catch {
+      return true;
+    }
+  });
   const [search, setSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
@@ -52,12 +68,36 @@ export default function PresenceFeed({ isCollapsed = false }: PresenceFeedProps)
         date: dateStr,
       });
 
-      // 1. Fetch live attendance/employees
-      const empResponse = await fetch(`${API_BASE_URL}/api/employees?${params}`);
-      const empData = await empResponse.json();
+      const isElevated = role === "hr_admin" || role === "head_of_department" || role === "branch_leader" || role === "managing_director" || role === "operation_manager" || role === "assure_leader" || (role as string) === "finance_manager";
+      const isAllAccess = ["hr_admin", "hr", "admin", "managing_director", "md", "operation_manager", "finance_manager", "assure_leader", "superadmin"].includes(
+        String(role || "").toLowerCase().trim().replace(/\s+/g, "_")
+      );
+
+      const leaveParams = new URLSearchParams({
+        role: role || "employee",
+        branch: isAllAccess ? "" : (userBranch || ""),
+        department: isAllAccess ? "" : (userDepartment || ""),
+        date: dateStr,
+      });
+      const outstationParams = new URLSearchParams({
+        role: role || "employee",
+        branch: userBranch || "",
+        department: userDepartment || "",
+      });
+
+      // Fetch all required presence feed sources in parallel
+      const [empData, leaveData, outstationData] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/employees?${params}`).then((r) => r.json()).catch(() => ({ success: false })),
+        isElevated
+          ? fetch(`${API_BASE_URL}/api/leave-requests?${leaveParams}`).then((r) => r.json()).catch(() => ({ success: false }))
+          : Promise.resolve({ success: false }),
+        isElevated
+          ? fetch(`${API_BASE_URL}/api/outstation?${outstationParams}`).then((r) => r.json()).catch(() => ({ success: false }))
+          : Promise.resolve({ success: false }),
+      ]);
 
       let activeList: any[] = [];
-      if (empData.success) {
+      if (empData.success && Array.isArray(empData.employees)) {
         empData.employees.forEach((e: any) => {
           let hasActivity = false;
           if (e.today_clock_out) {
@@ -93,77 +133,47 @@ export default function PresenceFeed({ isCollapsed = false }: PresenceFeedProps)
         });
       }
 
-      // 2. Fetch leave requests submitted on this date
-      if (role === "hr_admin" || role === "head_of_department" || role === "branch_leader" || role === "managing_director" || role === "operation_manager" || role === "assure_leader" || (role as string) === "finance_manager") {
-        try {
-          const isAllAccess = ["hr_admin", "hr", "admin", "managing_director", "md", "operation_manager", "finance_manager", "assure_leader", "superadmin"].includes(
-            String(role || "").toLowerCase().trim().replace(/\s+/g, "_")
-          );
-          const leaveParams = new URLSearchParams({
-            role: role || "employee",
-            branch: isAllAccess ? "" : (userBranch || ""),
-            department: isAllAccess ? "" : (userDepartment || ""),
-            date: dateStr,
+      if (isElevated && leaveData.success && Array.isArray(leaveData.leaveRequests)) {
+        leaveData.leaveRequests.forEach((lr: any) => {
+          const matchedEmp = empData.employees?.find((e: any) => e.user_id === lr.user_id);
+          activeList.push({
+            user_id: lr.user_id,
+            full_name: lr.full_name,
+            branch: lr.branch,
+            permanent_branch: matchedEmp?.permanent_branch || lr.branch,
+            temp_branch: matchedEmp?.temp_branch,
+            department: lr.department || matchedEmp?.department,
+            id: `leave-${lr.leave_id}`,
+            is_leave_submission: true,
+            today_status: "Leave Submitted",
+            event_time: lr.created_at,
           });
-          const leaveResponse = await fetch(`${API_BASE_URL}/api/leave-requests?${leaveParams}`);
-          const leaveData = await leaveResponse.json();
-          if (leaveData.success) {
-            leaveData.leaveRequests.forEach((lr: any) => {
-              const matchedEmp = empData.employees?.find((e: any) => e.user_id === lr.user_id);
-              activeList.push({
-                user_id: lr.user_id,
-                full_name: lr.full_name,
-                branch: lr.branch,
-                permanent_branch: matchedEmp?.permanent_branch || lr.branch,
-                temp_branch: matchedEmp?.temp_branch,
-                department: lr.department || matchedEmp?.department,
-                id: `leave-${lr.leave_id}`,
-                is_leave_submission: true,
-                today_status: "Leave Submitted",
-                event_time: lr.created_at,
-              });
-            });
-          }
-        } catch (leaveErr) {
-          console.error("Error fetching leave requests for feed:", leaveErr);
-        }
+        });
+      }
 
-        // Fetch outstation assignments created on this date
-        try {
-          const outstationParams = new URLSearchParams({
-            role: role || "employee",
-            branch: userBranch || "",
-            department: userDepartment || "",
-          });
-          const outstationResponse = await fetch(`${API_BASE_URL}/api/outstation?${outstationParams}`);
-          const outstationData = await outstationResponse.json();
-          if (outstationData.success) {
-            outstationData.assignments.forEach((oa: any) => {
-              const createdDate = new Date(oa.created_at).toLocaleDateString("en-CA");
-              if (createdDate === dateStr) {
-                const matchedEmp = empData.employees?.find((e: any) => e.user_id === oa.user_id);
-                activeList.push({
-                  user_id: oa.user_id,
-                  full_name: oa.full_name,
-                  branch: oa.branch,
-                  permanent_branch: matchedEmp?.permanent_branch || oa.branch,
-                  temp_branch: matchedEmp?.temp_branch,
-                  department: oa.department || matchedEmp?.department,
-                  id: `outstation-${oa.id}`,
-                  is_outstation_assignment: true,
-                  today_status: "Outstation Assigned",
-                  event_time: oa.created_at,
-                  assigned_by_name: oa.assigned_by_name,
-                  assigned_by_role: oa.assigned_by_role,
-                  destination: oa.destination,
-                  assignment_date: oa.start_date,
-                });
-              }
+      if (isElevated && outstationData.success && Array.isArray(outstationData.assignments)) {
+        outstationData.assignments.forEach((oa: any) => {
+          const createdDate = new Date(oa.created_at).toLocaleDateString("en-CA");
+          if (createdDate === dateStr) {
+            const matchedEmp = empData.employees?.find((e: any) => e.user_id === oa.user_id);
+            activeList.push({
+              user_id: oa.user_id,
+              full_name: oa.full_name,
+              branch: oa.branch,
+              permanent_branch: matchedEmp?.permanent_branch || oa.branch,
+              temp_branch: matchedEmp?.temp_branch,
+              department: oa.department || matchedEmp?.department,
+              id: `outstation-${oa.id}`,
+              is_outstation_assignment: true,
+              today_status: "Outstation Assigned",
+              event_time: oa.created_at,
+              assigned_by_name: oa.assigned_by_name,
+              assigned_by_role: oa.assigned_by_role,
+              destination: oa.destination,
+              assignment_date: oa.start_date,
             });
           }
-        } catch (outstationErr) {
-          console.error("Error fetching outstation assignments for feed:", outstationErr);
-        }
+        });
       }
       // 3. Sort by event_time descending (most recent first)
       activeList.sort((a, b) => {
@@ -173,6 +183,9 @@ export default function PresenceFeed({ isCollapsed = false }: PresenceFeedProps)
       });
 
       setActivities(activeList);
+      try {
+        sessionStorage.setItem("presence_feed_activities", JSON.stringify(activeList.slice(0, 100)));
+      } catch {}
     } catch (error) {
       console.error("Error fetching presence feed:", error);
     } finally {
@@ -188,43 +201,27 @@ export default function PresenceFeed({ isCollapsed = false }: PresenceFeedProps)
     };
     window.addEventListener("app:refresh", handleAppRefresh);
 
-    // Establish real-time EventSource connection
-    const streamUrl = `${API_BASE_URL}/api/presence/stream`;
-    console.log("🔌 Connecting to Presence Stream:", streamUrl);
-    const eventSource = new EventSource(streamUrl);
-
-    eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        console.log("📡 Live presence update received:", data);
-        
-        // Filter out events that do not belong to the user's branch
+    // Subscribe to shared real-time SSE stream
+    const unsubscribeSse = subscribePresenceStream((data) => {
+      if (data && typeof data === "object") {
         if (role === "branch_leader" || role === "branch_officer" || !["hr_admin", "managing_director", "operation_manager", "finance_manager", "assure_leader"].includes(role)) {
-          if (data.branch !== userBranch) {
-             return;
+          if (data.branch && data.branch !== userBranch) {
+            return;
           }
         } else if (role === "head_of_department") {
-          if (data.branch !== userBranch || (data.department && data.department !== userDepartment)) {
-             return;
+          if ((data.branch && data.branch !== userBranch) || (data.department && data.department !== userDepartment)) {
+            return;
           }
         }
-        
-        fetchEmployeesAndLeaves();
-      } catch (err) {
-        console.error("Error parsing stream message:", err);
-        fetchEmployeesAndLeaves(); // Fallback refresh
       }
-    };
+      fetchEmployeesAndLeaves();
+    });
 
-    eventSource.onerror = (err) => {
-      console.error("Presence stream connection error:", err);
-    };
-
-    const interval = setInterval(fetchEmployeesAndLeaves, 30000); // refresh fallback every 30s
+    const interval = setInterval(fetchEmployeesAndLeaves, 60000); // refresh fallback every 60s
 
     return () => {
       window.removeEventListener("app:refresh", handleAppRefresh);
-      eventSource.close();
+      unsubscribeSse();
       clearInterval(interval);
     };
   }, [role, userBranch, selectedDate]);

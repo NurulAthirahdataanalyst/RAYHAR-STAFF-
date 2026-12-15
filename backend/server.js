@@ -6104,7 +6104,7 @@ async function autoRejectPendingLeaves({ force = false } = {}) {
   if (
     !force &&
     lastAutoRejectCheckedDateStr === todayMyt &&
-    Date.now() - lastAutoRejectCheckedAt < 5000
+    Date.now() - lastAutoRejectCheckedAt < 60000
   ) {
     return inFlightAutoRejectPromise || { rejectedCount: 0, cached: true };
   }
@@ -13850,6 +13850,57 @@ async function countActionablePendingLeaveApprovals({
   }
 }
 
+app.get("/api/pending-approvals-count", async (req, res) => {
+  const userId = safeString(req.query.userId);
+  const rawRoleName = safeString(req.query.roleName || req.query.role_name);
+  let role = safeLower(req.query.role);
+  if (role.includes('hr admin') || role === 'hr_admin' || role.includes('hr ')) role = 'hr_admin';
+  else if (role.includes('md') || role.includes('managing director')) role = 'managing_director';
+  else if (role.includes('branch leader') || role === 'branch_leader' || role.includes('branch manager') || role.includes('supervisor')) role = 'branch_leader';
+  else if (role.includes('finance manager') || role.includes('operation manager') || role.includes('operations manager')) role = 'operation_manager';
+  else if (role.includes('assure leader') || role === 'assure_leader' || role.includes('assure')) role = 'assure_leader';
+  else if (role.includes('head of department') || role.includes('hod') || role === 'head_of_department') role = 'head_of_department';
+  else if (role.includes('employee') || role.includes('staff') || role.includes('driver')) role = 'employee';
+
+  const branch = safeString(req.query.branch);
+  if (!userId) {
+    return res.status(400).json({ success: false, error: "Missing userId" });
+  }
+
+  try {
+    const rawCompanyId = req.query.company_id || req.query.companyId || req.companyId;
+    let companyId = rawCompanyId ? parseInt(rawCompanyId, 10) : null;
+    companyId = await resolveAssureCompanyId(req, companyId);
+
+    const [canonicalScope, resolvedUserDepartment] = await Promise.all([
+      resolveUserScope(req, userId, role),
+      resolveRequesterDepartment(req, userId, safeString(req.query.department)),
+    ]);
+
+    const isOwnScope = canonicalScope === "Own Data Only";
+    const hasElevatedScope =
+      !isOwnScope &&
+      ["Department Data Only", "Branch Data Only", "Company Staff Data", "Parent Group Data"].includes(canonicalScope);
+
+    const pendingApprovals =
+      hasElevatedScope || role !== "employee" || Boolean(rawRoleName)
+        ? await countActionablePendingLeaveApprovals({
+            userId,
+            role,
+            roleName: rawRoleName,
+            branch,
+            department: resolvedUserDepartment,
+            companyId,
+          })
+        : 0;
+
+    return res.json({ success: true, pendingApprovals });
+  } catch (err) {
+    console.error("Pending approvals count error:", err);
+    return res.status(500).json({ success: false, error: "Failed to count pending approvals" });
+  }
+});
+
 app.get("/api/dashboard-stats", async (req, res) => {
   const userId = safeString(req.query.userId);
   const rawRoleName = safeString(req.query.roleName || req.query.role_name);
@@ -13982,151 +14033,152 @@ app.get("/api/dashboard-stats", async (req, res) => {
           attendanceCheckParams.push(branch);
         }
 
-        const [attendanceCheck] = await pool.query(
-          `SELECT COUNT(*) AS count FROM attendances WHERE DATE(clock_in) = ?::date${attendanceCheckFilter}`,
-          attendanceCheckParams
-        );
-        const totalDayAttendances = parseInt(attendanceCheck[0].count || 0);
-        const hasRecords = totalDayAttendances > 0;
-
-        const [employeeRows] = await pool.query(
-          `SELECT COUNT(*) AS total_employees FROM profiles WHERE status = 'Active' AND (created_at IS NULL OR (created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ${dateCondition}::date) ${profileFilter}`,
-          profileQueryParams
-        );
-
         const presentParams = [queryDate, queryDate, ...queryParams];
         const onLeaveParams = [queryDate, ...queryParams];
+        const lateTimeStr = toSafeSqlTime(getLateThresholdTime(companyId, queryDate));
+        const lateParams = [queryDate, lateTimeStr, queryDate, ...queryParams];
+        const outstationParams = queryDate ? [queryDate, ...queryParams] : queryParams;
 
-        // Fetch leave candidates overlapping date, then accurately verify leave dates
-        const [rawLeaveRows] = await pool.query(
-          `SELECT lr.user_id, lr.leave_type, lr.reason, lr.cuti_ganti_tarikh, lr.start_date, lr.end_date
-           FROM leave_requests lr
-           JOIN profiles p ON p.user_id = lr.user_id
-           WHERE lr.status = 'Approved' AND ${dateCondition} BETWEEN DATE(lr.start_date) AND DATE(lr.end_date) ${leaveAttendanceFilter}`,
-          onLeaveParams
-        );
+        const [
+          [attendanceCheck],
+          [employeeRows],
+          [rawLeaveRows],
+          [rawPresentRows],
+          [outstationRows],
+          [rawLateRows],
+          [outstationTodayRows],
+          [upcomingOutstationRows],
+          [temporaryRows],
+          [multiLocationRows],
+          [recentRows],
+          [companyLeaveDays],
+          [upcomingCompanyLeaveRows],
+          [allActiveProfiles],
+          [clockedInRows],
+          branchZoneMap,
+        ] = await Promise.all([
+          pool.query(
+            `SELECT COUNT(*) AS count FROM attendances WHERE DATE(clock_in) = ?::date${attendanceCheckFilter}`,
+            attendanceCheckParams
+          ),
+          pool.query(
+            `SELECT COUNT(*) AS total_employees FROM profiles WHERE status = 'Active' AND (created_at IS NULL OR (created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ${dateCondition}::date) ${profileFilter}`,
+            profileQueryParams
+          ),
+          pool.query(
+            `SELECT lr.user_id, lr.leave_type, lr.reason, lr.cuti_ganti_tarikh, lr.start_date, lr.end_date
+             FROM leave_requests lr
+             JOIN profiles p ON p.user_id = lr.user_id
+             WHERE lr.status = 'Approved' AND ${dateCondition} BETWEEN DATE(lr.start_date) AND DATE(lr.end_date) ${leaveAttendanceFilter}`,
+            onLeaveParams
+          ),
+          pool.query(
+            `SELECT DISTINCT user_id FROM attendances 
+             WHERE DATE(clock_in) = ${dateCondition} 
+             AND COALESCE(verification_status, 'Approved') NOT IN ('Rejected', 'Expired', 'Pending Verification')
+             AND user_id NOT IN (SELECT user_id FROM outstation_assignments WHERE status != 'Cancelled' AND ${dateCondition} BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date)
+             ${attendanceFilter}`,
+            presentParams
+          ),
+          pool.query(
+            `SELECT COUNT(DISTINCT user_id) AS outstation FROM outstation_assignments WHERE status != 'Cancelled' AND ${dateCondition} BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date ${attendanceFilter}`,
+            onLeaveParams
+          ),
+          pool.query(
+            `WITH first_clocks AS (
+               SELECT user_id, MIN(clock_in) AS first_clock_in
+               FROM attendances
+               WHERE DATE(clock_in) = ${dateCondition}
+                 AND COALESCE(verification_status, 'Approved') NOT IN ('Rejected', 'Expired', 'Pending Verification')
+               GROUP BY user_id
+             )
+             SELECT DISTINCT fc.user_id 
+             FROM first_clocks fc
+             WHERE (fc.first_clock_in AT TIME ZONE 'Asia/Kuala_Lumpur')::time > ?::time 
+             AND NOT EXISTS (
+               SELECT 1 FROM outstation_assignments oa 
+               WHERE oa.user_id = fc.user_id AND oa.status != 'Cancelled' 
+               AND ${dateCondition} BETWEEN (oa.start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (oa.end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date
+             )
+             ${lateFilter}`,
+            lateParams
+          ),
+          pool.query(
+            `SELECT DISTINCT user_id FROM outstation_assignments WHERE status != 'Cancelled' AND ${dateCondition} BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date ${attendanceFilter}`,
+            outstationParams
+          ),
+          pool.query(
+            `SELECT COUNT(DISTINCT user_id) AS upcoming_outstation FROM outstation_assignments WHERE status != 'Cancelled' AND (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date > ${dateCondition} ${attendanceFilter}`,
+            outstationParams
+          ),
+          pool.query(
+            `SELECT COUNT(DISTINCT user_id) AS total_temporary FROM employee_work_assignment WHERE status = 'Active' AND ${dateCondition} BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date ${attendanceFilter}`,
+            onLeaveParams
+          ),
+          pool.query(
+            `SELECT COUNT(DISTINCT eal.user_id) AS total_multi_location FROM employee_allowed_locations eal JOIN profiles p ON p.user_id = eal.user_id WHERE eal.allowed_branch != p.branch ${ealFilter}`,
+            [...queryParams]
+          ),
+          pool.query(
+            `
+            SELECT p.full_name AS name, 'Leave' AS action, CONCAT('Leave ', lr.status) AS status, TO_CHAR(lr.created_at, 'HH12:MI AM') AS time
+            FROM leave_requests lr
+            JOIN profiles p ON p.user_id = lr.user_id
+            ${profileAliasFilter ? "WHERE 1=1 " + profileAliasFilter : ""}
+            ORDER BY lr.created_at DESC LIMIT 5
+            `,
+            queryParams
+          ),
+          pool.query(
+            `SELECT * FROM company_leave_calendar WHERE status = 'Active' AND ?::date BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date`,
+            [queryDate]
+          ),
+          pool.query(
+            `SELECT * FROM company_leave_calendar WHERE status = 'Active' AND DATE(end_date) >= ?::date ORDER BY start_date ASC LIMIT 1`,
+            [queryDate]
+          ),
+          pool.query(
+            `SELECT user_id, branch, department FROM profiles WHERE status = 'Active' AND (created_at IS NULL OR (created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ${dateCondition}::date) ${profileFilter}`,
+            profileQueryParams
+          ),
+          pool.query(
+            `SELECT user_id, verification_status, clock_in_verification_status, clock_out_verification_status
+             FROM attendances WHERE DATE(clock_in) = ${dateCondition} ${attendanceFilter}`,
+            onLeaveParams
+          ),
+          getBranchZoneMap(),
+        ]);
 
+        const totalDayAttendances = parseInt(attendanceCheck[0].count || 0);
+        const hasRecords = totalDayAttendances > 0;
         const activeOnLeaveUsers = rawLeaveRows.filter(lr => isEmployeeOnLeaveOnDate(lr, queryDate));
         const onLeaveUserIdsSet = new Set(activeOnLeaveUsers.map(lr => lr.user_id));
         const onLeaveRows = Array.from(onLeaveUserIdsSet).map(uid => ({ user_id: uid }));
-
-        const [rawPresentRows] = await pool.query(
-          `SELECT DISTINCT user_id FROM attendances 
-           WHERE DATE(clock_in) = ${dateCondition} 
-           AND COALESCE(verification_status, 'Approved') NOT IN ('Rejected', 'Expired', 'Pending Verification')
-           AND user_id NOT IN (SELECT user_id FROM outstation_assignments WHERE status != 'Cancelled' AND ${dateCondition} BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date)
-           ${attendanceFilter}`,
-          presentParams
-        );
         const presentRows = rawPresentRows.filter(r => !onLeaveUserIdsSet.has(r.user_id));
-
-        const [outstationRows] = await pool.query(
-          `SELECT COUNT(DISTINCT user_id) AS outstation FROM outstation_assignments WHERE status != 'Cancelled' AND ${dateCondition} BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date ${attendanceFilter}`,
-          onLeaveParams
-        );
-
-        const lateTimeStr = toSafeSqlTime(getLateThresholdTime(companyId, queryDate));
-        // Placeholder order: date (first_clocks), late cutoff time, date (outstation), then scope params
-        const lateParams = [queryDate, lateTimeStr, queryDate, ...queryParams];
-        const [rawLateRows] = await pool.query(
-          `WITH first_clocks AS (
-             SELECT user_id, MIN(clock_in) AS first_clock_in
-             FROM attendances
-             WHERE DATE(clock_in) = ${dateCondition}
-               AND COALESCE(verification_status, 'Approved') NOT IN ('Rejected', 'Expired', 'Pending Verification')
-             GROUP BY user_id
-           )
-           SELECT DISTINCT fc.user_id 
-           FROM first_clocks fc
-           WHERE (fc.first_clock_in AT TIME ZONE 'Asia/Kuala_Lumpur')::time > ?::time 
-           AND NOT EXISTS (
-             SELECT 1 FROM outstation_assignments oa 
-             WHERE oa.user_id = fc.user_id AND oa.status != 'Cancelled' 
-             AND ${dateCondition} BETWEEN (oa.start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (oa.end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date
-           )
-           ${lateFilter}`,
-          lateParams
-        );
         const lateArrivalsCount = rawLateRows.filter(r => !onLeaveUserIdsSet.has(r.user_id)).length;
         const lateRows = [{ late_arrivals: lateArrivalsCount }];
-
         const pendingRows = [{ pending_approvals: actionablePendingApprovals }];
 
-        const outstationParams = queryDate ? [queryDate, ...queryParams] : queryParams;
-        const [outstationTodayRows] = await pool.query(
-          `SELECT DISTINCT user_id FROM outstation_assignments WHERE status != 'Cancelled' AND ${dateCondition} BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date ${attendanceFilter}`,
-          outstationParams
-        );
+        const clockedInSet = new Set();
+        const rejectedOrExpiredSet = new Set();
+        clockedInRows.forEach(r => {
+          const verifSummary = attendanceVerificationService.resolveVerificationSummary(r, 'Present');
+          const vStatus = verifSummary.verificationStatus;
+          if (vStatus === 'Rejected' || vStatus === 'Expired') {
+            rejectedOrExpiredSet.add(r.user_id);
+          } else {
+            clockedInSet.add(r.user_id);
+          }
+        });
 
-        const [upcomingOutstationRows] = await pool.query(
-          `SELECT COUNT(DISTINCT user_id) AS upcoming_outstation FROM outstation_assignments WHERE status != 'Cancelled' AND (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date > ${dateCondition} ${attendanceFilter}`,
-          outstationParams
-        );
+        const personalLeaveSet = onLeaveUserIdsSet;
+        const outstationSet = new Set(outstationTodayRows.map(r => r.user_id));
 
-        const [temporaryRows] = await pool.query(
-          `SELECT COUNT(DISTINCT user_id) AS total_temporary FROM employee_work_assignment WHERE status = 'Active' AND ${dateCondition} BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date ${attendanceFilter}`,
-          onLeaveParams
-        );
+        let companyLeaveCount = 0;
+        let restDayCount = 0;
+        let absentCount = 0;
 
-        const [multiLocationRows] = await pool.query(
-          `SELECT COUNT(DISTINCT eal.user_id) AS total_multi_location FROM employee_allowed_locations eal JOIN profiles p ON p.user_id = eal.user_id WHERE eal.allowed_branch != p.branch ${ealFilter}`,
-          [...queryParams]
-        );
-
-        const [recentRows] = await pool.query(
-          `
-          SELECT p.full_name AS name, 'Leave' AS action, CONCAT('Leave ', lr.status) AS status, TO_CHAR(lr.created_at, 'HH12:MI AM') AS time
-          FROM leave_requests lr
-          JOIN profiles p ON p.user_id = lr.user_id
-          ${profileAliasFilter ? "WHERE 1=1 " + profileAliasFilter : ""}
-          ORDER BY lr.created_at DESC LIMIT 5
-          `,
-          queryParams
-        );
-
-      const [companyLeaveDays] = await pool.query(
-        `SELECT * FROM company_leave_calendar WHERE status = 'Active' AND ?::date BETWEEN (start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date`,
-        [queryDate]
-      );
-
-      const [upcomingCompanyLeaveRows] = await pool.query(
-        `SELECT * FROM company_leave_calendar WHERE status = 'Active' AND DATE(end_date) >= ?::date ORDER BY start_date ASC LIMIT 1`,
-        [queryDate]
-      );
-
-      const [allActiveProfiles] = await pool.query(
-        `SELECT user_id, branch, department FROM profiles WHERE status = 'Active' AND (created_at IS NULL OR (created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ${dateCondition}::date) ${profileFilter}`,
-        profileQueryParams
-      );
-
-      const [clockedInRows] = await pool.query(
-        `SELECT user_id, verification_status, clock_in_verification_status, clock_out_verification_status
-         FROM attendances WHERE DATE(clock_in) = ${dateCondition} ${attendanceFilter}`,
-        onLeaveParams
-      );
-      const clockedInSet = new Set();
-      const rejectedOrExpiredSet = new Set();
-      clockedInRows.forEach(r => {
-        const verifSummary = attendanceVerificationService.resolveVerificationSummary(r, 'Present');
-        const vStatus = verifSummary.verificationStatus;
-        if (vStatus === 'Rejected' || vStatus === 'Expired') {
-          rejectedOrExpiredSet.add(r.user_id);
-        } else {
-          // Approved, Overridden, or Pending Verification (not absent)
-          clockedInSet.add(r.user_id);
-        }
-      });
-
-      const personalLeaveSet = onLeaveUserIdsSet;
-
-      const outstationSet = new Set(outstationTodayRows.map(r => r.user_id));
-
-      let companyLeaveCount = 0;
-      let restDayCount = 0;
-      let absentCount = 0;
-
-      const branchZoneMap = await getBranchZoneMap();
-      const dateParts = queryDate.split('-');
+        const dateParts = queryDate.split('-');
       const queryDateObj = new Date(parseInt(dateParts[0]), parseInt(dateParts[1])-1, parseInt(dateParts[2]));
 
       allActiveProfiles.forEach(p => {
@@ -14505,7 +14557,7 @@ app.get("/api/dashboard-stats", async (req, res) => {
     const totalEntitlement = Math.max(baseEntitlement + annualAdjustment, 0);
     const leaveBalance = empProfile.length > 0 ? Math.max(totalEntitlement - quotaLeavesUsed, 0) : 0;
 
-    await autoRejectPendingLeaves();
+    void autoRejectPendingLeaves().catch(() => {});
     const [pendingRows] = await pool.query(
       `SELECT COUNT(*) AS pending FROM leave_requests WHERE user_id = ? ${personalCompUserFilter} AND status LIKE 'Pending%'`,
       [userId]

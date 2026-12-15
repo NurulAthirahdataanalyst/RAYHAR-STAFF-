@@ -37,10 +37,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import PageHeader from "@/components/layout/PageHeader";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../config/api";
+import { subscribePresenceStream } from "@/utils/presenceStream";
 import { formatLeaveDays, getCompactSessionBadge } from "@/utils/leaveFormat";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -89,12 +90,25 @@ export default function Dashboard() {
 
   const dashboardUserId = user?.user_id || userId || user?.id || storedUser?.user_id;
 
-  const [loading, setLoading] = useState(true);
-  const [loadingActivities, setLoadingActivities] = useState(true);
-  const [loadingWhoOut, setLoadingWhoOut] = useState(true);
-  const [loadingOutstations, setLoadingOutstations] = useState(true);
-  const [loadingTempStaff, setLoadingTempStaff] = useState(true);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const dashboardCacheKey = `dashboard_cache_${dashboardUserId || "anon"}_${activeCompany?.id || 1}_${selectedDate.toLocaleDateString("en-CA")}`;
+
+  const readDashboardCache = useCallback((key: string) => {
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return null;
+  }, []);
+
+  const initialCache = useMemo(() => readDashboardCache(dashboardCacheKey), []);
+  const hasLoadedStatsRef = useRef(Boolean(initialCache?.stats));
+
+  const [loading, setLoading] = useState(!Boolean(initialCache?.stats));
+  const [loadingActivities, setLoadingActivities] = useState(!Boolean(initialCache?.activityFeed || initialCache?.activities));
+  const [loadingWhoOut, setLoadingWhoOut] = useState(!Boolean(initialCache?.whoOutToday));
+  const [loadingOutstations, setLoadingOutstations] = useState(!Boolean(initialCache?.activeOutstations));
+  const [loadingTempStaff, setLoadingTempStaff] = useState(!Boolean(initialCache?.temporaryStaff));
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
@@ -104,7 +118,7 @@ export default function Dashboard() {
     return false;
   });
 
-  const [temporaryStaff, setTemporaryStaff] = useState<any[]>([]);
+  const [temporaryStaff, setTemporaryStaff] = useState<any[]>(() => initialCache?.temporaryStaff || []);
   const [syncError, setSyncError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -117,7 +131,7 @@ export default function Dashboard() {
     };
   }, []);
 
-  const [stats, setStats] = useState({
+  const [stats, setStats] = useState(() => ({
     leaveBalance: 14,
     pendingLeaves: 0,
     pendingApprovals: 0,
@@ -137,10 +151,13 @@ export default function Dashboard() {
     companyLeave: null as any,
     restDayToday: 0,
     hasRecords: true,
-  });
+    ...(initialCache?.stats || {}),
+  }));
 
-  const [activities, setActivities] = useState<any[]>([]);
-  const [activityFeed, setActivityFeed] = useState<{ my: any[]; team: any[]; system: any[] }>({ my: [], team: [], system: [] });
+  const [activities, setActivities] = useState<any[]>(() => initialCache?.activities || []);
+  const [activityFeed, setActivityFeed] = useState<{ my: any[]; team: any[]; system: any[] }>(
+    () => initialCache?.activityFeed || { my: [], team: [], system: [] }
+  );
   const [activeTab, setActiveTab] = useState<"my" | "team" | "system" | "all">(() => {
     return ["hr_admin", "branch_leader", "managing_director", "operation_manager", "head_of_department", "assure_leader"].includes(role)
       ? "team"
@@ -158,9 +175,19 @@ export default function Dashboard() {
   }, [role]);
 
   const [activityFilter, setActivityFilter] = useState<"all" | "attendance" | "leave" | "approval" | "system" | "outstation">("all");
-  const [whoOutToday, setWhoOutToday] = useState<any[]>([]);
-  const [upcomingOutstations, setUpcomingOutstations] = useState<any[]>([]);
-  const [activeOutstations, setActiveOutstations] = useState<any[]>([]);
+  const [whoOutToday, setWhoOutToday] = useState<any[]>(() => initialCache?.whoOutToday || []);
+  const [upcomingOutstations, setUpcomingOutstations] = useState<any[]>(() => initialCache?.upcomingOutstations || []);
+  const [activeOutstations, setActiveOutstations] = useState<any[]>(() => initialCache?.activeOutstations || []);
+
+  const saveDashboardCachePatch = useCallback(
+    (patch: Record<string, any>) => {
+      try {
+        const existing = readDashboardCache(dashboardCacheKey) || {};
+        sessionStorage.setItem(dashboardCacheKey, JSON.stringify({ ...existing, ...patch }));
+      } catch {}
+    },
+    [dashboardCacheKey, readDashboardCache]
+  );
 
   const [selectedLeaveRequest, setSelectedLeaveRequest] = useState<any>(null);
   const [isFetchingLeave, setIsFetchingLeave] = useState(false);
@@ -263,72 +290,97 @@ export default function Dashboard() {
             setStats((current) => ({ ...current, ...(data.stats || {}) }));
             setActivities(data.recentActivities || []);
             applyAttendanceUpdate(localUpdate);
+            hasLoadedStatsRef.current = true;
             setLoading(false);
-            let updatedActivityFeed = data.activityFeed;
-            if (updatedActivityFeed && updatedActivityFeed.my) {
-              try {
-                const leavesRes = await fetch(`${API_BASE_URL}/api/leave-requests?userId=${encodeURIComponent(dashboardUserId!)}`);
-                const leavesData = await leavesRes.json();
-                if (leavesData.success && leavesData.leaveRequests) {
-                  const approvedLeaves = leavesData.leaveRequests.filter((lr: any) => lr.status === "Approved");
-                  updatedActivityFeed.my = updatedActivityFeed.my.map((item: any) => {
-                    if (item.type === "attendance" && item.sort_time) {
-                      const itemDate = new Date(item.sort_time);
-                      itemDate.setHours(0,0,0,0);
-                      const itemTime = itemDate.getTime();
-                      const hasLeave = approvedLeaves.some((lr: any) => {
-                        const sd = new Date(lr.tarikhMula || lr.start_date);
-                        sd.setHours(0,0,0,0);
-                        const ed = new Date(lr.tarikhTamat || lr.end_date);
-                        ed.setHours(0,0,0,0);
-                        return itemTime >= sd.getTime() && itemTime <= ed.getTime();
+            if (data.activityFeed) {
+              setActivityFeed(data.activityFeed);
+              setLoadingActivities(false);
+              saveDashboardCachePatch({
+                stats: data.stats || {},
+                activities: data.recentActivities || [],
+                activityFeed: data.activityFeed,
+              });
+              if (data.activityFeed.my && data.activityFeed.my.length > 0) {
+                const baseFeed = data.activityFeed;
+                void fetch(`${API_BASE_URL}/api/leave-requests?userId=${encodeURIComponent(dashboardUserId!)}`)
+                  .then((r) => r.json())
+                  .then((leavesData) => {
+                    if (leavesData.success && leavesData.leaveRequests) {
+                      const approvedLeaves = leavesData.leaveRequests.filter((lr: any) => lr.status === "Approved");
+                      if (approvedLeaves.length === 0) return;
+                      const enrichedMy = baseFeed.my.map((item: any) => {
+                        if (item.type === "attendance" && item.sort_time) {
+                          const itemDate = new Date(item.sort_time);
+                          itemDate.setHours(0, 0, 0, 0);
+                          const itemTime = itemDate.getTime();
+                          const hasLeave = approvedLeaves.some((lr: any) => {
+                            const sd = new Date(lr.tarikhMula || lr.start_date);
+                            sd.setHours(0, 0, 0, 0);
+                            const ed = new Date(lr.tarikhTamat || lr.end_date);
+                            ed.setHours(0, 0, 0, 0);
+                            return itemTime >= sd.getTime() && itemTime <= ed.getTime();
+                          });
+                          if (hasLeave) return { ...item, badge: "ON LEAVE" };
+                        }
+                        return item;
                       });
-                      if (hasLeave) {
-                        return { ...item, badge: "ON LEAVE" };
-                      }
+                      const enrichedFeed = { ...baseFeed, my: enrichedMy };
+                      setActivityFeed(enrichedFeed);
+                      saveDashboardCachePatch({ activityFeed: enrichedFeed });
                     }
-                    return item;
-                  });
-                }
-              } catch (e) {
-                console.error("Failed to fetch leaves for activityFeed", e);
+                  })
+                  .catch((e) => console.error("Failed to fetch leaves for activityFeed", e));
               }
-              setActivityFeed(updatedActivityFeed);
             }
           } else {
             setStats((current) => ({ ...current, ...(data.stats || {}) }));
             setActivities(data.recentActivities || []);
+            hasLoadedStatsRef.current = true;
             setLoading(false);
-            let updatedActivityFeed = data.activityFeed;
-            if (updatedActivityFeed && updatedActivityFeed.my) {
-              try {
-                const leavesRes = await fetch(`${API_BASE_URL}/api/leave-requests?userId=${encodeURIComponent(dashboardUserId!)}`);
-                const leavesData = await leavesRes.json();
-                if (leavesData.success && leavesData.leaveRequests) {
-                  const approvedLeaves = leavesData.leaveRequests.filter((lr: any) => lr.status === "Approved");
-                  updatedActivityFeed.my = updatedActivityFeed.my.map((item: any) => {
-                    if (item.type === "attendance" && item.sort_time) {
-                      const itemDate = new Date(item.sort_time);
-                      itemDate.setHours(0,0,0,0);
-                      const itemTime = itemDate.getTime();
-                      const hasLeave = approvedLeaves.some((lr: any) => {
-                        const sd = new Date(lr.tarikhMula || lr.start_date);
-                        sd.setHours(0,0,0,0);
-                        const ed = new Date(lr.tarikhTamat || lr.end_date);
-                        ed.setHours(0,0,0,0);
-                        return itemTime >= sd.getTime() && itemTime <= ed.getTime();
+            if (data.activityFeed) {
+              setActivityFeed(data.activityFeed);
+              setLoadingActivities(false);
+              saveDashboardCachePatch({
+                stats: data.stats || {},
+                activities: data.recentActivities || [],
+                activityFeed: data.activityFeed,
+              });
+              if (data.activityFeed.my && data.activityFeed.my.length > 0) {
+                const baseFeed = data.activityFeed;
+                void fetch(`${API_BASE_URL}/api/leave-requests?userId=${encodeURIComponent(dashboardUserId!)}`)
+                  .then((r) => r.json())
+                  .then((leavesData) => {
+                    if (leavesData.success && leavesData.leaveRequests) {
+                      const approvedLeaves = leavesData.leaveRequests.filter((lr: any) => lr.status === "Approved");
+                      if (approvedLeaves.length === 0) return;
+                      const enrichedMy = baseFeed.my.map((item: any) => {
+                        if (item.type === "attendance" && item.sort_time) {
+                          const itemDate = new Date(item.sort_time);
+                          itemDate.setHours(0, 0, 0, 0);
+                          const itemTime = itemDate.getTime();
+                          const hasLeave = approvedLeaves.some((lr: any) => {
+                            const sd = new Date(lr.tarikhMula || lr.start_date);
+                            sd.setHours(0, 0, 0, 0);
+                            const ed = new Date(lr.tarikhTamat || lr.end_date);
+                            ed.setHours(0, 0, 0, 0);
+                            return itemTime >= sd.getTime() && itemTime <= ed.getTime();
+                          });
+                          if (hasLeave) return { ...item, badge: "ON LEAVE" };
+                        }
+                        return item;
                       });
-                      if (hasLeave) {
-                        return { ...item, badge: "ON LEAVE" };
-                      }
+                      const enrichedFeed = { ...baseFeed, my: enrichedMy };
+                      setActivityFeed(enrichedFeed);
+                      saveDashboardCachePatch({ activityFeed: enrichedFeed });
                     }
-                    return item;
-                  });
-                }
-              } catch (e) {
-                console.error("Failed to fetch leaves for activityFeed", e);
+                  })
+                  .catch((e) => console.error("Failed to fetch leaves for activityFeed", e));
               }
-              setActivityFeed(updatedActivityFeed);
+            } else {
+              saveDashboardCachePatch({
+                stats: data.stats || {},
+                activities: data.recentActivities || [],
+              });
             }
             setLastUpdated("Updated a few seconds ago");
           }
@@ -373,7 +425,9 @@ export default function Dashboard() {
       const response = await fetch(`${API_BASE_URL}/api/who-out-today?${params}`);
       const data = await response.json();
       if (data.success) {
-        setWhoOutToday(data.employees || []);
+        const list = data.employees || [];
+        setWhoOutToday(list);
+        saveDashboardCachePatch({ whoOutToday: list });
       }
     } catch (err) {
       console.error("Who Out Today Error:", err);
@@ -490,6 +544,7 @@ export default function Dashboard() {
         setUpcomingOutstations(upcoming);
         const active = computed.filter((a: any) => a.computedStatus === "Active");
         setActiveOutstations(active);
+        saveDashboardCachePatch({ upcomingOutstations: upcoming, activeOutstations: active });
       }
     } catch (err) {
       console.error("Fetch Upcoming Outstations Error:", err);
@@ -505,6 +560,7 @@ export default function Dashboard() {
       const data = await res.json();
       if (data.success) {
         setTemporaryStaff(data.assignments);
+        saveDashboardCachePatch({ temporaryStaff: data.assignments });
       }
     } catch (e) {
       console.error("Failed to fetch temporary staff", e);
@@ -528,13 +584,15 @@ export default function Dashboard() {
   }, [fetchDashboardData, fetchUpcomingOutstations, fetchWhoOutToday, fetchTemporaryStaff, role]);
 
   useEffect(() => {
-    fetchDashboardData();
-    fetchUpcomingOutstations();
+    const cached = readDashboardCache(dashboardCacheKey);
+    const hasCached = Boolean(cached?.stats) || hasLoadedStatsRef.current;
+    fetchDashboardData(hasCached);
+    fetchUpcomingOutstations(Boolean(cached?.activeOutstations) || hasLoadedStatsRef.current);
     if (["hr_admin", "branch_leader", "managing_director", "operation_manager", "head_of_department", "assure_leader"].includes(role)) {
-      fetchWhoOutToday();
-      fetchTemporaryStaff();
+      fetchWhoOutToday(Boolean(cached?.whoOutToday) || hasLoadedStatsRef.current);
+      fetchTemporaryStaff(Boolean(cached?.temporaryStaff) || hasLoadedStatsRef.current);
     }
-  }, [selectedDate, fetchDashboardData, fetchUpcomingOutstations, fetchWhoOutToday, fetchTemporaryStaff, role, activeCompany?.id]);
+  }, [selectedDate, fetchDashboardData, fetchUpcomingOutstations, fetchWhoOutToday, fetchTemporaryStaff, role, activeCompany?.id, dashboardCacheKey, readDashboardCache]);
 
   // Initial local storage update + event listeners for real-time focus / custom updates
   useEffect(() => {
@@ -574,41 +632,32 @@ export default function Dashboard() {
       fetchDashboardData(true);
     }, 60000);
 
-    // Real-time SSE updates
-    const streamUrl = `${API_BASE_URL}/api/presence/stream`;
-    const eventSource = new EventSource(streamUrl);
-
-    eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (
-          data.type === 'presence-update' || 
+    // Shared real-time SSE updates
+    const unsubscribeSse = subscribePresenceStream((data) => {
+      if (
+        data &&
+        typeof data === "object" &&
+        (data.type === 'presence-update' || 
           data.type === 'leave-status' || 
           data.type === 'leave-request' || 
           data.type === 'leave-balance' ||
-          data.type === 'refresh'
-        ) {
-          // If the event is from another branch, ignore if role is restricted
-          if (role === "branch_leader" || role === "branch_officer" || !["hr_admin", "managing_director", "operation_manager", "assure_leader"].includes(role)) {
-            if (data.branch && data.branch !== userBranch) return;
-          }
-          
-          // Handle leave balance updates
-          if (data.type === 'leave-balance') {
-             // Let the regular fetch handle it
-          }
-          
-          fetchDashboardData(true);
-          if (["hr_admin", "branch_leader", "managing_director", "operation_manager", "head_of_department", "assure_leader"].includes(role)) {
-            fetchWhoOutToday(true);
-          }
+          data.type === 'refresh')
+      ) {
+        // If the event is from another branch, ignore if role is restricted
+        if (role === "branch_leader" || role === "branch_officer" || !["hr_admin", "managing_director", "operation_manager", "assure_leader"].includes(role)) {
+          if (data.branch && data.branch !== userBranch) return;
         }
-      } catch (e) {}
-    };
+
+        fetchDashboardData(true);
+        if (["hr_admin", "branch_leader", "managing_director", "operation_manager", "head_of_department", "assure_leader"].includes(role)) {
+          fetchWhoOutToday(true);
+        }
+      }
+    });
 
     return () => {
       clearInterval(interval);
-      eventSource.close();
+      unsubscribeSse();
     };
   }, [dashboardUserId, fetchDashboardData, fetchWhoOutToday, role, userBranch]);
 

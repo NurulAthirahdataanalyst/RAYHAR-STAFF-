@@ -178,9 +178,7 @@ if (typeof window !== 'undefined' && !((window as any).__rayhar_fetch_intercepto
             url.includes('/api/user-details/') ||
             url.includes('/api/leave-entitlements') ||
             url.includes('/api/reports/workforce-leave-balance') ||
-            url.includes('/api/leave-requests') ||
-            url.includes('/api/branch-employees') ||
-            url.includes('/api/dashboard-stats'));
+            url.includes('/api/branch-employees'));
 
         if (needsEntitlementSync) {
           try {
@@ -193,9 +191,13 @@ if (typeof window !== 'undefined' && !((window as any).__rayhar_fetch_intercepto
               const uid = String(data.profile.user_id || '').trim().toUpperCase();
               let empCid = inferEmployeeCompanyId(data.profile, Number(data.company_id) || fallbackCid);
               if (uid && empCid === 1 && !userCompanyMap.has(uid)) {
+                // Fetch user companies and default policy in parallel instead of sequentially
+                const [ucRes, defaultPolicy] = await Promise.all([
+                  originalFetch(`${API_BASE_URL}/api/multi-company/employees/${encodeURIComponent(uid)}/companies`).catch(() => null),
+                  ensureCompanyLeavePolicy(1),
+                ]);
                 try {
-                  const ucRes = await originalFetch(`${API_BASE_URL}/api/multi-company/employees/${encodeURIComponent(uid)}/companies`);
-                  if (ucRes.ok) {
+                  if (ucRes && ucRes.ok) {
                     const ucData = await ucRes.json();
                     if (Array.isArray(ucData?.user_companies) && ucData.user_companies.length > 0) {
                       const sub = ucData.user_companies.find((c: any) => Number(c.company_id) !== 1);
@@ -207,6 +209,17 @@ if (typeof window !== 'undefined' && !((window as any).__rayhar_fetch_intercepto
                     }
                   }
                 } catch (_) {}
+                if (uid && empCid) userCompanyMap.set(uid, empCid);
+                const policy = empCid === 1 ? defaultPolicy : await ensureCompanyLeavePolicy(empCid);
+                if (policy && data.profile.belongs_to_company !== false) {
+                  data.profile.annual_leave_entitlement = policy.annual;
+                  data.profile.medical_leave_entitlement = policy.sick;
+                }
+                return new Response(JSON.stringify(data), {
+                  status: response.status,
+                  statusText: response.statusText,
+                  headers: response.headers,
+                });
               }
               if (uid && empCid) userCompanyMap.set(uid, empCid);
               const policy = await ensureCompanyLeavePolicy(empCid);

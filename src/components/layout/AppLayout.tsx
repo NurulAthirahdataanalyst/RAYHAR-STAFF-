@@ -17,6 +17,7 @@ import { User, LogOut, ChevronRight, ChevronLeft, Settings, Menu, ClipboardCheck
 import { useRole } from "@/contexts/RoleContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { API_BASE_URL } from "../../config/api";
+import { subscribePresenceStream } from "@/utils/presenceStream";
 import { useShiftNotifications } from "@/hooks/useShiftNotifications";
 import { useBackgroundLocation } from "@/hooks/useBackgroundLocation";
 import { getBreadcrumbs } from "@/utils/breadcrumbs";
@@ -208,15 +209,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         company_id: String(activeCompany?.id || 1),
       });
 
-      const response = await fetch(
-        `${API_BASE_URL}/api/dashboard-stats?${params}`
-      );
+      // Use lightweight pending-approvals-count endpoint; fallback to dashboard-stats if backend not yet updated
+      let response = await fetch(`${API_BASE_URL}/api/pending-approvals-count?${params}`);
+      if (response.status === 404) {
+        response = await fetch(`${API_BASE_URL}/api/dashboard-stats?${params}`);
+      }
       const data = await response.json();
 
       if (requestSeq !== pendingFetchSeqRef.current) return;
 
       if (response.ok && data.success) {
-        setPendingApprovals(Number(data.stats?.pendingApprovals ?? 0));
+        setPendingApprovals(Number(data.pendingApprovals ?? data.stats?.pendingApprovals ?? 0));
       }
     } catch (error) {
       console.error("Quick Management sync error:", error);
@@ -261,24 +264,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     void fetchPendingApprovals(seq);
     const interval = setInterval(() => {
       void fetchPendingApprovals();
-    }, 10000);
+    }, 60000);
 
-    let sse: EventSource | null = null;
-    try {
-      sse = new EventSource(`${API_BASE_URL}/api/presence/stream`);
-      sse.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          if (
-            data.type === "leave-status" ||
-            data.type === "leave-request" ||
-            data.type === "refresh"
-          ) {
-            void fetchPendingApprovals();
-          }
-        } catch {}
-      };
-    } catch {}
+    const unsubscribeSse = subscribePresenceStream((data) => {
+      if (
+        data &&
+        typeof data === "object" &&
+        (data.type === "leave-status" ||
+          data.type === "leave-request" ||
+          data.type === "refresh")
+      ) {
+        void fetchPendingApprovals();
+      }
+    });
 
     const handleInstantSync = () => {
       void fetchPendingApprovals();
@@ -288,7 +286,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
     return () => {
       clearInterval(interval);
-      if (sse) sse.close();
+      unsubscribeSse();
       window.removeEventListener("rayhar_company_switched", handleInstantSync);
       window.removeEventListener("app:refresh", handleInstantSync);
     };

@@ -56,15 +56,37 @@ export const isCompanyRestrictedScope = (st?: string | null): boolean => {
   );
 };
 
+const getCachedCompanies = (): Company[] => {
+  try {
+    const raw = sessionStorage.getItem('rayhar_cached_companies');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return [DEFAULT_MAIN_COMPANY];
+};
+
+const getInitialActiveCompany = (list: Company[]): Company => {
+  try {
+    const cachedId = sessionStorage.getItem(STORAGE_ACTIVE_COMPANY_KEY) || localStorage.getItem(STORAGE_ACTIVE_COMPANY_KEY);
+    if (cachedId) {
+      const found = list.find((c) => c.id === parseInt(cachedId, 10));
+      if (found) return found;
+    }
+  } catch {}
+  return list.find((c) => c.company_type === 'main') || list[0] || DEFAULT_MAIN_COMPANY;
+};
+
 export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  const [companies, setCompanies] = useState<Company[]>([DEFAULT_MAIN_COMPANY]);
+  const [companies, setCompanies] = useState<Company[]>(getCachedCompanies);
   const [userCompanies, setUserCompanies] = useState<UserCompanyRole[]>([]);
-  const [activeCompany, setActiveCompany] = useState<Company | null>(DEFAULT_MAIN_COMPANY);
+  const [activeCompany, setActiveCompany] = useState<Company | null>(() => getInitialActiveCompany(getCachedCompanies()));
   const [homeCompany, setHomeCompany] = useState<Company | null>(DEFAULT_MAIN_COMPANY);
   const [companyModules, setCompanyModules] = useState<CompanyModuleSetting[]>([]);
   const [enabledModuleKeys, setEnabledModuleKeys] = useState<string[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
 
   // Fetch company modules for active company
   const fetchModulesForCompany = useCallback(async (companyId: number) => {
@@ -130,39 +152,48 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return true;
   }, [companyModules]);
 
+  const currentUserId = user?.user_id || user?.id;
+  const userRole = user?.role;
+  const userScopeType = user?.scope_type;
+  const userCompanyId = (user as any)?.company_id;
+  const userBranchVal = user?.branch;
+
   const fetchAllData = useCallback(async () => {
     try {
-      setLoading(true);
-      const allCompanies = await multiCompanyApi.getCompanies();
+      const [allCompanies, uCompanies] = await Promise.all([
+        multiCompanyApi.getCompanies().catch(() => [] as Company[]),
+        currentUserId
+          ? multiCompanyApi.getUserCompanies(currentUserId).catch((e) => {
+              console.warn('Could not load user company roles:', e);
+              return [] as UserCompanyRole[];
+            })
+          : Promise.resolve([] as UserCompanyRole[]),
+      ]);
+
       if (allCompanies && allCompanies.length > 0) {
         setCompanies(allCompanies);
+        try {
+          sessionStorage.setItem('rayhar_cached_companies', JSON.stringify(allCompanies));
+        } catch {}
       }
 
-      let uCompanies: UserCompanyRole[] = [];
-      const currentUserId = user?.user_id || user?.id;
-
       if (currentUserId) {
-        try {
-          uCompanies = await multiCompanyApi.getUserCompanies(currentUserId);
-          setUserCompanies(uCompanies);
-        } catch (e) {
-          console.warn('Could not load user company roles:', e);
-        }
+        setUserCompanies(uCompanies);
       }
 
       const activeList = allCompanies && allCompanies.length > 0 ? allCompanies : [DEFAULT_MAIN_COMPANY];
 
-      const normUserRole = (user?.role || '').trim().toLowerCase();
+      const normUserRole = (userRole || '').trim().toLowerCase();
       const isHR = ['hr', 'hr admin', 'hr_admin', 'admin'].includes(normUserRole);
       const cachedScope = typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem("presence_cached_scope_type") || "") : "";
-      const effectiveScope = user?.scope_type || cachedScope || (uCompanies.find(uc => uc.is_default || uc.company_id === (user as any)?.company_id)?.scope_type) || uCompanies[0]?.scope_type || "";
+      const effectiveScope = userScopeType || cachedScope || (uCompanies.find(uc => uc.is_default || uc.company_id === userCompanyId)?.scope_type) || uCompanies[0]?.scope_type || "";
 
       // Scope-based authorization:
       // - "Parent Group Data": can see all multiple company workspaces with switcher dropdown
       // - "Company Staff Data" (or Branch/Own): strictly 1 company workspace (no dropdown)
       const hasParentGroupScope = 
         isParentScope(effectiveScope) ||
-        isParentScope(user?.scope_type) ||
+        isParentScope(userScopeType) ||
         isParentScope(cachedScope) ||
         uCompanies.some(uc => isParentScope(uc.scope_type)) ||
         (!isCompanyRestrictedScope(effectiveScope) && (isHR || ['managing_director'].includes(normUserRole)));
@@ -172,7 +203,7 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       let selected: Company | undefined;
 
       const userDefault = uCompanies.find(uc => uc.is_default) || uCompanies[0];
-      const userAssignedCompId = userDefault?.company_id || (user as any)?.company_id || (user?.branch === 'RAYRENT' ? 2 : undefined);
+      const userAssignedCompId = userDefault?.company_id || userCompanyId || (userBranchVal === 'RAYRENT' ? 2 : undefined);
 
       const resolvedHome =
         (userAssignedCompId ? activeList.find(c => c.id === userAssignedCompId) : undefined) ||
@@ -207,7 +238,7 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [currentUserId, userRole, userScopeType, userCompanyId, userBranchVal]);
 
   useEffect(() => {
     void fetchAllData();

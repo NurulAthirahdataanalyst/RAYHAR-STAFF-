@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { API_BASE_URL, getActiveCompanyId } from "@/config/api";
+import { subscribePresenceStream } from "@/utils/presenceStream";
 import { useAuth } from "@/contexts/AuthContext";
 import { initializePushNotifications } from "@/lib/pushNotifications";
 import { toast } from "sonner";
@@ -284,26 +285,16 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     window.addEventListener("focus", handleRefresh);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
-    // 4. SSE stream connection to /api/presence/stream
-    let eventSource: EventSource | null = null;
-    try {
-      eventSource = new EventSource(`${API_BASE_URL}/api/presence/stream`);
-      eventSource.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          if (["clock-in", "clock-out", "leave-status", "refresh", "presence_update", "notification"].includes(data.type)) {
-            void fetchNotifications();
-          }
-        } catch {
+    // 4. Shared SSE stream subscription to /api/presence/stream
+    const unsubscribeSse = subscribePresenceStream((data) => {
+      if (data && typeof data === "object") {
+        if (["clock-in", "clock-out", "leave-status", "refresh", "presence_update", "notification"].includes(data.type)) {
           void fetchNotifications();
         }
-      };
-      eventSource.onerror = () => {
-        // SSE temporary failure; fallback polling handles updates
-      };
-    } catch (sseErr) {
-      console.warn("NotificationContext SSE initialization notice:", sseErr);
-    }
+      } else {
+        void fetchNotifications();
+      }
+    });
 
     return () => {
       clearInterval(pollInterval);
@@ -313,11 +304,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       window.removeEventListener("focus", handleRefresh);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
 
-      if (eventSource) {
-        try {
-          eventSource.close();
-        } catch {}
-      }
+      unsubscribeSse();
 
       if (channelRef.current) {
         try {

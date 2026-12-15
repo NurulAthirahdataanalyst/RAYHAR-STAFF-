@@ -40,6 +40,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { API_BASE_URL } from "../../config/api";
+import { subscribePresenceStream } from "@/utils/presenceStream";
 import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
 import { useAuth } from "@/contexts/AuthContext";
 import PageActions from "@/components/layout/PageActions";
@@ -321,32 +322,28 @@ export default function AttendanceDashboard() {
     { value: "2024", label: "2024" },
   ];
 
-  // Load Initial Lists
+  // Load Initial Lists in parallel
   const fetchLists = useCallback(async () => {
     try {
-      const branchRes = await fetch(`${API_BASE_URL}/api/branches`);
-      const branchData = await branchRes.json();
-      if (branchData.success) setBranches(branchData.branches);
+      const [branchData, deptData, settingsData, sRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/branches`).then((r) => r.json()).catch(() => ({ success: false })),
+        fetch(`${API_BASE_URL}/api/departments`).then((r) => r.json()).catch(() => ({ success: false })),
+        fetch(`${API_BASE_URL}/api/settings`).then((r) => r.json()).catch(() => ({ success: false })),
+        multiCompanyApi.getCompanyWorkSchedules(activeCompany?.id || 1).catch((schedErr) => {
+          console.error("Error loading work schedules in AttendanceDashboard:", schedErr);
+          return [];
+        }),
+      ]);
 
-      const deptRes = await fetch(`${API_BASE_URL}/api/departments`);
-      const deptData = await deptRes.json();
+      if (branchData.success) setBranches(branchData.branches);
       if (deptData.success) {
         setDeptStats(deptData.departments);
         setDepartments(deptData.departments.map((d: any) => d.name));
       }
-
-      const settingsRes = await fetch(`${API_BASE_URL}/api/settings`);
-      const settingsData = await settingsRes.json();
       if (settingsData.success && settingsData.settings?.lateThreshold) {
         setLateThresholdTime(settingsData.settings.lateThreshold);
       }
-
-      try {
-        const sRes = await multiCompanyApi.getCompanyWorkSchedules(activeCompany?.id || 1);
-        setWorkSchedules(sRes || []);
-      } catch (schedErr) {
-        console.error("Error loading work schedules in AttendanceDashboard:", schedErr);
-      }
+      setWorkSchedules(sRes || []);
     } catch (e) {
       console.error("Error loading system lists:", e);
     }
@@ -647,13 +644,10 @@ export default function AttendanceDashboard() {
     return () => { es.close(); liveEsRef.current = null; };
   }, [selectedDate, role, userBranch, userDepartment, loading, activeCompany?.id]);
 
-  // Handle SSE live stream refresh (table data)
+  // Handle shared SSE live stream refresh (table data)
   useEffect(() => {
     if (loading) return;
-    const streamUrl = `${API_BASE_URL}/api/presence/stream`;
-    const eventSource = new EventSource(streamUrl);
-
-    eventSource.onmessage = () => {
+    const unsubscribeSse = subscribePresenceStream(() => {
       try {
         if (activeTab === "attendance") {
           void fetchDailyAttendance(false);
@@ -664,9 +658,9 @@ export default function AttendanceDashboard() {
       } catch (err) {
         console.error("Error updating stream in reports:", err);
       }
-    };
+    });
 
-    return () => eventSource.close();
+    return () => unsubscribeSse();
   }, [activeTab, selectedMonth, selectedYear, selectedDate, role, userBranch, userDepartment, loading, activeCompany?.id]);
 
   // Map of employees with approved leave on the selected date from /api/reports/on-leave-employees
@@ -1233,6 +1227,56 @@ export default function AttendanceDashboard() {
           
         return matchesBranch && matchesDept && matchesSearch && matchesStatus;
       })
+      .sort((a, b) => {
+        const unconfirmedVerifs = new Set(["Pending Verification", "Rejected", "Expired"]);
+        const getSortMeta = (r: any) => {
+          const displayStatus = getEffectiveDisplayStatus(r);
+          const isOutstation = displayStatus === "Outstation";
+          const isLeave =
+            displayStatus === "Approved Leave" ||
+            displayStatus === "Company Leave" ||
+            displayStatus === "On Leave";
+
+          const overallVerif = r.verification_status;
+          const inVerif = r.clock_in_verification_status || overallVerif;
+          const isClockInConfirmed =
+            Boolean(r.clock_in) &&
+            !unconfirmedVerifs.has(inVerif) &&
+            overallVerif !== "Rejected" &&
+            overallVerif !== "Expired";
+
+          const parsedTime = r.clock_in ? new Date(r.clock_in).getTime() : NaN;
+          const hasValidConfirmedClockIn = isClockInConfirmed && Number.isFinite(parsedTime);
+
+          let tier = 1;
+          if (isOutstation) {
+            tier = 2;
+          } else if (isLeave) {
+            tier = 3;
+          } else if (hasValidConfirmedClockIn) {
+            tier = 0;
+          }
+
+          return {
+            tier,
+            clockInMs: Number.isFinite(parsedTime) ? parsedTime : -Infinity,
+            name: (r.full_name || "").toLowerCase(),
+          };
+        };
+
+        const metaA = getSortMeta(a);
+        const metaB = getSortMeta(b);
+
+        if (metaA.tier !== metaB.tier) {
+          return metaA.tier - metaB.tier;
+        }
+
+        if (metaA.clockInMs !== metaB.clockInMs) {
+          return metaB.clockInMs - metaA.clockInMs;
+        }
+
+        return metaA.name.localeCompare(metaB.name);
+      });
   }, [dailyAttendance, selectedBranchFilter, selectedDepartmentFilter, searchTerm, selectedStatusFilter, getEffectiveDisplayStatus]);
 
   const pendingPhotoReviewCount = useMemo(() => {

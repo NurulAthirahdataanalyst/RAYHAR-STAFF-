@@ -177,7 +177,7 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [userName, setUserName] = useState<string>(getInitialName);
   const [userBranch, setUserBranch] = useState<string>(getInitialBranch);
   const [userDepartment, setUserDepartment] = useState<string>(getInitialDept);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(() => !Boolean(getInitialName()));
   const lastFetchedUserRef = useRef<string>("");
   const isFetchingRef = useRef<boolean>(false);
 
@@ -226,7 +226,9 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     lastFetchedUserRef.current = targetId;
     isFetchingRef.current = true;
-    setLoading(true);
+    if (!getInitialName()) {
+      setLoading(true);
+    }
     try {
       const response = await fetch(`${API_BASE_URL}/api/user-details/${targetId}`);
       const data = await response.json();
