@@ -1726,28 +1726,28 @@ export function StaffProfileDialog({
                               <span className="text-[10px] font-black text-[#942392] uppercase tracking-widest block">
                                 Leave Allocation
                               </span>
-                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70">
-                                  <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Annual &amp; Emergency</span>
-                                  <span className="text-sm font-black text-foreground mt-0.5 block">
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-stretch">
+                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70 flex flex-col justify-between gap-2">
+                                  <span className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white block">Annual &amp; Emergency</span>
+                                  <span className="text-sm font-black text-foreground tabular-nums block">
                                     {selectedEmployee.annual_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
-                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70">
-                                  <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Medical</span>
-                                  <span className="text-sm font-black text-foreground mt-0.5 block">
+                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70 flex flex-col justify-between gap-2">
+                                  <span className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white block">Medical</span>
+                                  <span className="text-sm font-black text-foreground tabular-nums block">
                                     {selectedEmployee.medical_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
-                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70">
-                                  <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Replacement</span>
-                                  <span className="text-sm font-black text-foreground mt-0.5 block">
+                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70 flex flex-col justify-between gap-2">
+                                  <span className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white block">Replacement</span>
+                                  <span className="text-sm font-black text-foreground tabular-nums block">
                                     {selectedEmployee.replacement_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
-                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70">
-                                  <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">Unpaid</span>
-                                  <span className="text-sm font-black text-foreground mt-0.5 block">
+                                <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70 flex flex-col justify-between gap-2">
+                                  <span className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white block">Unpaid</span>
+                                  <span className="text-sm font-black text-foreground tabular-nums block">
                                     {selectedEmployee.unpaid_leave_entitlement ?? 0} Days
                                   </span>
                                 </div>
@@ -3383,9 +3383,9 @@ export function StaffProfileDialog({
                   Leave Allocation
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="edit-annual-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+                <div className="flex flex-col justify-between gap-1.5">
+                  <Label htmlFor="edit-annual-leave" className="text-[10px] font-black uppercase tracking-wider leading-tight text-foreground">
                     Annual &amp; Emergency Leave
                   </Label>
                   <div className="relative">
@@ -3405,8 +3405,8 @@ export function StaffProfileDialog({
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="edit-medical-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                <div className="flex flex-col justify-between gap-1.5">
+                  <Label htmlFor="edit-medical-leave" className="text-[10px] font-black uppercase tracking-wider leading-tight text-foreground">
                     Medical Leave
                   </Label>
                   <div className="relative">
@@ -3426,8 +3426,8 @@ export function StaffProfileDialog({
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="edit-replacement-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                <div className="flex flex-col justify-between gap-1.5">
+                  <Label htmlFor="edit-replacement-leave" className="text-[10px] font-black uppercase tracking-wider leading-tight text-foreground">
                     Replacement Leave
                   </Label>
                   <div className="relative">
@@ -3447,8 +3447,8 @@ export function StaffProfileDialog({
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="edit-unpaid-leave" className="text-[10px] font-black uppercase tracking-wider text-foreground">
+                <div className="flex flex-col justify-between gap-1.5">
+                  <Label htmlFor="edit-unpaid-leave" className="text-[10px] font-black uppercase tracking-wider leading-tight text-foreground">
                     Unpaid Leave
                   </Label>
                   <div className="relative">

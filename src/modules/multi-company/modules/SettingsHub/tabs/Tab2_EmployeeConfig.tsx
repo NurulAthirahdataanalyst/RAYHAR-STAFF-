@@ -375,9 +375,9 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                     Leave Allocation
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+                  <div className="flex flex-col justify-between gap-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white">
                       Annual &amp; Emergency Leave
                     </Label>
                     <div className="relative">
@@ -396,8 +396,8 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <Label className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white">
+                  <div className="flex flex-col justify-between gap-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white">
                       Medical Leave
                     </Label>
                     <div className="relative">
@@ -416,8 +416,8 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <Label className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white">
+                  <div className="flex flex-col justify-between gap-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white">
                       Replacement Leave
                     </Label>
                     <div className="relative">
@@ -436,8 +436,8 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <Label className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white">
+                  <div className="flex flex-col justify-between gap-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white">
                       Unpaid Leave
                     </Label>
                     <div className="relative">
