@@ -832,7 +832,7 @@ export default function OutstationAssignment() {
       )}
 
       {/* Main Table Card */}
-      <Card className="border border-slate-100 dark:border-slate-800 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] overflow-hidden">
+      <Card className="no-card-anim border border-slate-100 dark:border-slate-800 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] overflow-hidden">
         
         {/* Card Header (Matches Screenshots 1 & 2) */}
         <CardHeader className="pb-0 bg-card space-y-0 pt-4 px-4 sm:px-6">

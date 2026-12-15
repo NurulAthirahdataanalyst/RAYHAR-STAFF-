@@ -694,7 +694,7 @@ export default function Role() {
       </div>
 
       {/* Main Table Card */}
-      <Card className="border-0 shadow-sm rounded-2xl overflow-hidden bg-card border border-border/50">
+      <Card className="no-card-anim border-0 shadow-sm rounded-2xl overflow-hidden bg-card border border-border/50">
         <CardContent className="p-0">
           {/* Table Header Filters */}
           <div className="p-4 border-b border-border/60 flex flex-wrap items-center justify-between gap-3 bg-muted/20">

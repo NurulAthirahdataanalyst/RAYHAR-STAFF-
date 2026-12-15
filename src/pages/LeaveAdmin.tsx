@@ -1274,7 +1274,7 @@ export default function LeaveAdmin() {
         )}
       </div>
 
-      <Card className="border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] overflow-hidden">
+      <Card className="no-card-anim border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] overflow-hidden">
         {/* Table Content */}
         <CardContent className="p-0">
           {loading ? (
