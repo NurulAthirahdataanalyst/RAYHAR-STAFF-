@@ -66,6 +66,7 @@ import EntitlementHistoryPanel from "./EntitlementHistoryPanel";
 import { WorkforceLeaveBalancePanel } from "./WorkforceLeaveBalancePanel";
 import { YearPopover } from "@/components/shared/YearPopover";
 import { formatLeaveDays, formatLeaveBalance, formatSignedLeaveDays, roundLeaveDays } from "@/utils/leaveFormat";
+import { parseMyKad } from "@/utils/mykadUtils";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarWidget } from "@/components/ui/calendar";
@@ -767,7 +768,7 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
   };
 
   return (
-    <Card className="border-border/60 bg-card/75 shadow-lg">
+    <Card className="no-card-anim border-border/60 bg-card/75 shadow-lg">
       <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 mb-4 bg-sky-500/10 rounded-t-xl">
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-sky-500/10 hover:text-sky-600 transition-colors">
           <ArrowLeft className="w-4 h-4" />
@@ -1288,7 +1289,7 @@ function CarryForwardLeaveForm({
   };
 
   return (
-    <Card className="border-border/60 bg-card/75 shadow-lg">
+    <Card className="no-card-anim border-border/60 bg-card/75 shadow-lg">
       <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 mb-4 bg-emerald-500/10 rounded-t-xl">
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-emerald-500/10 hover:text-emerald-600 transition-colors">
           <ArrowLeft className="w-4 h-4" />
@@ -1707,7 +1708,7 @@ function AdditionalLeaveAllocationForm({ employees, onCancel, onRefresh }: { emp
   };
 
   return (
-    <Card className="border-border/60 bg-card/75 shadow-lg max-w-2xl mx-auto">
+    <Card className="no-card-anim border-border/60 bg-card/75 shadow-lg max-w-2xl mx-auto">
       <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 mb-4 bg-violet-500/10 rounded-t-xl">
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-violet-500/10 hover:text-violet-600 transition-colors">
           <ArrowLeft className="w-4 h-4" />
@@ -2073,7 +2074,7 @@ function ManualLeaveAdjustmentForm({
   };
 
   return (
-    <Card className="border-border/60 bg-card shadow-lg max-w-4xl mx-auto rounded-xl overflow-visible">
+    <Card className="no-card-anim border-border/60 bg-card shadow-lg max-w-4xl mx-auto rounded-xl overflow-visible">
         <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 bg-amber-500/10 rounded-t-xl">
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-amber-500/10 hover:text-amber-600 transition-colors">
           <ArrowLeft className="w-4 h-4" />
@@ -2368,7 +2369,7 @@ function SpecialLeaveCreditsForm({ employees, onCancel }: any) {
   };
 
   return (
-    <Card className="border-border/60 bg-card shadow-lg max-w-2xl mx-auto rounded-xl overflow-visible">
+    <Card className="no-card-anim border-border/60 bg-card shadow-lg max-w-2xl mx-auto rounded-xl overflow-visible">
       <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 bg-rose-500/10 rounded-t-xl">
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-rose-500/10 hover:text-rose-600 transition-colors">
           <ArrowLeft className="w-4 h-4" />
@@ -2465,6 +2466,14 @@ function MaternityLeaveForm({ employees, onCancel }: any) {
   const [totalDays, setTotalDays] = useState(98);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Only list female employees (by explicit gender or MyKad IC fallback)
+  const femaleEmployees = (employees || []).filter((emp: any) => {
+    const explicitGender = String(emp?.gender || "").trim().toLowerCase();
+    if (explicitGender) return explicitGender === "female";
+    if (emp?.ic_number) return parseMyKad(emp.ic_number).gender === "Female";
+    return false;
+  });
+
   // Auto calculate End Date based on Start Date + 98 days
   useEffect(() => {
     if (startDate) {
@@ -2508,7 +2517,7 @@ function MaternityLeaveForm({ employees, onCancel }: any) {
   };
 
   return (
-    <Card className="border-border/60 bg-card shadow-lg max-w-2xl mx-auto rounded-xl overflow-visible">
+    <Card className="no-card-anim border-border/60 bg-card shadow-lg max-w-2xl mx-auto rounded-xl overflow-visible">
       <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 bg-pink-500/10 rounded-t-xl">
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-pink-500/10 hover:text-pink-600 transition-colors">
           <ArrowLeft className="w-4 h-4" />
@@ -2526,7 +2535,7 @@ function MaternityLeaveForm({ employees, onCancel }: any) {
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label className="text-sm font-bold flex items-center">Female Employee <span className="text-red-500 ml-1">*</span></Label>
-            <EmployeeSearchSelector employees={employees} selectedEmployee={selectedEmp} onSelect={setSelectedEmp} placeholder="Search female employee..." />
+            <EmployeeSearchSelector employees={femaleEmployees} selectedEmployee={selectedEmp} onSelect={setSelectedEmp} placeholder="Search female employee..." />
           </div>
           {selectedEmp && (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -2640,7 +2649,7 @@ function ReplacementLeaveValidationForm({ employees, onCancel }: { employees: an
   };
 
   return (
-    <Card className="border-border/60 bg-card shadow-lg max-w-4xl mx-auto rounded-xl overflow-visible">
+    <Card className="no-card-anim border-border/60 bg-card shadow-lg max-w-4xl mx-auto rounded-xl overflow-visible">
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 border-b pb-4 bg-blue-500/10 rounded-t-xl">
         <div className="flex flex-row items-center gap-3">
           <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-blue-500/10 hover:text-blue-600 transition-colors">

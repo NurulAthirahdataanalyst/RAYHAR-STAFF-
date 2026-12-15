@@ -296,7 +296,7 @@ export default function EntitlementHistoryPanel({ onCancel }: { onCancel: () => 
 
   return (
     <div className="animate-in slide-in-from-right-4 duration-300 h-full flex flex-col max-h-[85vh]">
-      <Card className="flex-1 flex flex-col border-border/60 shadow-xl overflow-hidden bg-card/77 backdrop-blur-sm">
+      <Card className="no-card-anim flex-1 flex flex-col border-border/60 shadow-xl overflow-hidden bg-card/77 backdrop-blur-sm">
         <CardHeader className="pb-4 border-b border-border/50 bg-muted/20 shrink-0">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-4">
