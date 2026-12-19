@@ -31,6 +31,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNotifications, type NotificationItem } from "@/contexts/NotificationContext";
+import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
 import PageActions from "@/components/layout/PageActions";
 
 import { 
@@ -252,6 +253,7 @@ function UndoDeleteToast({
 export default function Notifications() {
   const { user } = useAuth();
   const { role } = useRole();
+  const { activeCompany, companies } = useCompany();
   const navigate = useNavigate();
 
   const { fetchNotifications: refreshBell } = useNotifications();
@@ -259,15 +261,14 @@ export default function Notifications() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeScope, setActiveScope] = useState<ScopeTab>("my");
+  const [companyScope, setCompanyScope] = useState<"all" | "current">("all");
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
   const [myUnreadCount, setMyUnreadCount] = useState(0);
   const [teamUnreadCount, setTeamUnreadCount] = useState(0);
   const [notificationToDelete, setNotificationToDelete] = useState<NotificationItem | null>(null);
-  const [selectedMonthYear, setSelectedMonthYear] = useState<string>(
-    `${new Date().getFullYear()}-${(new Date().getMonth() + 1).toString().padStart(2, '0')}`
-  );
+  const [selectedMonthYear, setSelectedMonthYear] = useState<string>("");
 
   const resolvedUserId = user?.user_id || user?.id || user?.employee_id;
   const isElevatedRole = [
@@ -289,7 +290,11 @@ export default function Notifications() {
       const scopeParam = isElevatedRole ? `&scope=${activeScope}` : "&scope=personal";
       const monthParam = selectedMonthYear && selectedMonthYear !== 'all' && !selectedMonthYear.endsWith('-all') ? `&month=${selectedMonthYear}` : '';
       const activeCompanyId = getActiveCompanyId();
-      const companyParam = activeCompanyId ? `&company_id=${encodeURIComponent(activeCompanyId)}` : "";
+      const companyParam = isElevatedRole && companyScope === "all"
+        ? "&company_id=all"
+        : activeCompanyId
+        ? `&company_id=${encodeURIComponent(activeCompanyId)}`
+        : "";
       const res = await fetch(`${API_BASE_URL}/api/notifications?user_id=${encodeURIComponent(resolvedUserId)}&limit=100${typeParam}${unreadParam}${scopeParam}${monthParam}${companyParam}`);
       const data = await res.json();
       if (data.success) {
@@ -308,7 +313,7 @@ export default function Notifications() {
 
   useEffect(() => {
     void fetchNotifications();
-  }, [resolvedUserId, activeTab, activeScope, selectedMonthYear]);
+  }, [resolvedUserId, activeTab, activeScope, selectedMonthYear, companyScope]);
 
   useEffect(() => {
     const onCompanySwitch = () => {
@@ -316,7 +321,7 @@ export default function Notifications() {
     };
     window.addEventListener("rayhar_company_switched", onCompanySwitch);
     return () => window.removeEventListener("rayhar_company_switched", onCompanySwitch);
-  }, [resolvedUserId, activeTab, activeScope, selectedMonthYear]);
+  }, [resolvedUserId, activeTab, activeScope, selectedMonthYear, companyScope]);
 
   // Realtime updates
   useEffect(() => {
@@ -725,7 +730,7 @@ export default function Notifications() {
       </div>
 
       {/* Primary Scope Tabs: Personal vs Management */}
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-0">
         <div className="flex items-center gap-6">
           {isElevatedRole && (
             <>
@@ -763,6 +768,33 @@ export default function Notifications() {
             </>
           )}
         </div>
+
+        {isElevatedRole && activeScope === "team" && (
+          <div className="flex items-center gap-1 pb-2">
+            <button
+              type="button"
+              onClick={() => setCompanyScope("all")}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                companyScope === "all"
+                  ? "bg-[#942392] text-white shadow-xs"
+                  : "bg-muted/60 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              All Companies{companies && companies.length > 1 ? ` (${companies.length})` : ""}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompanyScope("current")}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer truncate max-w-[180px] ${
+                companyScope === "current"
+                  ? "bg-[#942392] text-white shadow-xs"
+                  : "bg-muted/60 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {activeCompany?.name || "Current Company"}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Tabs, Search Bar, and Month Picker */}

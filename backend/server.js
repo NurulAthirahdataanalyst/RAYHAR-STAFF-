@@ -10170,7 +10170,9 @@ app.post("/api/leave-requests/:leaveId/discussions/read", async (req, res) => {
 
 app.get("/api/notifications", async (req, res) => {
   const user_id = safeString(req.query.user_id);
-  const rawCid = req.query.company_id || req.query.companyId || req.companyId;
+  const rawQueryCid = safeString(req.query.company_id || req.query.companyId).toLowerCase();
+  const isAllCompanies = rawQueryCid === "all";
+  const rawCid = isAllCompanies ? null : (req.query.company_id || req.query.companyId || req.companyId);
   const companyId = rawCid ? parseInt(rawCid, 10) : null;
   const limit = parseInt(safeString(req.query.limit) || "50", 10) || 50;
   const offset = parseInt(safeString(req.query.offset) || "0", 10) || 0;
@@ -10208,7 +10210,9 @@ app.get("/api/notifications", async (req, res) => {
 
 app.get("/api/notifications/unread-count", async (req, res) => {
   const user_id = safeString(req.query.user_id);
-  const rawCid = req.query.company_id || req.query.companyId || req.companyId;
+  const rawQueryCid = safeString(req.query.company_id || req.query.companyId).toLowerCase();
+  const isAllCompanies = rawQueryCid === "all";
+  const rawCid = isAllCompanies ? null : (req.query.company_id || req.query.companyId || req.companyId);
   const companyId = rawCid ? parseInt(rawCid, 10) : null;
   if (!user_id) return res.status(400).json({ success: false, error: "user_id required" });
 

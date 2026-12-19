@@ -32,6 +32,7 @@ import {
   MapPin,
   Zap,
   User,
+  X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -120,6 +121,146 @@ export default function Dashboard() {
 
   const [temporaryStaff, setTemporaryStaff] = useState<any[]>(() => initialCache?.temporaryStaff || []);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [myLeaveRequests, setMyLeaveRequests] = useState<any[]>([]);
+  const [dismissedLeaveBanners, setDismissedLeaveBanners] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(`dismissed_leave_banners_${dashboardUserId || "anon"}`);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`dismissed_leave_banners_${dashboardUserId || "anon"}`);
+      setDismissedLeaveBanners(raw ? JSON.parse(raw) : []);
+    } catch {
+      setDismissedLeaveBanners([]);
+    }
+  }, [dashboardUserId]);
+
+  const dismissLeaveBanner = useCallback(
+    (dismissKey: string) => {
+      setDismissedLeaveBanners((prev) => {
+        if (prev.includes(dismissKey)) return prev;
+        const next = [...prev, dismissKey];
+        try {
+          localStorage.setItem(`dismissed_leave_banners_${dashboardUserId || "anon"}`, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    },
+    [dashboardUserId]
+  );
+
+  const fetchMyLeaveBanners = useCallback(async () => {
+    if (!dashboardUserId) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/leave-requests?userId=${encodeURIComponent(dashboardUserId)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.leaveRequests)) {
+        setMyLeaveRequests(data.leaveRequests);
+      }
+    } catch {
+      // Non-blocking banner fetch
+    }
+  }, [dashboardUserId]);
+
+  useEffect(() => {
+    void fetchMyLeaveBanners();
+  }, [fetchMyLeaveBanners, activeCompany?.id]);
+
+  const leaveBannerItems = useMemo(() => {
+    if (!Array.isArray(myLeaveRequests) || myLeaveRequests.length === 0) return [];
+
+    const parseDateSafe = (raw: any): Date | null => {
+      if (!raw) return null;
+      const str = String(raw).trim();
+      const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        const d = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const d = new Date(str);
+      return isNaN(d.getTime()) ? null : d;
+    };
+
+    const formatLeaveDateRange = (startRaw: any, endRaw: any): string => {
+      const startDate = parseDateSafe(startRaw);
+      if (!startDate) return String(startRaw || "");
+      const startText = format(startDate, "do MMMM yyyy");
+      const endDate = parseDateSafe(endRaw);
+      if (endDate && endDate.toDateString() !== startDate.toDateString()) {
+        return `${startText} – ${format(endDate, "do MMMM yyyy")}`;
+      }
+      return startText;
+    };
+
+    const nowMs = Date.now();
+    const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000;
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayTime = todayStart.getTime();
+
+    const isDateWithinToday = (lr: any): boolean => {
+      const startDate = parseDateSafe(lr?.start_date || lr?.tarikhMula);
+      if (!startDate) return false;
+      startDate.setHours(0, 0, 0, 0);
+      const endDate = parseDateSafe(lr?.end_date || lr?.tarikhTamat) || startDate;
+      endDate.setHours(0, 0, 0, 0);
+      return todayTime >= startDate.getTime() && todayTime <= endDate.getTime();
+    };
+
+    return myLeaveRequests
+      .filter((lr: any) => {
+        const status = String(lr?.status || "").trim().toLowerCase();
+        // Explicitly hide rejected / cancelled leaves
+        if (status.includes("reject") || status.includes("cancel")) return false;
+        const isApproved = status === "approved";
+        const isPending = status.includes("pending");
+        if (!isApproved && !isPending) return false;
+        if (isPending) return true;
+
+        // Show Approved banner if today is within the leave period, upcoming, or recently approved (14 days)
+        if (isDateWithinToday(lr)) return true;
+        const startDate = parseDateSafe(lr?.start_date || lr?.tarikhMula);
+        const endDate = parseDateSafe(lr?.end_date || lr?.tarikhTamat) || startDate;
+        const isUpcomingOrToday = Boolean(endDate && endDate.getTime() >= todayTime);
+        const updatedRef = lr?.updated_at || lr?.approved_at || lr?.created_at || lr?.applied_date;
+        const updatedMs = updatedRef ? new Date(updatedRef).getTime() : NaN;
+        const isRecentlyUpdated = !isNaN(updatedMs) && nowMs - updatedMs <= fourteenDaysMs;
+        return isUpcomingOrToday || isRecentlyUpdated;
+      })
+      .sort((a: any, b: any) => {
+        // Prioritize active "Approved & Today" leave banners first
+        const aIsTodayApproved = String(a?.status || "").trim().toLowerCase() === "approved" && isDateWithinToday(a) ? 1 : 0;
+        const bIsTodayApproved = String(b?.status || "").trim().toLowerCase() === "approved" && isDateWithinToday(b) ? 1 : 0;
+        if (bIsTodayApproved !== aIsTodayApproved) return bIsTodayApproved - aIsTodayApproved;
+
+        const timeA = new Date(a?.updated_at || a?.created_at || a?.start_date || 0).getTime() || 0;
+        const timeB = new Date(b?.updated_at || b?.created_at || b?.start_date || 0).getTime() || 0;
+        if (timeB !== timeA) return timeB - timeA;
+        return Number(b?.leave_id || b?.id || 0) - Number(a?.leave_id || a?.id || 0);
+      })
+      .map((lr: any) => {
+        const status = String(lr?.status || "").trim().toLowerCase();
+        const isApproved = status === "approved";
+        const isLeaveToday = isApproved && isDateWithinToday(lr);
+        const kind: "today_approved" | "approved" | "pending" = isLeaveToday
+          ? "today_approved"
+          : isApproved
+          ? "approved"
+          : "pending";
+        const leaveId = String(lr?.leave_id ?? lr?.id ?? `${lr?.start_date || ""}_${lr?.leave_type || ""}`);
+        const dismissKey = `${leaveId}_${kind}`;
+        const dateLabel = formatLeaveDateRange(lr?.start_date || lr?.tarikhMula, lr?.end_date || lr?.tarikhTamat);
+        return { dismissKey, kind, dateLabel };
+      })
+      .filter((item) => Boolean(item.dateLabel) && !dismissedLeaveBanners.includes(item.dismissKey))
+      .slice(0, 2);
+  }, [myLeaveRequests, dismissedLeaveBanners]);
 
   useEffect(() => {
     const handleSidebarChange = () => {
@@ -649,6 +790,7 @@ export default function Dashboard() {
         }
 
         fetchDashboardData(true);
+        void fetchMyLeaveBanners();
         if (["hr_admin", "branch_leader", "managing_director", "operation_manager", "head_of_department", "assure_leader"].includes(role)) {
           fetchWhoOutToday(true);
         }
@@ -659,7 +801,7 @@ export default function Dashboard() {
       clearInterval(interval);
       unsubscribeSse();
     };
-  }, [dashboardUserId, fetchDashboardData, fetchWhoOutToday, role, userBranch]);
+  }, [dashboardUserId, fetchDashboardData, fetchMyLeaveBanners, fetchWhoOutToday, role, userBranch]);
 
   // Refresh dashboard if Attendance.tsx updates sessionStorage (cross-tab sync)
   useEffect(() => {
@@ -695,6 +837,7 @@ export default function Dashboard() {
       bc.onmessage = (event) => {
         if (event.data === "refresh") {
           fetchDashboardData(true);
+          void fetchMyLeaveBanners();
         }
       };
     } catch (e) {
@@ -704,7 +847,7 @@ export default function Dashboard() {
     return () => {
       if (bc) bc.close();
     };
-  }, [fetchDashboardData]);
+  }, [fetchDashboardData, fetchMyLeaveBanners]);
 
   const groupedUpcomingOutstations: any[] = [];
   upcomingOutstations.forEach(a => {
@@ -916,6 +1059,48 @@ export default function Dashboard() {
           >
             Retry
           </Button>
+        </div>
+      )}
+
+      {leaveBannerItems.length > 0 && (
+        <div className="space-y-2">
+          {leaveBannerItems.map((banner) => (
+            <div
+              key={banner.dismissKey}
+              className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border shadow-xs transition-all duration-200 animate-in fade-in slide-in-from-top-1 ${
+                banner.kind === "today_approved"
+                  ? "bg-emerald-50/95 dark:bg-emerald-950/40 border-emerald-200/90 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200"
+                  : banner.kind === "approved"
+                  ? "bg-sky-50/90 dark:bg-sky-950/35 border-sky-200/80 dark:border-sky-800/60 text-sky-700 dark:text-sky-300"
+                  : "bg-amber-50/90 dark:bg-amber-950/35 border-amber-200/80 dark:border-amber-800/60 text-amber-800 dark:text-amber-300"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => navigate("/leave")}
+                className="text-left text-xs sm:text-sm font-semibold tracking-tight hover:underline cursor-pointer flex-1 min-w-0 flex items-center gap-2"
+              >
+                {banner.kind === "today_approved" && (
+                  <CalendarCheck className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                )}
+                <span>
+                  {banner.kind === "today_approved"
+                    ? "Your leave is today! Your leave has been approved. Enjoy your day off, take some time to relax, and have a safe and enjoyable break."
+                    : banner.kind === "approved"
+                    ? `Your Leave Request on “${banner.dateLabel}” has been Approved!!!`
+                    : `Your Leave Request on “${banner.dateLabel}” pending approval!!!`}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => dismissLeaveBanner(banner.dismissKey)}
+                aria-label="Dismiss leave status notification"
+                className="shrink-0 p-1 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
         </div>
       )}
 
