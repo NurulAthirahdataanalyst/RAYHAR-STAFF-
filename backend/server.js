@@ -2393,9 +2393,17 @@ function getEffectiveCompanyIdSql(profileAlias = "p") {
   )`;
 }
 
-function getEffectiveAnnualEntitlementSql(profileAlias = "p") {
+function getEffectiveAnnualEntitlementSql(profileAlias = "p", targetYearSql = "EXTRACT(YEAR FROM CURRENT_DATE)::int") {
   const p = toSafeSqlColumn(profileAlias);
+  const yr = String(targetYearSql || "EXTRACT(YEAR FROM CURRENT_DATE)::int");
   return `(CASE
+    WHEN (${yr})::int >= 2027 AND ${p}.join_date IS NOT NULL THEN
+      CASE
+        WHEN ${p}.join_date::date > MAKE_DATE((${yr})::int, 1, 1) THEN 8
+        WHEN EXTRACT(YEAR FROM AGE(MAKE_DATE((${yr})::int, 1, 1), ${p}.join_date::date)) < 2 THEN 8
+        WHEN EXTRACT(YEAR FROM AGE(MAKE_DATE((${yr})::int, 1, 1), ${p}.join_date::date)) < 5 THEN 12
+        ELSE 16
+      END
     WHEN COALESCE(${p}.custom_leave_allocation, FALSE) = TRUE AND ${p}.annual_leave_entitlement IS NOT NULL
     THEN ${p}.annual_leave_entitlement
     ELSE COALESCE(
@@ -2406,9 +2414,17 @@ function getEffectiveAnnualEntitlementSql(profileAlias = "p") {
   END)::float`;
 }
 
-function getEffectiveMedicalEntitlementSql(profileAlias = "p") {
+function getEffectiveMedicalEntitlementSql(profileAlias = "p", targetYearSql = "EXTRACT(YEAR FROM CURRENT_DATE)::int") {
   const p = toSafeSqlColumn(profileAlias);
+  const yr = String(targetYearSql || "EXTRACT(YEAR FROM CURRENT_DATE)::int");
   return `(CASE
+    WHEN (${yr})::int >= 2027 AND ${p}.join_date IS NOT NULL THEN
+      CASE
+        WHEN ${p}.join_date::date > MAKE_DATE((${yr})::int, 1, 1) THEN 14
+        WHEN EXTRACT(YEAR FROM AGE(MAKE_DATE((${yr})::int, 1, 1), ${p}.join_date::date)) < 2 THEN 14
+        WHEN EXTRACT(YEAR FROM AGE(MAKE_DATE((${yr})::int, 1, 1), ${p}.join_date::date)) < 5 THEN 18
+        ELSE 22
+      END
     WHEN COALESCE(${p}.custom_leave_allocation, FALSE) = TRUE AND ${p}.medical_leave_entitlement IS NOT NULL
     THEN ${p}.medical_leave_entitlement
     ELSE COALESCE(
@@ -5207,8 +5223,8 @@ app.get("/api/leave-entitlements", async (req, res) => {
         p.branch,
         p.department,
         COALESCE(lr.annual_days_used, 0) AS annual_days_used,
-        (${getEffectiveAnnualEntitlementSql("p")} + COALESCE(adj.total_adjustment, 0)) AS total_entitled,
-        GREATEST((${getEffectiveAnnualEntitlementSql("p")} + COALESCE(adj.total_adjustment, 0)) - COALESCE(lr.annual_days_used, 0), 0) AS balance,
+        (${getEffectiveAnnualEntitlementSql("p", String(targetYear))} + COALESCE(adj.total_adjustment, 0)) AS total_entitled,
+        GREATEST((${getEffectiveAnnualEntitlementSql("p", String(targetYear))} + COALESCE(adj.total_adjustment, 0)) - COALESCE(lr.annual_days_used, 0), 0) AS balance,
         COALESCE(lr.pending_count, 0) AS pending,
         CASE
           WHEN COALESCE(lr.pending_count, 0) > 0 THEN 'Pending'
@@ -5309,7 +5325,7 @@ async function getAnnualLeaveBalanceForUser(userId, targetYear = null) {
   try {
     const resolvedYear = parseInt(String(targetYear || ""), 10) || new Date().getFullYear();
     const [profile] = await pool.query(
-      `SELECT ${getEffectiveAnnualEntitlementSql("p")} AS annual_leave_entitlement FROM profiles p WHERE p.user_id = ? LIMIT 1`,
+      `SELECT ${getEffectiveAnnualEntitlementSql("p", String(resolvedYear))} AS annual_leave_entitlement FROM profiles p WHERE p.user_id = ? LIMIT 1`,
       [userId]
     );
     if (!profile.length) return null;
@@ -5360,7 +5376,7 @@ app.get(["/api/profiles/:userId/leave-balance", "/api/leave-balance/:userId"], a
     const compFilter = getCompanyUserSqlFilter(req, "p.user_id");
     // 1. Get Base Entitlements
     const [profile] = await pool.query(
-      `SELECT ${getEffectiveAnnualEntitlementSql("p")} AS annual_leave_entitlement, ${getEffectiveMedicalEntitlementSql("p")} AS medical_leave_entitlement FROM profiles p WHERE p.user_id = ? ${compFilter}`,
+      `SELECT ${getEffectiveAnnualEntitlementSql("p", String(requestedYear))} AS annual_leave_entitlement, ${getEffectiveMedicalEntitlementSql("p", String(requestedYear))} AS medical_leave_entitlement FROM profiles p WHERE p.user_id = ? ${compFilter}`,
       [userId]
     );
     if (!profile.length) {
@@ -10864,9 +10880,24 @@ app.post("/api/employees/:userId/today-attendance", async (req, res) => {
 app.get("/api/employees/:userId/analytics", async (req, res) => {
   const userId = safeString(req.params.userId);
   try {
+    const month = safeString(req.query.month);
+    const year = safeString(req.query.year);
+    const now = new Date();
+
+    const {
+      yearNum,
+      targetMonthPrefix,
+      monthDate,
+      isFutureMonth,
+      isCurrentMonth,
+      isFutureYear,
+      isCurrentYear,
+      yearsToFetch,
+    } = resolveAnalyticsPeriod(month, year, now);
+
     const compFilter = getCompanyUserSqlFilter(req, "p.user_id");
     const [empRows] = await pool.query(
-      `SELECT p.*, ${getEffectiveAnnualEntitlementSql("p")} AS effective_annual_entitlement, ${getEffectiveMedicalEntitlementSql("p")} AS effective_medical_entitlement FROM profiles p WHERE p.user_id = ? ${compFilter}`,
+      `SELECT p.*, ${getEffectiveAnnualEntitlementSql("p", String(yearNum))} AS effective_annual_entitlement, ${getEffectiveMedicalEntitlementSql("p", String(yearNum))} AS effective_medical_entitlement FROM profiles p WHERE p.user_id = ? ${compFilter}`,
       [userId]
     );
     if (empRows.length === 0) {
@@ -10896,21 +10927,6 @@ app.get("/api/employees/:userId/analytics", async (req, res) => {
       });
     }
     const employee = empRows[0];
-
-    const month = safeString(req.query.month);
-    const year = safeString(req.query.year);
-    const now = new Date();
-
-    const {
-      yearNum,
-      targetMonthPrefix,
-      monthDate,
-      isFutureMonth,
-      isCurrentMonth,
-      isFutureYear,
-      isCurrentYear,
-      yearsToFetch,
-    } = resolveAnalyticsPeriod(month, year, now);
 
     const currentMonthStart = startOfMonth(monthDate);
     const currentMonthEnd = endOfMonth(monthDate);
@@ -17364,7 +17380,7 @@ app.get("/api/workforce-stats", async (req, res) => {
          p.department as dept,
          p.branch,
          COALESCE(lr.annual_days_used, 0) as taken,
-         CAST(${getEffectiveAnnualEntitlementSql("p")} AS NUMERIC) + CAST(COALESCE(adj.total_adjustment, 0) AS NUMERIC) as total
+         CAST(${getEffectiveAnnualEntitlementSql("p", String(requestedYear))} AS NUMERIC) + CAST(COALESCE(adj.total_adjustment, 0) AS NUMERIC) as total
        FROM profiles p
        LEFT JOIN (
          SELECT employee_id, SUM(adjustment_days) as total_adjustment 
@@ -17727,8 +17743,8 @@ app.get("/api/reports/workforce-leave-balance", async (req, res) => {
     // 1. Fetch Profiles
     const [profiles] = await pool.query(
       `SELECT p.user_id, p.full_name, p.branch, p.department, p.role as position,
-              ${getEffectiveAnnualEntitlementSql("p")} as annual_entitlement,
-              ${getEffectiveMedicalEntitlementSql("p")} as medical_entitlement,
+              ${getEffectiveAnnualEntitlementSql("p", String(requestedYear))} as annual_entitlement,
+              ${getEffectiveMedicalEntitlementSql("p", String(requestedYear))} as medical_entitlement,
               5 as emergency_entitlement
        FROM profiles p
        ${profileFilter}
