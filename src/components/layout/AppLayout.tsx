@@ -682,7 +682,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="flex flex-col lg:flex-row gap-4 lg:gap-8 items-start relative w-full">
             
             {/* Ruang Kerja Utama (70% - 90%) */}
-            <div className="flex-1 min-w-0 transition-all duration-500 ease-in-out w-full">
+            <div className="flex-1 min-w-0 w-full">
               {useStickyPageHeader && (
                 <PageHeader sticky showSeparator isScrolled={isMainScrolled} />
               )}
