@@ -108,8 +108,8 @@ function toProperCase(str: string): string {
 
 const modules = [
   {
-    title: "Annual Leave Allocation",
-    description: "Set each employee's base entitlement for the leave year according to role, policy, or grade.",
+    title: "Leave Allocation",
+    description: "Allocate yearly entitlements for Annual & Emergency, Medical, and Replacement Leave by tenure policy or per employee.",
     icon: CalendarRange,
     tone: "bg-sky-500/10 text-sky-600",
   },
@@ -169,6 +169,8 @@ export default function LeaveEntitlementManagement() {
   let activeModule = rawModule ? rawModule.replace(/-/g, ' ') : null;
   if (activeModule === "Leave Balance History") {
     activeModule = "Leave Activity History";
+  } else if (activeModule === "Annual Leave Allocation") {
+    activeModule = "Leave Allocation";
   }
 
   const setActiveModule = (moduleName: string | null) => {
@@ -181,10 +183,10 @@ export default function LeaveEntitlementManagement() {
   const [employees, setEmployees] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const annualModule = modules.find((m) => m.title === "Annual Leave Allocation");
+  const annualModule = modules.find((m) => m.title === "Leave Allocation");
   const replacementModule = modules.find((m) => m.title === "Replacement Leave Validation");
   
-  const otherModules = modules.filter((m) => m.title !== "Annual Leave Allocation" && m.title !== "Replacement Leave Validation" && m.title !== "Special Leave Credits");
+  const otherModules = modules.filter((m) => m.title !== "Leave Allocation" && m.title !== "Replacement Leave Validation" && m.title !== "Special Leave Credits");
 
   const fetchEmployees = async () => {
     setLoading(true);
@@ -341,8 +343,8 @@ export default function LeaveEntitlementManagement() {
       ) : (
         // ACTIVE MODULE VIEWS
         <div className="animate-in slide-in-from-bottom duration-300">
-          {activeModule === "Annual Leave Allocation" && (
-            <AnnualLeaveAllocationForm
+          {activeModule === "Leave Allocation" && (
+            <LeaveAllocationForm
               employees={employees}
               onCancel={() => setActiveModule(null)}
               onRefresh={fetchEmployees}
@@ -550,7 +552,89 @@ function CustomDatePicker({ value, onChange, placeholder, disabled }: { value: s
 }
 
 
-function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: any[]; onCancel: () => void; onRefresh?: () => void; }) {
+type AllocationLeaveTypeOption = "Annual & Emergency Leave" | "Medical Leave" | "Replacement Leave";
+
+const ALLOCATION_LEAVE_TYPE_META: Record<
+  AllocationLeaveTypeOption,
+  {
+    apiLeaveType: string;
+    balanceKey: "annual" | "medical" | "replacement";
+    defaultFallback: number;
+    supportsTenurePolicy: boolean;
+    policySummary: string;
+  }
+> = {
+  "Annual & Emergency Leave": {
+    apiLeaveType: "Annual Leave",
+    balanceKey: "annual",
+    defaultFallback: 14,
+    supportsTenurePolicy: true,
+    policySummary: "< 2 yrs: 8d · 2–5 yrs: 12d · 5+ yrs: 16d",
+  },
+  "Medical Leave": {
+    apiLeaveType: "Sick Leave",
+    balanceKey: "medical",
+    defaultFallback: 14,
+    supportsTenurePolicy: true,
+    policySummary: "< 2 yrs: 14d · 2–5 yrs: 18d · 5+ yrs: 22d",
+  },
+  "Replacement Leave": {
+    apiLeaveType: "Replacement Leave",
+    balanceKey: "replacement",
+    defaultFallback: 0,
+    supportsTenurePolicy: false,
+    policySummary: "Ad-hoc earned credits (valid 90 days)",
+  },
+};
+
+function getServiceYearsAsOfJan1(joinDateRaw: string | null | undefined, targetYear: number): number | null {
+  if (!joinDateRaw) return null;
+  const match = String(joinDateRaw).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  let y: number;
+  let mo: number;
+  let d: number;
+  if (match) {
+    y = Number(match[1]);
+    mo = Number(match[2]) - 1;
+    d = Number(match[3]);
+  } else {
+    const parsed = new Date(joinDateRaw);
+    if (Number.isNaN(parsed.getTime())) return null;
+    y = parsed.getFullYear();
+    mo = parsed.getMonth();
+    d = parsed.getDate();
+  }
+  const ref = new Date(targetYear, 0, 1);
+  const jd = new Date(y, mo, d);
+  if (jd > ref) return 0;
+  let fullYears = targetYear - y;
+  if (mo > 0 || d > 1) fullYears -= 1;
+  const lastAnniv = new Date(y + fullYears, mo, d);
+  const nextAnniv = new Date(y + fullYears + 1, mo, d);
+  const frac = (ref.getTime() - lastAnniv.getTime()) / Math.max(1, nextAnniv.getTime() - lastAnniv.getTime());
+  return Math.max(0, Number((fullYears + frac).toFixed(1)));
+}
+
+function getPolicyEntitlementByTenure(
+  leaveType: AllocationLeaveTypeOption,
+  serviceYears: number | null,
+  fallbackDays: number
+): number {
+  if (serviceYears === null) return roundLeaveDays(fallbackDays, 0);
+  if (leaveType === "Annual & Emergency Leave") {
+    if (serviceYears < 2) return 8;
+    if (serviceYears < 5) return 12;
+    return 16;
+  }
+  if (leaveType === "Medical Leave") {
+    if (serviceYears < 2) return 14;
+    if (serviceYears < 5) return 18;
+    return 22;
+  }
+  return roundLeaveDays(fallbackDays, 0);
+}
+
+function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: any[]; onCancel: () => void; onRefresh?: () => void; }) {
   const { user } = useAuth();
   const adminName = user?.full_name || user?.name;
   const performedByStr = adminName ? `HR Admin - ${adminName}` : 'HR Admin';
@@ -560,9 +644,18 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
   const [selectedBranch, setSelectedBranch] = useState("All");
   const [selectedDept, setSelectedDept] = useState("All");
   const [search, setSearch] = useState("");
+  const [selectedLeaveType, setSelectedLeaveType] = useState<AllocationLeaveTypeOption>("Annual & Emergency Leave");
+  const [companyDefaults, setCompanyDefaults] = useState<{ annual: number; medical: number; replacement: number }>({
+    annual: 14,
+    medical: 14,
+    replacement: 0,
+  });
   const [leaveDays, setLeaveDays] = useState(14);
+  const [customDaysMap, setCustomDaysMap] = useState<Record<string, number>>({});
   const [leaveYear, setLeaveYear] = useState(() => String(new Date().getFullYear()));
-  const [yearEntitlementMap, setYearEntitlementMap] = useState<Record<string, number>>({});
+  const [yearEntitlementMap, setYearEntitlementMap] = useState<
+    Record<string, { annual: number; medical: number; replacement: number }>
+  >({});
   const [loadingYearData, setLoadingYearData] = useState(false);
   const [empSearchOpen, setEmpSearchOpen] = useState(false);
   const [empSearchText, setEmpSearchText] = useState("");
@@ -570,7 +663,9 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
   const [carryToYear, setCarryToYear] = useState<string>(new Date().getFullYear().toString());
   const [isAllocating, setIsAllocating] = useState(false);
 
-  // Fetch each employee's current annual entitlement for the selected Leave Year
+  const leaveTypeMeta = ALLOCATION_LEAVE_TYPE_META[selectedLeaveType];
+
+  // Fetch each employee's current entitlements (Annual, Medical, Replacement) for the selected Leave Year
   useEffect(() => {
     let cancelled = false;
     const targetYear = parseInt(leaveYear, 10) || new Date().getFullYear();
@@ -579,11 +674,15 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
       .then((r) => r.json())
       .then((d) => {
         if (cancelled) return;
-        const map: Record<string, number> = {};
+        const map: Record<string, { annual: number; medical: number; replacement: number }> = {};
         if (d?.success && Array.isArray(d.employees)) {
           d.employees.forEach((emp: any) => {
-            if (emp?.user_id && emp?.annual?.entitlement !== undefined && emp?.annual?.entitlement !== null) {
-              map[emp.user_id] = roundLeaveDays(emp.annual.entitlement);
+            if (emp?.user_id) {
+              map[emp.user_id] = {
+                annual: roundLeaveDays(emp?.annual?.entitlement ?? 14),
+                medical: roundLeaveDays(emp?.medical?.entitlement ?? 14),
+                replacement: roundLeaveDays(emp?.replacement?.entitlement ?? 0),
+              };
             }
           });
         }
@@ -607,13 +706,39 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
       .then((d) => {
         if (d?.success && Array.isArray(d.leave_types)) {
           const annual = d.leave_types.find((l: any) => l.leave_type === "Annual Leave");
-          if (annual && annual.default_entitlement_days !== undefined && annual.default_entitlement_days !== null) {
-            setLeaveDays(Number(annual.default_entitlement_days));
-          }
+          const sick = d.leave_types.find((l: any) => l.leave_type === "Sick Leave");
+          const replacement = d.leave_types.find((l: any) => l.leave_type === "Replacement Leave");
+          const nextDefaults = {
+            annual: annual?.default_entitlement_days !== undefined && annual?.default_entitlement_days !== null ? Number(annual.default_entitlement_days) : 14,
+            medical: sick?.default_entitlement_days !== undefined && sick?.default_entitlement_days !== null ? Number(sick.default_entitlement_days) : 14,
+            replacement: replacement?.default_entitlement_days !== undefined && replacement?.default_entitlement_days !== null ? Number(replacement.default_entitlement_days) : 0,
+          };
+          setCompanyDefaults(nextDefaults);
+          setLeaveDays(nextDefaults.annual);
         }
       })
       .catch(() => {});
   }, []);
+
+  const handleLeaveTypeChange = (nextType: AllocationLeaveTypeOption) => {
+    setSelectedLeaveType(nextType);
+    const meta = ALLOCATION_LEAVE_TYPE_META[nextType];
+    setLeaveDays(companyDefaults[meta.balanceKey] ?? meta.defaultFallback);
+    setCustomDaysMap({});
+  };
+
+  const getEmployeeCurrentYearEnt = (emp: any) => {
+    const fromYear = yearEntitlementMap[emp.user_id];
+    if (fromYear) return fromYear[leaveTypeMeta.balanceKey];
+    if (leaveTypeMeta.balanceKey === "annual") return roundLeaveDays(Number(emp.annual_leave_entitlement ?? 14));
+    if (leaveTypeMeta.balanceKey === "medical") return roundLeaveDays(Number(emp.medical_leave_entitlement ?? 14));
+    return 0;
+  };
+
+  const getEmployeeNewDays = (emp: any) => {
+    if (customDaysMap[emp.user_id] !== undefined) return customDaysMap[emp.user_id];
+    return leaveDays;
+  };
 
   // Mode 2: OT convert state variables
   const [selectedEmp, setSelectedEmp] = useState<any | null>(null);
@@ -648,26 +773,45 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
     const uniqueBranches = ["All", ...new Set(employees.map(e => e.branch).filter(Boolean))];
   const uniqueDepts = ["All", ...new Set(employees.map(e => e.department).filter(Boolean))];
 
+  const handleAutoFillByTenure = () => {
+    if (!leaveTypeMeta.supportsTenurePolicy) return;
+    const targetYearNum = parseInt(leaveYear, 10) || new Date().getFullYear();
+    const nextMap: Record<string, number> = { ...customDaysMap };
+    let missingJoinDateCount = 0;
+
+    filtered.forEach((emp) => {
+      const yrs = getServiceYearsAsOfJan1(emp.join_date, targetYearNum);
+      if (yrs === null) missingJoinDateCount += 1;
+      nextMap[emp.user_id] = getPolicyEntitlementByTenure(selectedLeaveType, yrs, leaveDays);
+    });
+
+    setCustomDaysMap(nextMap);
+    toast({
+      title: `Tenure Policy Applied (${targetYearNum})`,
+      description:
+        missingJoinDateCount > 0
+          ? `Auto-filled ${filtered.length} employees for ${selectedLeaveType} as of 1 Jan ${targetYearNum}. ${missingJoinDateCount} staff without a join date kept ${formatLeaveBalance(leaveDays)}.`
+          : `Auto-filled ${filtered.length} employees for ${selectedLeaveType} based on years of service as of 1 Jan ${targetYearNum}.`,
+    });
+  };
+
   const handleGrant = async () => {
     if (isAllocating || loadingYearData || filtered.length === 0) return;
     setIsAllocating(true);
     try {
       const targetYearNum = parseInt(leaveYear, 10) || new Date().getFullYear();
       const updates = filtered.map((emp) => {
-        const baseEntitlement = Number(emp.annual_leave_entitlement ?? 14);
-        const currentAllocated =
-          yearEntitlementMap[emp.user_id] !== undefined
-            ? yearEntitlementMap[emp.user_id]
-            : roundLeaveDays(baseEntitlement);
-        const delta = roundLeaveDays(leaveDays - currentAllocated);
-        return { emp, currentAllocated, delta };
+        const currentAllocated = getEmployeeCurrentYearEnt(emp);
+        const targetDays = roundLeaveDays(getEmployeeNewDays(emp), 0);
+        const delta = roundLeaveDays(targetDays - currentAllocated);
+        return { emp, currentAllocated, targetDays, delta };
       });
 
       const changedUpdates = updates.filter((u) => u.delta !== 0);
       if (changedUpdates.length === 0) {
         toast({
           title: "Already Up to Date",
-          description: `All ${filtered.length} selected employees already have ${formatLeaveBalance(leaveDays)} allocated for ${targetYearNum}.`,
+          description: `All ${filtered.length} selected employees already match the target ${selectedLeaveType} allocation for ${targetYearNum}.`,
         });
         onCancel();
         return;
@@ -679,9 +823,9 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              leaveType: "Annual Leave",
+              leaveType: leaveTypeMeta.apiLeaveType,
               adjustmentDays: delta,
-              reason: `Annual Base Allocation (${targetYearNum})`,
+              reason: `${selectedLeaveType} Allocation (${targetYearNum})`,
               approvedBy: "HR Admin",
               year: targetYearNum,
             }),
@@ -694,23 +838,23 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
         })
       );
 
-      changedUpdates.forEach(({ emp, currentAllocated, delta }) => {
+      changedUpdates.forEach(({ emp, currentAllocated, targetDays, delta }) => {
         appendHistoryLog(
           buildHistoryLog({
             employee_id: emp.user_id,
             employee_name: emp.full_name,
             branch: emp.branch || "HQ",
             department: emp.department || "",
-            leave_type: "Annual & Emergency Leave",
-            action: `Annual Leave Allocation (${targetYearNum})`,
+            leave_type: selectedLeaveType,
+            action: `${selectedLeaveType} Allocation (${targetYearNum})`,
             action_type: "Initial Allocation",
             previous_balance: currentAllocated,
             adjustment: delta,
-            new_balance: leaveDays,
-            reason: `Base annual entitlement for ${targetYearNum}`,
+            new_balance: targetDays,
+            reason: `Base ${selectedLeaveType.toLowerCase()} entitlement for ${targetYearNum}`,
             performed_by: performedByStr,
             performed_role: "HR Admin",
-            source_module: "Annual Leave Allocation",
+            source_module: "Leave Allocation",
           })
         );
       });
@@ -723,12 +867,12 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
       if (onRefresh) await onRefresh();
 
       toast({
-        title: "Annual Leave Allocated",
-        description: `Successfully set ${targetYearNum} Annual Leave allocation to ${formatLeaveBalance(leaveDays)} for ${results.length} employee${results.length > 1 ? "s" : ""}.`,
+        title: `${selectedLeaveType} Allocated`,
+        description: `Successfully updated ${targetYearNum} ${selectedLeaveType} allocation for ${results.length} employee${results.length > 1 ? "s" : ""}.`,
       });
       onCancel();
     } catch (err) {
-      console.error("Failed to allocate annual leave:", err);
+      console.error("Failed to allocate leave:", err);
       toast({
         title: "Allocation Failed",
         description: err instanceof Error ? err.message : "Failed to update leave allocation in database.",
@@ -814,8 +958,8 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
           <CalendarRange className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Annual Leave Allocation</CardTitle>
-          <CardDescription className="text-xs text-white/80 font-medium">Setup or reset the annual base leave days for your staff.</CardDescription>
+          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Leave Allocation</CardTitle>
+          <CardDescription className="text-xs text-white/80 font-medium">Setup or update yearly entitlements for Annual & Emergency, Medical, and Replacement Leave.</CardDescription>
         </div>
       </CardHeader>
       <CardContent className="space-y-4 pt-2">
@@ -850,8 +994,26 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
           // MODE 1: BASE ENTITLEMENT ALLOCATION
           <>
             <div>
-              <h4 className="text-xs font-black uppercase tracking-wider text-foreground mb-3 border-b pb-1">Allocation Config</h4>
-              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b pb-1">
+                <h4 className="text-xs font-black uppercase tracking-wider text-foreground">Allocation Config</h4>
+                <span className="text-[11px] font-semibold text-muted-foreground">
+                  Policy: {leaveTypeMeta.policySummary}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 items-end">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-bold">Leave Type</Label>
+                  <Select value={selectedLeaveType} onValueChange={(v) => handleLeaveTypeChange(v as AllocationLeaveTypeOption)}>
+                    <SelectTrigger className="bg-card h-9 text-xs font-bold">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Annual & Emergency Leave">Annual &amp; Emergency Leave</SelectItem>
+                      <SelectItem value="Medical Leave">Medical Leave</SelectItem>
+                      <SelectItem value="Replacement Leave">Replacement Leave</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="space-y-1.5">
                   <Label className="text-sm font-bold">Leave Year</Label>
                   <YearPopover 
@@ -859,23 +1021,42 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
                     onSelectYear={(y) => {
                       const newY = y || new Date().getFullYear().toString();
                       setLeaveYear(newY);
+                      setCustomDaysMap({});
                       if (newY === carryToYear) setCarryToYear(String(Number(newY) + 1));
                     }}
                     minYear={new Date().getFullYear()}
-                      className="w-full h-8 px-3 appearance-none flex items-center justify-between bg-card border border-input text-foreground text-xs font-bold rounded-md shadow-sm outline-none cursor-pointer tracking-wider"
-                    />
+                    className="w-full h-9 px-3 appearance-none flex items-center justify-between bg-card border border-input text-foreground text-xs font-bold rounded-md shadow-sm outline-none cursor-pointer tracking-wider"
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-bold">Base Entitlement (Days)</Label>
+                  <Label className="text-sm font-bold">Default / Bulk Days</Label>
                   <Input
                     type="number"
                     min={0}
                     step={0.5}
                     value={leaveDays}
-                    onChange={(e) => setLeaveDays(roundLeaveDays(e.target.value, 0))}
+                    onChange={(e) => {
+                      setLeaveDays(roundLeaveDays(e.target.value, 0));
+                      setCustomDaysMap({});
+                    }}
                     className="bg-card text-xs h-9 font-bold"
                   />
                 </div>
+                {leaveTypeMeta.supportsTenurePolicy && (
+                  <div className="space-y-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleAutoFillByTenure}
+                      disabled={filtered.length === 0}
+                      className="w-full h-9 text-xs font-black border-[#942392]/40 text-[#942392] hover:bg-[#942392]/10 gap-1.5"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      Auto-Fill by Tenure Policy
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1055,37 +1236,82 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
             </div>
 
             <div>
-              <div className="flex justify-between items-center mb-3">
-                <h4 className="text-xs font-black uppercase tracking-wider text-foreground">Matching Employees ({filtered.length})</h4>
+              <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <h4 className="text-xs font-black uppercase tracking-wider text-foreground">
+                  Matching Employees ({filtered.length}) — {selectedLeaveType}
+                </h4>
+                {Object.keys(customDaysMap).length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setCustomDaysMap({})}
+                    className="h-7 text-[11px] font-bold text-muted-foreground hover:text-foreground"
+                  >
+                    Reset all to {formatLeaveBalance(leaveDays)}
+                  </Button>
+                )}
               </div>
-              <div className="border rounded-md max-h-60 overflow-y-auto bg-card">
+              <div className="border rounded-md max-h-72 overflow-y-auto bg-card">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[120px]">Employee ID</TableHead>
+                      <TableHead className="w-[100px]">Employee ID</TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Branch</TableHead>
                       <TableHead>Department</TableHead>
+                      <TableHead className="text-right">Tenure (1 Jan {leaveYear})</TableHead>
                       <TableHead className="text-right">Current ({leaveYear})</TableHead>
-                      <TableHead className="text-right">New ({leaveYear})</TableHead>
+                      <TableHead className="text-right w-[130px]">New ({leaveYear})</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {filtered.map((emp) => {
-                      const currentYearEnt =
-                        yearEntitlementMap[emp.user_id] !== undefined
-                          ? yearEntitlementMap[emp.user_id]
-                          : roundLeaveDays(Number(emp.annual_leave_entitlement ?? 14));
+                      const targetYearNum = parseInt(leaveYear, 10) || new Date().getFullYear();
+                      const serviceYrs = getServiceYearsAsOfJan1(emp.join_date, targetYearNum);
+                      const currentYearEnt = getEmployeeCurrentYearEnt(emp);
+                      const rowNewDays = getEmployeeNewDays(emp);
+                      const isModified = roundLeaveDays(rowNewDays - currentYearEnt) !== 0;
                       return (
                         <TableRow key={emp.user_id}>
                           <TableCell className="font-medium text-xs">{emp.user_id}</TableCell>
                           <TableCell className="text-sm font-bold">{emp.full_name}</TableCell>
                           <TableCell className="text-xs">{emp.branch}</TableCell>
                           <TableCell className="text-xs">{emp.department || "-"}</TableCell>
+                          <TableCell className="text-right text-xs">
+                            {serviceYrs !== null ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-foreground font-semibold text-[11px]">
+                                {serviceYrs.toFixed(1)} yrs
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 font-semibold text-[10px]">
+                                No join date
+                              </span>
+                            )}
+                          </TableCell>
                           <TableCell className="text-right text-xs font-semibold text-muted-foreground">
                             {loadingYearData ? "..." : formatLeaveBalance(currentYearEnt)}
                           </TableCell>
-                          <TableCell className="text-right text-xs font-black text-[#942392]">{formatLeaveBalance(leaveDays)}</TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <Input
+                                type="number"
+                                min={0}
+                                step={0.5}
+                                value={rowNewDays}
+                                onChange={(e) => {
+                                  const nextVal = roundLeaveDays(e.target.value, 0);
+                                  setCustomDaysMap((prev) => ({ ...prev, [emp.user_id]: nextVal }));
+                                }}
+                                className={`w-20 h-7 text-right text-xs font-black px-2 ${
+                                  isModified
+                                    ? "border-[#942392] text-[#942392] bg-[#942392]/5"
+                                    : "text-foreground"
+                                }`}
+                              />
+                              <span className="text-[11px] font-semibold text-muted-foreground">d</span>
+                            </div>
+                          </TableCell>
                         </TableRow>
                       );
                     })}
@@ -1096,9 +1322,9 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
 
             <div className="flex justify-end gap-3 border-t pt-4">
               <Button variant="outline" size="sm" onClick={onCancel} disabled={isAllocating} className="text-xs uppercase font-black tracking-wider">Cancel</Button>
-              <Button size="sm" onClick={handleGrant} disabled={isAllocating || loadingYearData || filtered.length === 0} className="bg-sky-600 hover:bg-sky-700 text-white text-xs uppercase font-black tracking-wider">
+              <Button size="sm" onClick={handleGrant} disabled={isAllocating || loadingYearData || filtered.length === 0} className="bg-[#942392] hover:bg-[#7b0d75] text-white text-xs uppercase font-black tracking-wider">
                 {isAllocating ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : null}
-                Allocate Base Leave
+                Allocate {selectedLeaveType}
               </Button>
             </div>
           </>
