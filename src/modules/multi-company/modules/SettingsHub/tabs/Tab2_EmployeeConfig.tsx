@@ -190,7 +190,7 @@ export const Tab2_EmployeeConfig: React.FC = () => {
         mode: 'initial',
         changes: [
           { leave_type: 'Annual & Emergency Leave', previous_balance: 0, new_balance: annualLeaveDays.trim() !== '' ? Number(annualLeaveDays) : 0 },
-          { leave_type: 'Medical Leave', previous_balance: 0, new_balance: medicalLeaveDays.trim() !== '' ? Number(medicalLeaveDays) : 0 },
+          { leave_type: 'Sick Leave', previous_balance: 0, new_balance: medicalLeaveDays.trim() !== '' ? Number(medicalLeaveDays) : 0 },
           { leave_type: 'Replacement Leave', previous_balance: 0, new_balance: replacementLeaveDays.trim() !== '' ? Number(replacementLeaveDays) : 0 },
           { leave_type: 'Unpaid Leave', previous_balance: 0, new_balance: unpaidLeaveDays.trim() !== '' ? Number(unpaidLeaveDays) : 0 },
         ],
@@ -420,7 +420,7 @@ export const Tab2_EmployeeConfig: React.FC = () => {
 
                   <div className="flex flex-col justify-between gap-1.5">
                     <Label className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white">
-                      Medical Leave
+                      Sick Leave
                     </Label>
                     <div className="relative">
                       <Input

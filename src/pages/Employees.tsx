@@ -1026,7 +1026,7 @@ export default function Employees() {
           mode: "initial",
           changes: [
             { leave_type: "Annual & Emergency Leave", previous_balance: 0, new_balance: signupAnnualLeave.trim() !== "" ? Number(signupAnnualLeave) : 0 },
-            { leave_type: "Medical Leave", previous_balance: 0, new_balance: signupMedicalLeave.trim() !== "" ? Number(signupMedicalLeave) : 0 },
+            { leave_type: "Sick Leave", previous_balance: 0, new_balance: signupMedicalLeave.trim() !== "" ? Number(signupMedicalLeave) : 0 },
             { leave_type: "Replacement Leave", previous_balance: 0, new_balance: signupReplacementLeave.trim() !== "" ? Number(signupReplacementLeave) : 0 },
             { leave_type: "Unpaid Leave", previous_balance: 0, new_balance: signupUnpaidLeave.trim() !== "" ? Number(signupUnpaidLeave) : 0 },
           ],
@@ -2561,7 +2561,7 @@ export default function Employees() {
 
                   <div className="flex flex-col justify-between gap-1.5">
                     <Label htmlFor="signup-medical-leave" className="text-[10px] font-black uppercase tracking-wider leading-tight text-foreground">
-                      Medical Leave
+                      Sick Leave
                     </Label>
                     <div className="relative">
                       <Input

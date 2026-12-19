@@ -195,7 +195,7 @@ export const EmployeesRequiringAttentionCard = ({ data = [], variant = 'grid', o
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50" title="Annual Leave">AL {formatLeaveDays(getLeaveBreakdown(emp.id).AL)}</span>
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-600 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-900/50" title="Unpaid Leave">UL {formatLeaveDays(getLeaveBreakdown(emp.id).UL)}</span>
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-600 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-900/50" title="Replacement Leave">RL {formatLeaveDays(getLeaveBreakdown(emp.id).RL)}</span>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900/50" title="Medical Leave">MC {formatLeaveDays(getLeaveBreakdown(emp.id).MC)}</span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900/50" title="Sick Leave">MC {formatLeaveDays(getLeaveBreakdown(emp.id).MC)}</span>
                     </div>
                       </div>
 
@@ -279,7 +279,7 @@ export const EmployeesRequiringAttentionCard = ({ data = [], variant = 'grid', o
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50" title="Annual Leave">AL {formatLeaveDays(getLeaveBreakdown(emp.id).AL)}</span>
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-600 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-900/50" title="Unpaid Leave">UL {formatLeaveDays(getLeaveBreakdown(emp.id).UL)}</span>
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-600 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-900/50" title="Replacement Leave">RL {formatLeaveDays(getLeaveBreakdown(emp.id).RL)}</span>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900/50" title="Medical Leave">MC {formatLeaveDays(getLeaveBreakdown(emp.id).MC)}</span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900/50" title="Sick Leave">MC {formatLeaveDays(getLeaveBreakdown(emp.id).MC)}</span>
                     </div>
                   </div>
 

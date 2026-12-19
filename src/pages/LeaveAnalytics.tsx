@@ -162,7 +162,7 @@ const leaveTypeStyles: Record<
     barColor: "bg-[#16A34A]",
     bgColor: "bg-[#16A34A]/10",
     icon: BriefcaseMedical,
-    label: "Medical Leave",
+    label: "Sick Leave",
   },
   "Annual/Emergency Leave": {
     color: "text-[#3B82F6]",

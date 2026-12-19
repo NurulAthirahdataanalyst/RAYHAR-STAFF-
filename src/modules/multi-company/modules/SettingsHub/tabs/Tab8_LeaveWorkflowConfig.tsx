@@ -173,7 +173,7 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
       });
       await multiCompanyApi.logActivity({
         category: 'LEAVE_SETTINGS_UPDATE',
-        description: `HR saved leave entitlements & tenure policies for ${currentCompanyName} (Default Annual: ${formatLeaveDays(nextAnnual)}d, Medical: ${formatLeaveDays(nextSick)}d, Tenure Policy: ${tenurePolicyEnabled ? `Enabled from ${safeEffectiveYear}` : 'Disabled'})`,
+        description: `HR saved leave entitlements & tenure policies for ${currentCompanyName} (Default Annual: ${formatLeaveDays(nextAnnual)}d, Sick Leave: ${formatLeaveDays(nextSick)}d, Tenure Policy: ${tenurePolicyEnabled ? `Enabled from ${safeEffectiveYear}` : 'Disabled'})`,
         company_id: selectedCompanyId,
         new_values: {
           annual_days: nextAnnual,
@@ -378,21 +378,21 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
             </div>
           </div>
 
-          {/* 4. Medical Leave (Sick Leave) */}
+          {/* 4. Sick Leave */}
           <div className="p-4 rounded-xl border border-sky-500/25 bg-gradient-to-b from-sky-500/5 to-transparent dark:bg-neutral-900/80 space-y-3.5 relative overflow-hidden flex flex-col justify-between">
             <div className="space-y-2">
               <h5 className="text-[11px] font-black text-foreground uppercase tracking-wider">
-                Medical Leave (Sick Leave)
+                Sick Leave
               </h5>
 
               <p className="text-[10.5px] text-muted-foreground leading-relaxed">
-                Paid medical outpatient leaves for verified medical illness with clinical slip.
+                Paid sick outpatient leaves for verified illness with clinical slip.
               </p>
             </div>
 
             <div className="space-y-2 pt-2 border-t border-border/40 dark:border-neutral-800">
               <div className="flex justify-between items-center bg-background/60 dark:bg-neutral-950 p-2 rounded-lg border border-border/50">
-                <Label className="text-[11px] font-bold text-black dark:text-white leading-tight min-w-0 flex-1 pr-1">Medical Quota</Label>
+                <Label className="text-[11px] font-bold text-black dark:text-white leading-tight min-w-0 flex-1 pr-1">Sick Leave Quota</Label>
                 <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
                   <Input
                     type="number"
@@ -442,7 +442,7 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
               className="data-[state=checked]:bg-[#942392]"
             />
             <span className="font-bold text-foreground">
-              Enforce Medical Certificate (MC) Slip Upload for Medical / Sick Leave
+              Enforce Medical Certificate (MC) Slip Upload for Sick Leave
             </span>
           </div>
 
@@ -470,7 +470,7 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
               </h4>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              Automatically sets Annual &amp; Medical base entitlements from each staff&apos;s <strong className="text-foreground">Date of Join</strong> (as of 1 Jan). Staff without a join date fall back to the default quota above.
+              Automatically sets Annual &amp; Sick Leave base entitlements from each staff&apos;s <strong className="text-foreground">Date of Join</strong> (as of 1 Jan). Staff without a join date fall back to the default quota above.
             </p>
           </div>
 
@@ -535,9 +535,9 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
               setTiers: setAnnualTiers,
             },
             {
-              title: 'Medical Leave (Sick Leave) Tiers',
+              title: 'Sick Leave Tiers',
               accent: 'border-sky-500/25 bg-sky-500/[0.03]',
-              badgeText: 'Medical',
+              badgeText: 'Sick Leave',
               tiers: medicalTiers,
               setTiers: setMedicalTiers,
             },

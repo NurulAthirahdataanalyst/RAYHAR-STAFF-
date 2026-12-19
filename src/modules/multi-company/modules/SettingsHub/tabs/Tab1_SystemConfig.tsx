@@ -34,7 +34,7 @@ const INITIAL_DEMO_LOGS: AuditLogItem[] = [
     company_id: 2,
     company_name: 'RayRent',
     action_category: 'LEAVE_SETTINGS_UPDATE',
-    action_description: 'HR configured leave entitlements & policies for RayRent (Annual & Emergency: 14 days, Medical: 14 days)',
+    action_description: 'HR configured leave entitlements & policies for RayRent (Annual & Emergency: 14 days, Sick Leave: 14 days)',
     old_values: null,
     new_values: { annual_days: 14, sick_days: 14, replacement_days: 0, mc_required: true },
     ip_address: '127.0.0.1',

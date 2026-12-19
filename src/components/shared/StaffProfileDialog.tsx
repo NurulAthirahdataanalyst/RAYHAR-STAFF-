@@ -633,7 +633,7 @@ export function StaffProfileDialog({
           mode: "edit",
           changes: [
             { leave_type: "Annual & Emergency Leave", previous_balance: prevAnnual, new_balance: nextAnnual },
-            { leave_type: "Medical Leave", previous_balance: prevMedical, new_balance: nextMedical },
+            { leave_type: "Sick Leave", previous_balance: prevMedical, new_balance: nextMedical },
             { leave_type: "Replacement Leave", previous_balance: prevReplacement, new_balance: nextReplacement },
             { leave_type: "Unpaid Leave", previous_balance: prevUnpaid, new_balance: nextUnpaid },
           ],
@@ -1766,7 +1766,7 @@ export function StaffProfileDialog({
                                   </span>
                                 </div>
                                 <div className="analytics-stat-pill p-3 rounded-xl bg-background border border-border/70 flex flex-col justify-between gap-2">
-                                  <span className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white block">Medical</span>
+                                  <span className="text-[10px] font-black uppercase tracking-wider leading-tight text-black dark:text-white block">Sick Leave</span>
                                   <span className="text-sm font-black text-foreground tabular-nums block">
                                     {selectedEmployee.medical_leave_entitlement ?? 0} Days
                                   </span>
@@ -2110,12 +2110,12 @@ export function StaffProfileDialog({
                               </div>
                             </div>
 
-                            {/* MEDICAL LEAVE (SICK LEAVE) */}
+                            {/* SICK LEAVE */}
                             <div
                               className="group analytics-card analytics-card-enter border border-slate-200 dark:border-slate-800/60 bg-white dark:bg-slate-800 rounded-xl p-3 flex flex-col justify-between shadow-sm"
                               style={{ ["--card-delay" as string]: "550ms" }}
                             >
-                              <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><Stethoscope className="w-3 h-3 text-muted-foreground group-hover:scale-110 transition-transform duration-200" />Medical Leave (Sick Leave)</p>
+                              <p className="text-xs print:text-[11px] font-bold uppercase tracking-widest text-foreground dark:text-foreground mb-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><Stethoscope className="w-3 h-3 text-muted-foreground group-hover:scale-110 transition-transform duration-200" />Sick Leave</p>
                               <div className="my-1.5">
                                 <span className="text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tighter">
                                   {Number(analytics.leave?.sick?.taken || 0).toFixed(1)}
@@ -3439,7 +3439,7 @@ export function StaffProfileDialog({
 
                 <div className="flex flex-col justify-between gap-1.5">
                   <Label htmlFor="edit-medical-leave" className="text-[10px] font-black uppercase tracking-wider leading-tight text-foreground">
-                    Medical Leave
+                    Sick Leave
                   </Label>
                   <div className="relative">
                     <Input

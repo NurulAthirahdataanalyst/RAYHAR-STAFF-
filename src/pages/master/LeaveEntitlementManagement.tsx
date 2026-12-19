@@ -109,7 +109,7 @@ function toProperCase(str: string): string {
 const modules = [
   {
     title: "Leave Allocation",
-    description: "Allocate yearly entitlements for Annual & Emergency, Medical, and Replacement Leave by tenure policy or per employee.",
+    description: "Allocate yearly entitlements for Annual & Emergency, Sick, and Replacement Leave by tenure policy or per employee.",
     icon: CalendarRange,
     tone: "bg-sky-500/10 text-sky-600",
   },
@@ -552,7 +552,7 @@ function CustomDatePicker({ value, onChange, placeholder, disabled }: { value: s
 }
 
 
-type AllocationLeaveTypeOption = "Annual & Emergency Leave" | "Medical Leave" | "Replacement Leave";
+type AllocationLeaveTypeOption = "Annual & Emergency Leave" | "Sick Leave" | "Replacement Leave";
 
 const ALLOCATION_LEAVE_TYPE_META: Record<
   AllocationLeaveTypeOption,
@@ -571,7 +571,7 @@ const ALLOCATION_LEAVE_TYPE_META: Record<
     supportsTenurePolicy: true,
     policySummary: "< 2 yrs: 8d · 2–5 yrs: 12d · 5+ yrs: 16d",
   },
-  "Medical Leave": {
+  "Sick Leave": {
     apiLeaveType: "Sick Leave",
     balanceKey: "medical",
     defaultFallback: 14,
@@ -656,7 +656,7 @@ function getPolicyEntitlementByTenure(
       ? policyTiers?.annual?.length
         ? policyTiers.annual
         : FALLBACK_ANNUAL_TIERS
-      : leaveType === "Medical Leave"
+      : leaveType === "Sick Leave"
       ? policyTiers?.medical?.length
         ? policyTiers.medical
         : FALLBACK_MEDICAL_TIERS
@@ -1017,7 +1017,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
         </div>
         <div>
           <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Leave Allocation</CardTitle>
-          <CardDescription className="text-xs text-white/80 font-medium">Setup or update yearly entitlements for Annual & Emergency, Medical, and Replacement Leave.</CardDescription>
+          <CardDescription className="text-xs text-white/80 font-medium">Setup or update yearly entitlements for Annual & Emergency, Sick, and Replacement Leave.</CardDescription>
         </div>
       </CardHeader>
       <CardContent className="space-y-4 pt-2">
@@ -1058,7 +1058,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                   Policy:{" "}
                   {selectedLeaveType === "Annual & Emergency Leave"
                     ? formatTenureTiersSummary(companyTenureTiers.annual)
-                    : selectedLeaveType === "Medical Leave"
+                    : selectedLeaveType === "Sick Leave"
                     ? formatTenureTiersSummary(companyTenureTiers.medical)
                     : leaveTypeMeta.policySummary}
                 </span>
@@ -1072,7 +1072,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Annual & Emergency Leave">Annual &amp; Emergency Leave</SelectItem>
-                      <SelectItem value="Medical Leave">Medical Leave</SelectItem>
+                      <SelectItem value="Sick Leave">Sick Leave</SelectItem>
                       <SelectItem value="Replacement Leave">Replacement Leave</SelectItem>
                     </SelectContent>
                   </Select>

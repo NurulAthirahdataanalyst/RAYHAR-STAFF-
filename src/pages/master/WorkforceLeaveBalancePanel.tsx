@@ -240,7 +240,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
     if (selectedLeaveType !== "All") {
       result = result.filter(e => {
         if (selectedLeaveType === "Annual Leave") return e.annual.entitlement > 0;
-        if (selectedLeaveType === "Medical Leave") return e.medical.entitlement > 0;
+        if (selectedLeaveType === "Sick Leave") return e.medical.entitlement > 0;
         if (selectedLeaveType === "Unpaid Leave") return e.unpaid.taken > 0;
         if (selectedLeaveType === "Replacement Leave") return e.replacement.entitlement > 0;
         return true;
@@ -289,8 +289,8 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
       "Position", 
       "Annual Remaining", 
       "Annual Entitlement", 
-      "Medical Remaining", 
-      "Medical Entitlement", 
+      "Sick Leave Remaining", 
+      "Sick Leave Entitlement", 
       "Unpaid Days Taken", 
       "Replacement Remaining", 
       "Replacement Earned", 
@@ -368,7 +368,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
                 <th>Department</th>
                 <th>Position</th>
                 <th>Annual Leave</th>
-                <th>Medical Leave</th>
+                <th>Sick Leave</th>
                 <th>Unpaid Leave</th>
                 <th>Replacement Leave</th>
                 <th>Total Balance</th>
@@ -667,7 +667,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
             <SelectContent>
               <SelectItem value="All" className="text-xs font-bold">All Leave Types</SelectItem>
               <SelectItem value="Annual Leave" className="text-xs font-bold">Annual Leave</SelectItem>
-              <SelectItem value="Medical Leave" className="text-xs font-bold">Medical Leave</SelectItem>
+              <SelectItem value="Sick Leave" className="text-xs font-bold">Sick Leave</SelectItem>
               <SelectItem value="Unpaid Leave" className="text-xs font-bold">Unpaid Leave</SelectItem>
               <SelectItem value="Replacement Leave" className="text-xs font-bold">Replacement Leave</SelectItem>
             </SelectContent>
@@ -723,7 +723,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
                   <th className="p-3 bg-slate-100 dark:bg-slate-900 text-[10px] uppercase font-black tracking-wider text-black dark:text-white">Branch</th>
                   <th className="p-3 bg-slate-100 dark:bg-slate-900 text-[10px] uppercase font-black tracking-wider text-black dark:text-white">Department</th>
                   <th className="p-3 text-center bg-slate-100 dark:bg-slate-900 text-[10px] uppercase font-black tracking-wider text-black dark:text-white">Annual Leave</th>
-                  <th className="p-3 text-center bg-slate-100 dark:bg-slate-900 text-[10px] uppercase font-black tracking-wider text-black dark:text-white">Medical Leave</th>
+                  <th className="p-3 text-center bg-slate-100 dark:bg-slate-900 text-[10px] uppercase font-black tracking-wider text-black dark:text-white">Sick Leave</th>
                   <th className="p-3 text-center bg-slate-100 dark:bg-slate-900 text-[10px] uppercase font-black tracking-wider text-black dark:text-white">Unpaid Leave</th>
                   <th className="p-3 text-center bg-slate-100 dark:bg-slate-900 text-[10px] uppercase font-black tracking-wider text-black dark:text-white">Replacement Leave</th>
                   <th className="p-3 text-center font-black bg-slate-100 dark:bg-slate-900 text-[10px] uppercase tracking-wider text-black dark:text-white">Total Balance</th>
@@ -895,7 +895,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
                 </tr>
 
                 <tr>
-                  <td className="p-2.5 pl-3 font-bold">Medical Leave</td>
+                  <td className="p-2.5 pl-3 font-bold">Sick Leave</td>
                   <td className="p-2.5 text-center font-semibold">{formatLeaveDays(selectedEmpDetail?.medical.entitlement)}</td>
                   <td className="p-2.5 text-center text-rose-600 font-semibold">{formatLeaveDays(selectedEmpDetail?.medical.taken)}</td>
                   <td className="p-2.5 text-center text-amber-600 font-semibold">{formatLeaveDays(selectedEmpDetail?.medical.pending)}</td>

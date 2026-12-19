@@ -1962,10 +1962,10 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                   </div>
                 </div>
 
-                {/* Medical Leave */}
+                {/* Sick Leave */}
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm font-bold text-foreground">Medical Leave</span>
+                    <span className="text-sm font-bold text-foreground">Sick Leave</span>
                     {isLoading ? (
                       <Skeleton className="h-4 w-16" />
                     ) : (
