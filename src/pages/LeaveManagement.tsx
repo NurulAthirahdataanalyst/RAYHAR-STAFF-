@@ -1,5 +1,5 @@
 import { isValidIndex, updateArrayItemAt } from '@/utils/security';
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -328,36 +328,44 @@ export default function LeaveManagement() {
     formData.cutiGantiRows.length,
   ]);
 
+  const applicationYear = useMemo(() => {
+    const raw = formData.tarikhMula || "";
+    const parsed = parseInt(raw.slice(0, 4), 10);
+    return Number.isFinite(parsed) && parsed >= 2000 && parsed <= 2100 ? parsed : new Date().getFullYear();
+  }, [formData.tarikhMula]);
+
   useEffect(() => {
     if (!userId) return;
-    const fetchProfile = async () => {
+    let cancelled = false;
+    const fetchYearEntitlement = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/user-details/${encodeURIComponent(userId)}`);
+        const res = await fetch(
+          `${API_BASE_URL}/api/leave-balance/${encodeURIComponent(userId)}?year=${applicationYear}`
+        );
         const data = await res.json();
-        if (data.success && data.profile) {
-          const base = Number(data.profile.annual_leave_entitlement ?? 14);
-            const adj = Number(data.profile.total_adjustment) || 0;
-            setTotalEntitlement(base + adj);
-            
-            const medicalBase = Number(data.profile.medical_leave_entitlement ?? 14);
-            const medicalAdj = Number(data.profile.medical_adj) || 0;
-            setMedicalEntitlement(medicalBase + medicalAdj);
-            
-            const replacementAdj = Number(data.profile.replacement_adj) || 0;
-            setReplacementEntitlement(replacementAdj);
+        if (cancelled) return;
+        if (data.success && data.data) {
+          setTotalEntitlement(Math.max(Number(data.data.annual?.base ?? 0) + Number(data.data.annual?.adjustment ?? 0), 0));
+          setMedicalEntitlement(Math.max(Number(data.data.medical?.base ?? 0) + Number(data.data.medical?.adjustment ?? 0), 0));
+          setReplacementEntitlement(Math.max(Number(data.data.replacement?.base ?? 0) + Number(data.data.replacement?.adjustment ?? 0), 0));
         }
       } catch (err) {
-        console.error("Failed to fetch user details for leave entitlement:", err);
+        console.error("Failed to fetch year leave entitlement:", err);
       }
     };
-    void fetchProfile();
-  }, [userId]);
+    void fetchYearEntitlement();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, applicationYear]);
 
   // Update bakiTerdahulu when liveRequests, selected leave type, or entitlement changes
   useEffect(() => {
     if (!formData.jenisCuti) return;
     
-    const requests = liveRequests.length > 0 ? liveRequests : getLeaveRequests();
+    const allRequests = liveRequests.length > 0 ? liveRequests : getLeaveRequests();
+    const yearStr = String(applicationYear);
+    const requests = allRequests.filter((r) => !r.from || r.from.startsWith(yearStr));
       const usedAnnualLeave = getUsedLeaveDays(requests, "Annual/Emergency Leave", userId || undefined);
       const usedSickLeave = getUsedLeaveDays(requests, "Sick Leave", userId || undefined);
       const usedReplacementLeave = getUsedLeaveDays(requests, "Replacement Leave", userId || undefined);
@@ -376,7 +384,7 @@ export default function LeaveManagement() {
       bakiTerdahulu: roundLeaveDays(bakiTerdahulu),
       bakiAkhir: roundLeaveDays(bakiTerdahulu - prev.bilanganHari)
     }));
-  }, [liveRequests, formData.jenisCuti, userId, totalEntitlement, medicalEntitlement, replacementEntitlement]);
+  }, [liveRequests, formData.jenisCuti, userId, totalEntitlement, medicalEntitlement, replacementEntitlement, applicationYear]);
 
   const isStepValid = () => {
     if (currentStep === 1) {

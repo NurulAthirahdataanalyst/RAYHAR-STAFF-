@@ -386,38 +386,44 @@ export default function LeaveOverview() {
 
   useEffect(() => {
     if (!userId) return;
-    const fetchProfile = async () => {
+    let cancelled = false;
+    const targetYear = parseInt(selectedYear, 10) || new Date().getFullYear();
+    const fetchYearBalance = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/user-details/${encodeURIComponent(userId)}?company_id=${activeCompany?.id || 1}`);
+        const res = await fetch(
+          `${API_BASE_URL}/api/leave-balance/${encodeURIComponent(userId)}?year=${targetYear}&company_id=${activeCompany?.id || 1}`
+        );
         const data = await res.json();
-        if (data.success && data.profile) {
-          if (data.profile.belongs_to_company === false) {
-            setCurrentBalances({
-              "Annual & Emergency Leave": 0,
-              "Sick Leave (MC)": 0,
-              "Replacement Leave": 0,
-              "Unpaid Leave": 0
-            });
-          } else {
-            const annualBase = Number(data.profile.annual_leave_entitlement ?? 14);
-            const annualAdj = Number(data.profile.annual_adj ?? data.profile.total_adjustment ?? 0);
-            const medicalBase = Number(data.profile.medical_leave_entitlement ?? 14);
-            const medicalAdj = Number(data.profile.medical_adj ?? 0);
-            const replAdj = Number(data.profile.replacement_adj ?? 0);
-            setCurrentBalances(prev => ({
-              ...prev,
-              "Annual & Emergency Leave": Math.max(annualBase + annualAdj, 0),
-              "Sick Leave (MC)": Math.max(medicalBase + medicalAdj, 0),
-              "Replacement Leave": Math.max(replAdj, 0)
-            }));
-          }
+        if (cancelled) return;
+        if (data.success && data.data) {
+          const annualTotal = Math.max(
+            Number(data.data.annual?.base ?? 0) + Number(data.data.annual?.adjustment ?? 0),
+            0
+          );
+          const medicalTotal = Math.max(
+            Number(data.data.medical?.base ?? 0) + Number(data.data.medical?.adjustment ?? 0),
+            0
+          );
+          const replTotal = Math.max(
+            Number(data.data.replacement?.base ?? 0) + Number(data.data.replacement?.adjustment ?? 0),
+            0
+          );
+          setCurrentBalances({
+            "Annual & Emergency Leave": annualTotal,
+            "Sick Leave (MC)": medicalTotal,
+            "Replacement Leave": replTotal,
+            "Unpaid Leave": 0,
+          });
         }
       } catch (err) {
-        console.error("Failed to fetch user details for leave balances:", err);
+        console.error("Failed to fetch year leave balances:", err);
       }
     };
-    void fetchProfile();
-  }, [userId, refreshKey, activeCompany?.id]);
+    void fetchYearBalance();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, selectedYear, refreshKey, activeCompany?.id]);
 
   const mapTypeToBalanceKey = (type: LeaveType): "Annual & Emergency Leave" | "Replacement Leave" | "Sick Leave (MC)" | "Unpaid Leave" => {
     if (type === "Annual/Emergency Leave" || type === "Cuti Tahunan") {
