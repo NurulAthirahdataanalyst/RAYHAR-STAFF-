@@ -20,15 +20,30 @@ import {
   HeartPulse,
   Coins,
   AlertCircle,
-  Building2
+  Building2,
+  Plus,
+  Trash2,
+  TrendingUp
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCompany } from '../../../contexts/CompanyContext';
 import { multiCompanyApi } from '../../../services/multiCompanyApi';
-import { LeaveTypeSetting } from '../../../types/multiCompany.types';
+import { LeaveTypeSetting, LeaveTenureTier } from '../../../types/multiCompany.types';
 import { ApprovalBuilder } from '../../../workflow/ApprovalBuilder';
 import { toProperCase } from '@/utils/branchUtils';
 import { formatLeaveDays, roundLeaveDays } from '@/utils/leaveFormat';
+
+const DEFAULT_ANNUAL_TIERS: LeaveTenureTier[] = [
+  { min_years: 0, max_years: 2, days: 8 },
+  { min_years: 2, max_years: 5, days: 12 },
+  { min_years: 5, max_years: null, days: 16 },
+];
+
+const DEFAULT_MEDICAL_TIERS: LeaveTenureTier[] = [
+  { min_years: 0, max_years: 2, days: 14 },
+  { min_years: 2, max_years: 5, days: 18 },
+  { min_years: 5, max_years: null, days: 22 },
+];
 
 export const Tab8_LeaveWorkflowConfig: React.FC = () => {
   const { companies, activeCompany } = useCompany();
@@ -51,6 +66,12 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
 
   // 4. Medical Leave (Sick Leave)
   const [sickDays, setSickDays] = useState(14.0);
+
+  // Tenure-Based Entitlement Policy State
+  const [tenurePolicyEnabled, setTenurePolicyEnabled] = useState(true);
+  const [tenureEffectiveYear, setTenureEffectiveYear] = useState(2027);
+  const [annualTiers, setAnnualTiers] = useState<LeaveTenureTier[]>(DEFAULT_ANNUAL_TIERS);
+  const [medicalTiers, setMedicalTiers] = useState<LeaveTenureTier[]>(DEFAULT_MEDICAL_TIERS);
 
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editingRawValue, setEditingRawValue] = useState<string>('');
@@ -96,6 +117,26 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
           setAllowHalfDay(annual.allow_half_day !== false);
         }
         if (sick) setMcRequired(sick.mc_required !== false);
+
+        if (data.tenure_policy) {
+          setTenurePolicyEnabled(data.tenure_policy.enabled !== false);
+          setTenureEffectiveYear(Number(data.tenure_policy.effective_year || 2027));
+          setAnnualTiers(
+            Array.isArray(data.tenure_policy.annual_tiers) && data.tenure_policy.annual_tiers.length > 0
+              ? data.tenure_policy.annual_tiers
+              : DEFAULT_ANNUAL_TIERS
+          );
+          setMedicalTiers(
+            Array.isArray(data.tenure_policy.medical_tiers) && data.tenure_policy.medical_tiers.length > 0
+              ? data.tenure_policy.medical_tiers
+              : DEFAULT_MEDICAL_TIERS
+          );
+        } else {
+          setTenurePolicyEnabled(true);
+          setTenureEffectiveYear(2027);
+          setAnnualTiers(DEFAULT_ANNUAL_TIERS);
+          setMedicalTiers(DEFAULT_MEDICAL_TIERS);
+        }
       } catch (err) {
         console.error('Failed to load leave settings:', err);
       } finally {
@@ -114,6 +155,8 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
       const nextRep = roundLeaveDays(replacementDays, 0);
       const nextUnpaid = roundLeaveDays(unpaidDays, 30);
 
+      const safeEffectiveYear = Math.min(2100, Math.max(2026, parseInt(String(tenureEffectiveYear), 10) || 2027));
+
       await multiCompanyApi.saveLeaveSettings(selectedCompanyId, {
         annual_days: nextAnnual,
         sick_days: nextSick,
@@ -122,11 +165,15 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
         unpaid_days: nextUnpaid,
         mc_required: mcRequired,
         escalate_to_parent: escalateToParent,
-        allow_half_day: allowHalfDay
+        allow_half_day: allowHalfDay,
+        tenure_policy_enabled: tenurePolicyEnabled,
+        tenure_policy_effective_year: safeEffectiveYear,
+        annual_tenure_tiers: annualTiers,
+        medical_tenure_tiers: medicalTiers,
       });
       await multiCompanyApi.logActivity({
         category: 'LEAVE_SETTINGS_UPDATE',
-        description: `HR saved leave entitlements & policies for ${currentCompanyName} (Annual & Emergency: ${formatLeaveDays(nextAnnual)} Days, Medical: ${formatLeaveDays(nextSick)} Days, Half-Day: ${allowHalfDay ? 'Enabled' : 'Disabled'})`,
+        description: `HR saved leave entitlements & tenure policies for ${currentCompanyName} (Default Annual: ${formatLeaveDays(nextAnnual)}d, Medical: ${formatLeaveDays(nextSick)}d, Tenure Policy: ${tenurePolicyEnabled ? `Enabled from ${safeEffectiveYear}` : 'Disabled'})`,
         company_id: selectedCompanyId,
         new_values: {
           annual_days: nextAnnual,
@@ -134,7 +181,11 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
           replacement_days: nextRep,
           unpaid_days: nextUnpaid,
           mc_required: mcRequired,
-          allow_half_day: allowHalfDay
+          allow_half_day: allowHalfDay,
+          tenure_policy_enabled: tenurePolicyEnabled,
+          tenure_policy_effective_year: safeEffectiveYear,
+          annual_tenure_tiers: annualTiers,
+          medical_tenure_tiers: medicalTiers,
         }
       });
       try {
@@ -175,7 +226,7 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
       </div>
 
       {/* Part 1: Leave Entitlements Configuration — 4 Specific Leave Types */}
-      <Card className="border border-border dark:border-neutral-800 shadow-xs bg-white/70 dark:bg-card/70 backdrop-blur-md rounded-2xl p-5 space-y-5">
+      <Card className="no-card-anim border border-border dark:border-neutral-800 shadow-xs bg-card rounded-2xl p-5 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50 dark:border-neutral-800">
           <div className="space-y-1">
             <h4 className="text-[11px] font-black uppercase tracking-wider text-foreground dark:text-white">
@@ -408,8 +459,190 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
         </div>
       </Card>
 
+      {/* Part 1.5: Tenure-Based Leave Entitlement Policy */}
+      <Card className="no-card-anim border border-border dark:border-neutral-800 shadow-xs bg-card rounded-2xl p-5 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50 dark:border-neutral-800">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-[#942392]" />
+              <h4 className="text-[11px] font-black uppercase tracking-wider text-foreground dark:text-white">
+                Tenure-Based Leave Entitlement Policy (By Years of Service)
+              </h4>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Automatically sets Annual &amp; Medical base entitlements from each staff&apos;s <strong className="text-foreground">Date of Join</strong> (as of 1 Jan). Staff without a join date fall back to the default quota above.
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSavePolicies}
+            disabled={savingPolicies || loading}
+            className="bg-[#942392] hover:bg-[#800A7A] text-white font-bold text-xs h-8 shadow-xs shrink-0 cursor-pointer"
+          >
+            {savingPolicies ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+            ) : (
+              <Save className="w-3.5 h-3.5 mr-1" />
+            )}
+            Save Policy
+          </Button>
+        </div>
+
+        {/* Enable Toggle + Effective Year */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-3.5 rounded-xl bg-muted/30 dark:bg-neutral-900/40 border border-border/60">
+          <div className="flex items-center gap-3">
+            <Switch
+              checked={tenurePolicyEnabled}
+              onCheckedChange={setTenurePolicyEnabled}
+              className="data-[state=checked]:bg-[#942392]"
+            />
+            <div className="leading-tight">
+              <span className="text-xs font-bold text-foreground block">
+                Enable Tenure-Based Entitlement Policy for {currentCompanyName}
+              </span>
+              <span className="text-[10.5px] text-muted-foreground">
+                {tenurePolicyEnabled
+                  ? 'Active: Employees with a join date use the brackets below.'
+                  : 'Disabled: All employees use the flat default days configured above.'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Label className="text-[11px] font-bold text-foreground whitespace-nowrap">Effective From Year:</Label>
+            <Input
+              type="number"
+              min={2026}
+              max={2100}
+              value={tenureEffectiveYear}
+              disabled={!tenurePolicyEnabled}
+              onChange={(e) => setTenureEffectiveYear(parseInt(e.target.value, 10) || 2027)}
+              className="w-20 h-8 text-xs text-center font-black"
+            />
+          </div>
+        </div>
+
+        {/* Editable Tier Tables: Annual & Medical */}
+        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 transition-opacity ${tenurePolicyEnabled ? 'opacity-100' : 'opacity-50 pointer-events-none'}`}>
+          {[
+            {
+              title: 'Annual & Emergency Leave Tiers',
+              accent: 'border-purple-500/25 bg-purple-500/[0.03]',
+              badgeText: 'Annual',
+              tiers: annualTiers,
+              setTiers: setAnnualTiers,
+            },
+            {
+              title: 'Medical Leave (Sick Leave) Tiers',
+              accent: 'border-sky-500/25 bg-sky-500/[0.03]',
+              badgeText: 'Medical',
+              tiers: medicalTiers,
+              setTiers: setMedicalTiers,
+            },
+          ].map((group) => (
+            <div key={group.title} className={`p-4 rounded-xl border ${group.accent} space-y-3`}>
+              <div className="flex items-center justify-between gap-2">
+                <h5 className="text-[11px] font-black uppercase tracking-wider text-foreground">
+                  {group.title}
+                </h5>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const last = group.tiers[group.tiers.length - 1];
+                    const nextMin = last ? (last.max_years !== null ? last.max_years : last.min_years + 3) : 0;
+                    group.setTiers([...group.tiers, { min_years: nextMin, max_years: null, days: last ? last.days + 2 : 14 }]);
+                  }}
+                  className="h-7 text-[10px] font-black uppercase tracking-wider border-[#942392]/30 text-[#942392] hover:bg-[#942392]/10 gap-1"
+                >
+                  <Plus className="w-3 h-3" /> Add Tier
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                  <span className="col-span-3">Min Yrs (&ge;)</span>
+                  <span className="col-span-4">Max Yrs (&lt;, blank = +)</span>
+                  <span className="col-span-3">Entitlement</span>
+                  <span className="col-span-2 text-right">Action</span>
+                </div>
+
+                {group.tiers.map((tier, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-background p-2 rounded-lg border border-border/60">
+                    <div className="col-span-3">
+                      <Input
+                        type="number"
+                        min={0}
+                        step={1}
+                        value={tier.min_years}
+                        onChange={(e) => {
+                          const next = [...group.tiers];
+                          next[idx] = { ...next[idx], min_years: Math.max(0, Number(e.target.value) || 0) };
+                          group.setTiers(next);
+                        }}
+                        className="h-7 text-xs font-bold text-center px-1.5"
+                      />
+                    </div>
+                    <div className="col-span-4">
+                      <Input
+                        type="number"
+                        min={0}
+                        step={1}
+                        placeholder="No limit (+)"
+                        value={tier.max_years === null || tier.max_years === undefined ? '' : tier.max_years}
+                        onChange={(e) => {
+                          const raw = e.target.value.trim();
+                          const next = [...group.tiers];
+                          next[idx] = {
+                            ...next[idx],
+                            max_years: raw === '' ? null : Math.max(0, Number(raw) || 0),
+                          };
+                          group.setTiers(next);
+                        }}
+                        className="h-7 text-xs font-bold text-center px-1.5"
+                      />
+                    </div>
+                    <div className="col-span-3 flex items-center gap-1">
+                      <Input
+                        type="number"
+                        min={0}
+                        step={0.5}
+                        value={tier.days}
+                        onChange={(e) => {
+                          const next = [...group.tiers];
+                          next[idx] = { ...next[idx], days: roundLeaveDays(e.target.value, 0) };
+                          group.setTiers(next);
+                        }}
+                        className="h-7 text-xs font-black text-center text-[#942392] px-1"
+                      />
+                      <span className="text-[10px] font-semibold text-muted-foreground">d</span>
+                    </div>
+                    <div className="col-span-2 flex justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        disabled={group.tiers.length <= 1}
+                        onClick={() => group.setTiers(group.tiers.filter((_, i) => i !== idx))}
+                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        title="Remove tier"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
       {/* Part 2: Visual Multi-Tier Approval Sequence Builder */}
-      <Card className="border border-border dark:border-neutral-800 shadow-xs bg-white/70 dark:bg-card/70 backdrop-blur-md rounded-2xl p-5">
+      <Card className="no-card-anim border border-border dark:border-neutral-800 shadow-xs bg-card rounded-2xl p-5">
         <ApprovalBuilder
           companyId={selectedCompanyId}
           companyName={currentCompanyName}

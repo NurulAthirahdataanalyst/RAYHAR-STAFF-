@@ -2393,17 +2393,46 @@ function getEffectiveCompanyIdSql(profileAlias = "p") {
   )`;
 }
 
+function buildDynamicTenureEntitlementSubquery(p, yr, leaveTypeSql, defaultTiersJson) {
+  const serviceYearsSql = `(CASE
+    WHEN ${p}.join_date::date > MAKE_DATE((${yr})::int, 1, 1) THEN 0
+    ELSE EXTRACT(YEAR FROM AGE(MAKE_DATE((${yr})::int, 1, 1), ${p}.join_date::date))
+  END)`;
+  return `(
+    SELECT (tier->>'days')::numeric
+    FROM leave_settings ls_t,
+         LATERAL jsonb_array_elements(
+           CASE
+             WHEN ls_t.tenure_tiers IS NOT NULL AND jsonb_typeof(ls_t.tenure_tiers) = 'array' AND jsonb_array_length(ls_t.tenure_tiers) > 0
+             THEN ls_t.tenure_tiers
+             ELSE '${defaultTiersJson}'::jsonb
+           END
+         ) AS tier
+    WHERE ls_t.company_id = ${getEffectiveCompanyIdSql(p)}
+      AND ls_t.leave_type = '${leaveTypeSql}'
+      AND COALESCE(ls_t.tenure_policy_enabled, TRUE) = TRUE
+      AND (${yr})::int >= COALESCE(ls_t.tenure_policy_effective_year, 2027)
+      AND ${serviceYearsSql} >= COALESCE((tier->>'min_years')::numeric, 0)
+      AND (
+        NULLIF(tier->>'max_years', '') IS NULL
+        OR ${serviceYearsSql} < (tier->>'max_years')::numeric
+      )
+    ORDER BY COALESCE((tier->>'min_years')::numeric, 0) DESC
+    LIMIT 1
+  )`;
+}
+
 function getEffectiveAnnualEntitlementSql(profileAlias = "p", targetYearSql = "EXTRACT(YEAR FROM CURRENT_DATE)::int") {
   const p = toSafeSqlColumn(profileAlias);
   const yr = String(targetYearSql || "EXTRACT(YEAR FROM CURRENT_DATE)::int");
+  const dynamicAnnualTenure = buildDynamicTenureEntitlementSubquery(
+    p,
+    yr,
+    "Annual Leave",
+    '[{"min_years":0,"max_years":2,"days":8},{"min_years":2,"max_years":5,"days":12},{"min_years":5,"max_years":null,"days":16}]'
+  );
   return `(CASE
-    WHEN (${yr})::int >= 2027 AND ${p}.join_date IS NOT NULL THEN
-      CASE
-        WHEN ${p}.join_date::date > MAKE_DATE((${yr})::int, 1, 1) THEN 8
-        WHEN EXTRACT(YEAR FROM AGE(MAKE_DATE((${yr})::int, 1, 1), ${p}.join_date::date)) < 2 THEN 8
-        WHEN EXTRACT(YEAR FROM AGE(MAKE_DATE((${yr})::int, 1, 1), ${p}.join_date::date)) < 5 THEN 12
-        ELSE 16
-      END
+    WHEN ${p}.join_date IS NOT NULL AND ${dynamicAnnualTenure} IS NOT NULL THEN ${dynamicAnnualTenure}
     WHEN COALESCE(${p}.custom_leave_allocation, FALSE) = TRUE AND ${p}.annual_leave_entitlement IS NOT NULL
     THEN ${p}.annual_leave_entitlement
     ELSE COALESCE(
@@ -2417,14 +2446,14 @@ function getEffectiveAnnualEntitlementSql(profileAlias = "p", targetYearSql = "E
 function getEffectiveMedicalEntitlementSql(profileAlias = "p", targetYearSql = "EXTRACT(YEAR FROM CURRENT_DATE)::int") {
   const p = toSafeSqlColumn(profileAlias);
   const yr = String(targetYearSql || "EXTRACT(YEAR FROM CURRENT_DATE)::int");
+  const dynamicMedicalTenure = buildDynamicTenureEntitlementSubquery(
+    p,
+    yr,
+    "Sick Leave",
+    '[{"min_years":0,"max_years":2,"days":14},{"min_years":2,"max_years":5,"days":18},{"min_years":5,"max_years":null,"days":22}]'
+  );
   return `(CASE
-    WHEN (${yr})::int >= 2027 AND ${p}.join_date IS NOT NULL THEN
-      CASE
-        WHEN ${p}.join_date::date > MAKE_DATE((${yr})::int, 1, 1) THEN 14
-        WHEN EXTRACT(YEAR FROM AGE(MAKE_DATE((${yr})::int, 1, 1), ${p}.join_date::date)) < 2 THEN 14
-        WHEN EXTRACT(YEAR FROM AGE(MAKE_DATE((${yr})::int, 1, 1), ${p}.join_date::date)) < 5 THEN 18
-        ELSE 22
-      END
+    WHEN ${p}.join_date IS NOT NULL AND ${dynamicMedicalTenure} IS NOT NULL THEN ${dynamicMedicalTenure}
     WHEN COALESCE(${p}.custom_leave_allocation, FALSE) = TRUE AND ${p}.medical_leave_entitlement IS NOT NULL
     THEN ${p}.medical_leave_entitlement
     ELSE COALESCE(
@@ -2914,6 +2943,9 @@ process.env.PGTZ = 'Asia/Kuala_Lumpur';
     await connection.query(`ALTER TABLE leave_settings ALTER COLUMN default_entitlement_days TYPE NUMERIC(5,1) USING default_entitlement_days::numeric(5,1)`).catch(() => {});
     await connection.query(`ALTER TABLE leave_settings ALTER COLUMN default_entitlement_days SET DEFAULT 14.0`).catch(() => {});
     await connection.query(`ALTER TABLE leave_settings ADD COLUMN IF NOT EXISTS allow_half_day BOOLEAN DEFAULT TRUE`).catch(() => {});
+    await connection.query(`ALTER TABLE leave_settings ADD COLUMN IF NOT EXISTS tenure_policy_enabled BOOLEAN DEFAULT TRUE`).catch(() => {});
+    await connection.query(`ALTER TABLE leave_settings ADD COLUMN IF NOT EXISTS tenure_policy_effective_year INTEGER DEFAULT 2027`).catch(() => {});
+    await connection.query(`ALTER TABLE leave_settings ADD COLUMN IF NOT EXISTS tenure_tiers JSONB`).catch(() => {});
     await connection.query(`ALTER TABLE leave_requests ALTER COLUMN days TYPE NUMERIC(5,1) USING days::numeric(5,1)`).catch(() => {});
     await connection.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS leave_session VARCHAR(30) DEFAULT 'FULL'`).catch(() => {});
     await connection.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS start_session VARCHAR(20) DEFAULT 'FULL'`).catch(() => {});

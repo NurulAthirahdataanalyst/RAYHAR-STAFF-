@@ -615,23 +615,58 @@ function getServiceYearsAsOfJan1(joinDateRaw: string | null | undefined, targetY
   return Math.max(0, Number((fullYears + frac).toFixed(1)));
 }
 
+type PolicyTenureTier = { min_years: number; max_years: number | null; days: number };
+
+const FALLBACK_ANNUAL_TIERS: PolicyTenureTier[] = [
+  { min_years: 0, max_years: 2, days: 8 },
+  { min_years: 2, max_years: 5, days: 12 },
+  { min_years: 5, max_years: null, days: 16 },
+];
+
+const FALLBACK_MEDICAL_TIERS: PolicyTenureTier[] = [
+  { min_years: 0, max_years: 2, days: 14 },
+  { min_years: 2, max_years: 5, days: 18 },
+  { min_years: 5, max_years: null, days: 22 },
+];
+
+function formatTenureTiersSummary(tiers: PolicyTenureTier[]): string {
+  if (!Array.isArray(tiers) || tiers.length === 0) return "";
+  return tiers
+    .map((t) => {
+      const range =
+        t.max_years === null || t.max_years === undefined
+          ? `${t.min_years}+ yrs`
+          : t.min_years === 0
+          ? `< ${t.max_years} yrs`
+          : `${t.min_years}–${t.max_years} yrs`;
+      return `${range}: ${t.days}d`;
+    })
+    .join(" · ");
+}
+
 function getPolicyEntitlementByTenure(
   leaveType: AllocationLeaveTypeOption,
   serviceYears: number | null,
-  fallbackDays: number
+  fallbackDays: number,
+  policyTiers?: { annual: PolicyTenureTier[]; medical: PolicyTenureTier[] }
 ): number {
   if (serviceYears === null) return roundLeaveDays(fallbackDays, 0);
-  if (leaveType === "Annual & Emergency Leave") {
-    if (serviceYears < 2) return 8;
-    if (serviceYears < 5) return 12;
-    return 16;
-  }
-  if (leaveType === "Medical Leave") {
-    if (serviceYears < 2) return 14;
-    if (serviceYears < 5) return 18;
-    return 22;
-  }
-  return roundLeaveDays(fallbackDays, 0);
+  const tiers =
+    leaveType === "Annual & Emergency Leave"
+      ? policyTiers?.annual?.length
+        ? policyTiers.annual
+        : FALLBACK_ANNUAL_TIERS
+      : leaveType === "Medical Leave"
+      ? policyTiers?.medical?.length
+        ? policyTiers.medical
+        : FALLBACK_MEDICAL_TIERS
+      : null;
+  if (!tiers) return roundLeaveDays(fallbackDays, 0);
+  const sorted = [...tiers].sort((a, b) => b.min_years - a.min_years);
+  const matched = sorted.find(
+    (t) => serviceYears >= t.min_years && (t.max_years === null || t.max_years === undefined || serviceYears < t.max_years)
+  );
+  return matched ? roundLeaveDays(matched.days, 0) : roundLeaveDays(fallbackDays, 0);
 }
 
 function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: any[]; onCancel: () => void; onRefresh?: () => void; }) {
@@ -649,6 +684,17 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
     annual: 14,
     medical: 14,
     replacement: 0,
+  });
+  const [companyTenureTiers, setCompanyTenureTiers] = useState<{
+    enabled: boolean;
+    effectiveYear: number;
+    annual: PolicyTenureTier[];
+    medical: PolicyTenureTier[];
+  }>({
+    enabled: true,
+    effectiveYear: 2027,
+    annual: FALLBACK_ANNUAL_TIERS,
+    medical: FALLBACK_MEDICAL_TIERS,
   });
   const [leaveDays, setLeaveDays] = useState(14);
   const [customDaysMap, setCustomDaysMap] = useState<Record<string, number>>({});
@@ -716,6 +762,18 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
           setCompanyDefaults(nextDefaults);
           setLeaveDays(nextDefaults.annual);
         }
+        if (d?.success && d.tenure_policy) {
+          setCompanyTenureTiers({
+            enabled: d.tenure_policy.enabled !== false,
+            effectiveYear: Number(d.tenure_policy.effective_year || 2027),
+            annual: Array.isArray(d.tenure_policy.annual_tiers) && d.tenure_policy.annual_tiers.length > 0
+              ? d.tenure_policy.annual_tiers
+              : FALLBACK_ANNUAL_TIERS,
+            medical: Array.isArray(d.tenure_policy.medical_tiers) && d.tenure_policy.medical_tiers.length > 0
+              ? d.tenure_policy.medical_tiers
+              : FALLBACK_MEDICAL_TIERS,
+          });
+        }
       })
       .catch(() => {});
   }, []);
@@ -782,7 +840,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
     filtered.forEach((emp) => {
       const yrs = getServiceYearsAsOfJan1(emp.join_date, targetYearNum);
       if (yrs === null) missingJoinDateCount += 1;
-      nextMap[emp.user_id] = getPolicyEntitlementByTenure(selectedLeaveType, yrs, leaveDays);
+      nextMap[emp.user_id] = getPolicyEntitlementByTenure(selectedLeaveType, yrs, leaveDays, companyTenureTiers);
     });
 
     setCustomDaysMap(nextMap);
@@ -997,7 +1055,12 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b pb-1">
                 <h4 className="text-xs font-black uppercase tracking-wider text-foreground">Allocation Config</h4>
                 <span className="text-[11px] font-semibold text-muted-foreground">
-                  Policy: {leaveTypeMeta.policySummary}
+                  Policy:{" "}
+                  {selectedLeaveType === "Annual & Emergency Leave"
+                    ? formatTenureTiersSummary(companyTenureTiers.annual)
+                    : selectedLeaveType === "Medical Leave"
+                    ? formatTenureTiersSummary(companyTenureTiers.medical)
+                    : leaveTypeMeta.policySummary}
                 </span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 items-end">

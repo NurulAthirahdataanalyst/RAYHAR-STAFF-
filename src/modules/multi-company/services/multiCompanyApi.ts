@@ -8,6 +8,8 @@ import {
   WorkSchedule, 
   AttendanceSettings, 
   LeaveTypeSetting, 
+  LeaveTenurePolicy,
+  LeaveTenureTier,
   ApprovalWorkflowStep, 
   UserCompanyRole,
   EmployeeTransferRecord,
@@ -282,11 +284,12 @@ export const multiCompanyApi = {
   },
 
   // Leave & Workflow
-  async getLeaveSettings(companyId: number): Promise<{ leave_types: LeaveTypeSetting[]; approval_workflow: ApprovalWorkflowStep[] }> {
+  async getLeaveSettings(companyId: number): Promise<{ leave_types: LeaveTypeSetting[]; tenure_policy?: LeaveTenurePolicy; approval_workflow: ApprovalWorkflowStep[] }> {
     const res = await fetch(`${API_BASE_URL}/api/companies/${companyId}/leave-settings`);
     const data = await res.json();
     return {
       leave_types: data.success ? data.leave_types : [],
+      tenure_policy: data.success ? data.tenure_policy : undefined,
       approval_workflow: data.success ? data.approval_workflow : []
     };
   },
@@ -302,6 +305,10 @@ export const multiCompanyApi = {
       mc_required?: boolean;
       escalate_to_parent?: boolean;
       allow_half_day?: boolean;
+      tenure_policy_enabled?: boolean;
+      tenure_policy_effective_year?: number;
+      annual_tenure_tiers?: LeaveTenureTier[];
+      medical_tenure_tiers?: LeaveTenureTier[];
     }
   ): Promise<LeaveTypeSetting[]> {
     const res = await fetch(`${API_BASE_URL}/api/companies/${companyId}/leave-settings`, {

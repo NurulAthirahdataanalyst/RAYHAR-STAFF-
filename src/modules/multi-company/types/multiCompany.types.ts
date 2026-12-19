@@ -190,6 +190,19 @@ export interface AttendanceSettings {
   calculation_rule_version?: number;
 }
 
+export interface LeaveTenureTier {
+  min_years: number;
+  max_years: number | null;
+  days: number;
+}
+
+export interface LeaveTenurePolicy {
+  enabled: boolean;
+  effective_year: number;
+  annual_tiers: LeaveTenureTier[];
+  medical_tiers: LeaveTenureTier[];
+}
+
 export interface LeaveTypeSetting {
   id?: number;
   company_id: number;
@@ -198,6 +211,9 @@ export interface LeaveTypeSetting {
   escalate_to_parent: boolean;
   mc_required: boolean;
   allow_half_day?: boolean;
+  tenure_policy_enabled?: boolean;
+  tenure_policy_effective_year?: number;
+  tenure_tiers?: LeaveTenureTier[] | null;
 }
 
 export type WorkflowBranchScope = 'HQ' | 'OTHER_BRANCHES' | 'ALL' | string;

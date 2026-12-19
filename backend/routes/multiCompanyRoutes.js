@@ -2191,10 +2191,49 @@ function createMultiCompanyRouter(pgPool) {
   }
   syncAllCompaniesLeaveEntitlementsToProfiles();
 
+  const DEFAULT_ANNUAL_TENURE_TIERS = [
+    { min_years: 0, max_years: 2, days: 8 },
+    { min_years: 2, max_years: 5, days: 12 },
+    { min_years: 5, max_years: null, days: 16 },
+  ];
+  const DEFAULT_MEDICAL_TENURE_TIERS = [
+    { min_years: 0, max_years: 2, days: 14 },
+    { min_years: 2, max_years: 5, days: 18 },
+    { min_years: 5, max_years: null, days: 22 },
+  ];
+
+  function sanitizeTenureTiers(rawTiers, fallbackTiers) {
+    let parsed = rawTiers;
+    if (typeof parsed === 'string') {
+      try { parsed = JSON.parse(parsed); } catch (_) { parsed = null; }
+    }
+    if (!Array.isArray(parsed) || parsed.length === 0) return fallbackTiers;
+    const cleaned = parsed
+      .map((t) => {
+        const minY = Math.max(0, Number(t?.min_years ?? 0));
+        const hasMax = t?.max_years !== null && t?.max_years !== undefined && String(t?.max_years).trim() !== '';
+        const maxY = hasMax ? Math.max(minY, Number(t.max_years)) : null;
+        const days = Math.max(0, Math.round(Number(t?.days ?? 0) * 10) / 10);
+        if (!Number.isFinite(minY) || !Number.isFinite(days) || (maxY !== null && !Number.isFinite(maxY))) return null;
+        return { min_years: minY, max_years: maxY, days };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.min_years - b.min_years);
+    return cleaned.length > 0 ? cleaned : fallbackTiers;
+  }
+
+  async function ensureTenurePolicyColumns() {
+    await pgPool.query(`ALTER TABLE leave_settings ADD COLUMN IF NOT EXISTS tenure_policy_enabled BOOLEAN DEFAULT TRUE`).catch(() => {});
+    await pgPool.query(`ALTER TABLE leave_settings ADD COLUMN IF NOT EXISTS tenure_policy_effective_year INTEGER DEFAULT 2027`).catch(() => {});
+    await pgPool.query(`ALTER TABLE leave_settings ADD COLUMN IF NOT EXISTS tenure_tiers JSONB`).catch(() => {});
+  }
+  ensureTenurePolicyColumns();
+
   // GET leave settings & approval workflow
   router.get('/companies/:companyId/leave-settings', async (req, res) => {
     try {
       const companyId = parseInt(req.params.companyId, 10) || 1;
+      await ensureTenurePolicyColumns();
       if (companyId === 1) {
         await ensureRayharLeaveWorkflowSeeded();
       }
@@ -2223,11 +2262,28 @@ function createMultiCompanyRouter(pgPool) {
             ? Number(row.default_entitlement_days)
             : 0,
         allow_half_day: row.allow_half_day !== false,
+        tenure_policy_enabled: row.tenure_policy_enabled !== false,
+        tenure_policy_effective_year: Number(row.tenure_policy_effective_year || 2027),
+        tenure_tiers:
+          row.leave_type === 'Annual Leave'
+            ? sanitizeTenureTiers(row.tenure_tiers, DEFAULT_ANNUAL_TENURE_TIERS)
+            : row.leave_type === 'Sick Leave'
+            ? sanitizeTenureTiers(row.tenure_tiers, DEFAULT_MEDICAL_TENURE_TIERS)
+            : null,
       }));
+
+      const annualRow = normalizedLeaveTypes.find((r) => r.leave_type === 'Annual Leave');
+      const sickRow = normalizedLeaveTypes.find((r) => r.leave_type === 'Sick Leave');
 
       res.json({
         success: true,
         leave_types: normalizedLeaveTypes,
+        tenure_policy: {
+          enabled: annualRow ? annualRow.tenure_policy_enabled !== false : true,
+          effective_year: Number(annualRow?.tenure_policy_effective_year || 2027),
+          annual_tiers: annualRow?.tenure_tiers || DEFAULT_ANNUAL_TENURE_TIERS,
+          medical_tiers: sickRow?.tenure_tiers || DEFAULT_MEDICAL_TENURE_TIERS,
+        },
         approval_workflow: workflow.rows
       });
     } catch (err) {
@@ -2248,6 +2304,10 @@ function createMultiCompanyRouter(pgPool) {
         mc_required = true,
         escalate_to_parent = true,
         allow_half_day = true,
+        tenure_policy_enabled = true,
+        tenure_policy_effective_year = 2027,
+        annual_tenure_tiers = DEFAULT_ANNUAL_TENURE_TIERS,
+        medical_tenure_tiers = DEFAULT_MEDICAL_TENURE_TIERS,
       } = req.body;
 
       const roundHalf = (val, fallback) => {
@@ -2255,21 +2315,30 @@ function createMultiCompanyRouter(pgPool) {
         return Number.isFinite(n) ? Math.round(n * 10) / 10 : fallback;
       };
 
+      const safeEffectiveYear = Math.min(2100, Math.max(2026, parseInt(String(tenure_policy_effective_year), 10) || 2027));
+      const safeAnnualTiers = sanitizeTenureTiers(annual_tenure_tiers, DEFAULT_ANNUAL_TENURE_TIERS);
+      const safeMedicalTiers = sanitizeTenureTiers(medical_tenure_tiers, DEFAULT_MEDICAL_TENURE_TIERS);
+      const safeTenureEnabled = tenure_policy_enabled !== false;
+
       await pgPool.query(`ALTER TABLE leave_settings ADD COLUMN IF NOT EXISTS allow_half_day BOOLEAN DEFAULT TRUE`).catch(() => {});
+      await ensureTenurePolicyColumns();
 
       await pgPool.query(
-        `INSERT INTO leave_settings (company_id, leave_type, default_entitlement_days, escalate_to_parent, mc_required, allow_half_day, updated_at)
+        `INSERT INTO leave_settings (company_id, leave_type, default_entitlement_days, escalate_to_parent, mc_required, allow_half_day, tenure_policy_enabled, tenure_policy_effective_year, tenure_tiers, updated_at)
          VALUES
-           ($1, 'Annual Leave', $2, $7, FALSE, $9, CURRENT_TIMESTAMP),
-           ($1, 'Sick Leave', $3, $7, $8, $9, CURRENT_TIMESTAMP),
-           ($1, 'Emergency Leave', $4, $7, FALSE, $9, CURRENT_TIMESTAMP),
-           ($1, 'Replacement Leave', $5, $7, FALSE, $9, CURRENT_TIMESTAMP),
-           ($1, 'Unpaid Leave', $6, $7, FALSE, $9, CURRENT_TIMESTAMP)
+           ($1, 'Annual Leave', $2, $7, FALSE, $9, $10, $11, $12::jsonb, CURRENT_TIMESTAMP),
+           ($1, 'Sick Leave', $3, $7, $8, $9, $10, $11, $13::jsonb, CURRENT_TIMESTAMP),
+           ($1, 'Emergency Leave', $4, $7, FALSE, $9, $10, $11, NULL, CURRENT_TIMESTAMP),
+           ($1, 'Replacement Leave', $5, $7, FALSE, $9, $10, $11, NULL, CURRENT_TIMESTAMP),
+           ($1, 'Unpaid Leave', $6, $7, FALSE, $9, $10, $11, NULL, CURRENT_TIMESTAMP)
          ON CONFLICT (company_id, leave_type) DO UPDATE SET
            default_entitlement_days = EXCLUDED.default_entitlement_days,
            escalate_to_parent = EXCLUDED.escalate_to_parent,
            mc_required = EXCLUDED.mc_required,
            allow_half_day = EXCLUDED.allow_half_day,
+           tenure_policy_enabled = EXCLUDED.tenure_policy_enabled,
+           tenure_policy_effective_year = EXCLUDED.tenure_policy_effective_year,
+           tenure_tiers = EXCLUDED.tenure_tiers,
            updated_at = CURRENT_TIMESTAMP`,
         [
           companyId,
@@ -2281,6 +2350,10 @@ function createMultiCompanyRouter(pgPool) {
           escalate_to_parent,
           mc_required,
           allow_half_day !== false,
+          safeTenureEnabled,
+          safeEffectiveYear,
+          JSON.stringify(safeAnnualTiers),
+          JSON.stringify(safeMedicalTiers),
         ]
       );
 
