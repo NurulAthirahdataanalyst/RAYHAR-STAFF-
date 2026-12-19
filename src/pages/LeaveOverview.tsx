@@ -481,7 +481,7 @@ export default function LeaveOverview() {
   }, [filteredLeaveRequests, currentBalances, rlStats]);
 
   return (
-    <div className="space-y-3 sm:space-y-5 animate-in fade-in duration-500">
+    <div className="space-y-3 sm:space-y-5">
       <PageActions>
         <div className="flex items-center gap-2.5">
           <YearPopover 
@@ -508,7 +508,7 @@ export default function LeaveOverview() {
           const isNoEntitlement = isUnpaid || isReplacement;
 
           return (
-          <Card key={item.label} className="kpi-card-bottom-shadow relative overflow-hidden border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] border-l-4 border-l-[#942392] dark:border-l-[#942392] group hover:-translate-y-1 hover:border-[#942392]/35 dark:hover:border-[#942392]/55 hover:border-l-[#942392] dark:hover:border-l-[#942392] transition-all duration-300">
+          <Card key={item.label} className="no-card-anim relative overflow-hidden border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] border-l-4 border-l-[#942392] dark:border-l-[#942392] group hover:border-[#942392]/35 dark:hover:border-[#942392]/55 transition-colors duration-200">
             
             <CardContent className="p-3 sm:p-4 pl-4 sm:pl-4 flex flex-col h-full gap-3 sm:gap-4">
               <div className="flex items-center justify-between">
@@ -566,7 +566,7 @@ export default function LeaveOverview() {
       </div>
 
       {/* Leave Requests Table */}
-      <Card className="no-card-anim border-none shadow-[0_18px_42px_rgba(0,0,0,0.04)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.18)] bg-card/80 backdrop-blur-md rounded-[24px] sm:rounded-[28px] overflow-hidden">
+      <Card className="no-card-anim border-none shadow-[0_18px_42px_rgba(0,0,0,0.04)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.18)] bg-card rounded-[24px] sm:rounded-[28px] overflow-hidden">
         <CardHeader className="space-y-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/50 py-3.5 px-4 sm:px-6">
           <CardTitle className="text-base sm:text-lg font-black text-foreground whitespace-nowrap">Recent Applications</CardTitle>
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
@@ -700,7 +700,7 @@ export default function LeaveOverview() {
       </Card>
 
       {/* Approval Section */}
-      <Card className="border-none shadow-[0_20px_50px_rgba(0,0,0,0.04)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.2)] bg-card/80 backdrop-blur-md rounded-[24px] sm:rounded-[32px] overflow-hidden">
+      <Card className="no-card-anim border-none shadow-[0_20px_50px_rgba(0,0,0,0.04)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.2)] bg-card rounded-[24px] sm:rounded-[32px] overflow-hidden">
         <CardHeader className="space-y-0 flex flex-row items-center justify-between border-b border-border/50 py-3.5 px-4 sm:px-6">
           <CardTitle className="text-base sm:text-lg font-black text-foreground">Approval Status Tracker</CardTitle>
           <div className="flex items-center gap-2">
