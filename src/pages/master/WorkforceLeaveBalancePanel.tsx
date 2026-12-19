@@ -153,8 +153,8 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
     "finance manager", "finance_manager"
   ].some(r => rawRole.includes(r));
 
-  const fetchLeaveBalances = async () => {
-    setLoading(true);
+  const fetchLeaveBalances = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const isFilteredBranch = isAllAccessRole ? selectedBranch : (userBranch || selectedBranch);
       const isFilteredDept = isAllAccessRole ? selectedDepartment : (userDepartment || selectedDepartment);
@@ -177,25 +177,25 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
     } catch (err) {
       console.error("Error fetching workforce leave balance:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchLeaveBalances();
+    fetchLeaveBalances(employees.length > 0);
 
-    // SSE Real-time Updates
+    // SSE Real-time Updates (silent refresh so the table never flashes white)
     const es = new EventSource(`${API_BASE_URL}/api/workforce-insights/live-feed`);
     es.onmessage = (e) => {
       try {
         const data = JSON.parse(e.data);
         if (data && data.type !== 'ping') {
-          fetchLeaveBalances();
+          fetchLeaveBalances(true);
         }
       } catch (err) {}
     };
 
-    const handleBroadcast = () => fetchLeaveBalances();
+    const handleBroadcast = () => fetchLeaveBalances(true);
     window.addEventListener("entitlementHistoryUpdated", handleBroadcast);
     window.addEventListener("rayhar_leave_refresh", handleBroadcast);
 
@@ -427,16 +427,16 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
   };
 
   return (
-    <div className="animate-in slide-in-from-right-4 duration-300 space-y-4 pb-8">
+    <div className="space-y-4 pb-8">
       {/* Header Card */}
-      <Card className="border-border/60 shadow-xl overflow-hidden bg-card/77 backdrop-blur-sm shrink-0">
+      <Card className="no-card-anim border-border/60 shadow-lg overflow-hidden bg-card shrink-0">
         <CardHeader className="py-4 px-5 border-b border-white/10 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
                 <ArrowLeft className="w-4 h-4" />
               </Button>
-              <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
                 <Scale className="w-5 h-5 text-white" />
               </div>
               <div>
@@ -467,7 +467,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
-        <Card className="border-border/60 bg-card/77 backdrop-blur-sm p-4 flex items-center gap-3">
+        <Card className="no-card-anim border-border/60 bg-card p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-[#942392] flex items-center justify-center font-bold shrink-0">
             <Users className="w-5 h-5" />
           </div>
@@ -477,7 +477,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
           </div>
         </Card>
 
-        <Card className="border-border/60 bg-card/77 backdrop-blur-sm p-4 flex items-center gap-3">
+        <Card className="no-card-anim border-border/60 bg-card p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center font-bold shrink-0">
             <CalendarCheck className="w-5 h-5" />
           </div>
@@ -487,7 +487,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
           </div>
         </Card>
 
-        <Card className="border-border/60 bg-card/77 backdrop-blur-sm p-4 flex items-center gap-3">
+        <Card className="no-card-anim border-border/60 bg-card p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center font-bold shrink-0">
             <Clock className="w-5 h-5" />
           </div>
@@ -497,7 +497,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
           </div>
         </Card>
 
-        <Card className="border-border/60 bg-card/77 backdrop-blur-sm p-4 flex items-center gap-3">
+        <Card className="no-card-anim border-border/60 bg-card p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold shrink-0">
             <Scale className="w-5 h-5" />
           </div>
@@ -509,7 +509,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
       </div>
 
       {/* Main Table Card */}
-      <Card className="border-border/60 shadow-xl overflow-hidden bg-card/77 backdrop-blur-sm">
+      <Card className="no-card-anim border-border/60 shadow-lg overflow-hidden bg-card">
         {/* Filters Bar */}
         <div className="p-3 sm:p-4 border-b border-border/40 bg-muted/10 flex flex-wrap items-center gap-2 shrink-0">
           {/* Employee Popover Search (Matching Employee Directory) */}

@@ -295,15 +295,15 @@ export default function EntitlementHistoryPanel({ onCancel }: { onCancel: () => 
   };
 
   return (
-    <div className="animate-in slide-in-from-right-4 duration-300 h-full flex flex-col max-h-[85vh]">
-      <Card className="no-card-anim flex-1 flex flex-col border-border/60 shadow-xl overflow-hidden bg-card/77 backdrop-blur-sm">
+    <div className="h-full flex flex-col max-h-[85vh]">
+      <Card className="no-card-anim flex-1 flex flex-col border-border/60 shadow-lg overflow-hidden bg-card">
         <CardHeader className="py-4 px-5 border-b border-white/10 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white shrink-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
                 <ArrowLeft className="w-4 h-4" />
               </Button>
-              <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
                 <History className="w-5 h-5 text-white" />
               </div>
               <div>

@@ -241,12 +241,12 @@ export default function LeaveEntitlementManagement() {
   };
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-500 pb-12">
+    <div className="space-y-4 pb-12">
 
       {activeModule === null ? (
         // DASHBOARD VIEW
         <>
-          <Card className="no-card-anim overflow-hidden border-border/60 bg-card/77 backdrop-blur-sm">
+          <Card className="no-card-anim overflow-hidden border-border/60 bg-card">
             <CardHeader className="border-b border-border/50 bg-muted/20 rounded-t-xl">
               <CardTitle className="flex items-center gap-2 text-[15px] sm:text-base font-black uppercase tracking-tight text-foreground">
                 <Layers3 className="w-5 h-5 text-[#942392]" />
@@ -342,7 +342,7 @@ export default function LeaveEntitlementManagement() {
         </>
       ) : (
         // ACTIVE MODULE VIEWS
-        <div className="animate-in slide-in-from-bottom duration-300">
+        <div>
           {activeModule === "Leave Allocation" && (
             <LeaveAllocationForm
               employees={employees}
@@ -949,12 +949,12 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
   };
 
   return (
-    <Card className="no-card-anim border-border/60 bg-card/75 shadow-lg">
+    <Card className="no-card-anim border-border/60 bg-card shadow-lg">
       <CardHeader className="flex flex-row items-center gap-3.5 space-y-0 border-b border-white/10 py-4 px-5 mb-4 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white rounded-t-xl">
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
           <CalendarRange className="w-5 h-5 text-white" />
         </div>
         <div>
@@ -1563,12 +1563,12 @@ function CarryForwardLeaveForm({
   };
 
   return (
-    <Card className="no-card-anim border-border/60 bg-card/75 shadow-lg">
+    <Card className="no-card-anim border-border/60 bg-card shadow-lg">
       <CardHeader className="flex flex-row items-center gap-3.5 space-y-0 border-b border-white/10 py-4 px-5 mb-4 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white rounded-t-xl">
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
           <RotateCcw className="w-5 h-5 text-white" />
         </div>
         <div>
@@ -1982,12 +1982,12 @@ function AdditionalLeaveAllocationForm({ employees, onCancel, onRefresh }: { emp
   };
 
   return (
-    <Card className="no-card-anim border-border/60 bg-card/75 shadow-lg max-w-2xl mx-auto">
+    <Card className="no-card-anim border-border/60 bg-card shadow-lg max-w-2xl mx-auto">
       <CardHeader className="flex flex-row items-center gap-3.5 space-y-0 border-b border-white/10 py-4 px-5 mb-4 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white rounded-t-xl">
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
           <BadgePlus className="w-5 h-5 text-white" />
         </div>
         <div>
@@ -2353,7 +2353,7 @@ function ManualLeaveAdjustmentForm({
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
           <ClipboardList className="w-5 h-5 text-white" />
         </div>
         <div>
@@ -2648,7 +2648,7 @@ function SpecialLeaveCreditsForm({ employees, onCancel }: any) {
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
           <Gift className="w-5 h-5 text-white" />
         </div>
         <div>
@@ -2796,7 +2796,7 @@ function MaternityLeaveForm({ employees, onCancel }: any) {
         <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
           <Sparkles className="w-5 h-5 text-white" />
         </div>
         <div>
@@ -2929,7 +2929,7 @@ function ReplacementLeaveValidationForm({ employees, onCancel }: { employees: an
           <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
             <Clock className="w-5 h-5 text-white" />
           </div>
           <div>
