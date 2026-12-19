@@ -6024,7 +6024,8 @@ async function syncLeaveRequestTelegramStatus(
 
     let balanceDays = null;
     if (isAnnualOrEmergencyLeave(leaveData.leave_type)) {
-      balanceDays = await getAnnualLeaveBalanceForUser(leaveData.user_id);
+      const leaveStartYear = leaveData.start_date ? new Date(leaveData.start_date).getFullYear() : new Date().getFullYear();
+      balanceDays = await getAnnualLeaveBalanceForUser(leaveData.user_id, Number.isFinite(leaveStartYear) ? leaveStartYear : null);
     }
 
     let replacementMeta = {};
@@ -7446,14 +7447,14 @@ app.get("/api/leave-requests", async (req, res) => {
         COALESCE(lr.phone, p.phone, '') AS phone,
         COALESCE(p_appr.full_name, '') AS approver_name,
         COALESCE(ur_approver.role, p_appr.role, '') AS approver_role,
-        GREATEST((${getEffectiveAnnualEntitlementSql("p")} + COALESCE(adj.annual_adj, 0)) - COALESCE(l_used.annual_days_used, 0), 0)::float AS annual_leave_balance,
-        GREATEST((${getEffectiveMedicalEntitlementSql("p")} + COALESCE(adj.medical_adj, 0)) - COALESCE(l_used.medical_days_used, 0), 0)::float AS medical_leave_balance,
+        GREATEST((${getEffectiveAnnualEntitlementSql("p", "EXTRACT(YEAR FROM lr.start_date)::int")} + COALESCE(adj.annual_adj, 0)) - COALESCE(l_used.annual_days_used, 0), 0)::float AS annual_leave_balance,
+        GREATEST((${getEffectiveMedicalEntitlementSql("p", "EXTRACT(YEAR FROM lr.start_date)::int")} + COALESCE(adj.medical_adj, 0)) - COALESCE(l_used.medical_days_used, 0), 0)::float AS medical_leave_balance,
         GREATEST(COALESCE(adj.replacement_adj, 0) - COALESCE(l_used.replacement_days_used, 0), 0)::float AS replacement_leave_balance,
         (
           CASE 
-            WHEN UPPER(lr.leave_type) IN ('SICK LEAVE', 'MEDICAL LEAVE', 'CUTI SAKIT') THEN GREATEST((${getEffectiveMedicalEntitlementSql("p")} + COALESCE(adj.medical_adj, 0)) - COALESCE(l_used.medical_days_used, 0), 0)
+            WHEN UPPER(lr.leave_type) IN ('SICK LEAVE', 'MEDICAL LEAVE', 'CUTI SAKIT') THEN GREATEST((${getEffectiveMedicalEntitlementSql("p", "EXTRACT(YEAR FROM lr.start_date)::int")} + COALESCE(adj.medical_adj, 0)) - COALESCE(l_used.medical_days_used, 0), 0)
             WHEN UPPER(lr.leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI') THEN GREATEST(COALESCE(adj.replacement_adj, 0) - COALESCE(l_used.replacement_days_used, 0), 0)
-            ELSE GREATEST((${getEffectiveAnnualEntitlementSql("p")} + COALESCE(adj.annual_adj, 0)) - COALESCE(l_used.annual_days_used, 0), 0)
+            ELSE GREATEST((${getEffectiveAnnualEntitlementSql("p", "EXTRACT(YEAR FROM lr.start_date)::int")} + COALESCE(adj.annual_adj, 0)) - COALESCE(l_used.annual_days_used, 0), 0)
           END
         )::float AS balance,
         (
@@ -7595,23 +7596,23 @@ app.get("/api/leave-requests", async (req, res) => {
       LEFT JOIN user_role ur_approver ON ur_approver.user_id = lr.approver_id
       LEFT JOIN profiles p_appr ON p_appr.user_id = lr.approver_id
       LEFT JOIN (
-        SELECT employee_id, 
+        SELECT employee_id,
+               COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) AS adj_year,
                SUM(CASE WHEN UPPER(leave_type) IN ('ANNUAL LEAVE', 'ANNUAL & EMERGENCY LEAVE', 'ANNUAL/EMERGENCY LEAVE', 'CUTI TAHUNAN') THEN adjustment_days ELSE 0 END) AS annual_adj,
                SUM(CASE WHEN leave_type IN ('Sick Leave', 'Medical Leave', 'Cuti Sakit') THEN adjustment_days ELSE 0 END) AS medical_adj,
                SUM(CASE WHEN UPPER(leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI') THEN adjustment_days ELSE 0 END) AS replacement_adj
         FROM leave_balance_adjustments
-        WHERE COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = EXTRACT(YEAR FROM CURRENT_DATE)::int
-        GROUP BY employee_id
-      ) adj ON adj.employee_id = lr.user_id
+        GROUP BY employee_id, COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int)
+      ) adj ON adj.employee_id = lr.user_id AND adj.adj_year = EXTRACT(YEAR FROM lr.start_date)::int
       LEFT JOIN (
         SELECT user_id,
+               EXTRACT(YEAR FROM start_date)::int AS leave_year,
                SUM(CASE WHEN (leave_type ILIKE '%Annual%' OR leave_type ILIKE '%Emergency%' OR leave_type ILIKE '%Tahunan%' OR leave_type ILIKE '%Kecemasan%') AND status = 'Approved' THEN days ELSE 0 END) AS annual_days_used,
                SUM(CASE WHEN leave_type IN ('Cuti Sakit', 'Sick Leave', 'Medical Leave') AND status = 'Approved' THEN days ELSE 0 END) AS medical_days_used,
                SUM(CASE WHEN UPPER(leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI') AND status = 'Approved' THEN days ELSE 0 END) AS replacement_days_used
         FROM leave_requests
-        WHERE EXTRACT(YEAR FROM start_date) = EXTRACT(YEAR FROM CURRENT_DATE)
-        GROUP BY user_id
-      ) l_used ON l_used.user_id = lr.user_id
+        GROUP BY user_id, EXTRACT(YEAR FROM start_date)::int
+      ) l_used ON l_used.user_id = lr.user_id AND l_used.leave_year = EXTRACT(YEAR FROM lr.start_date)::int
       ${whereClause}
       ORDER BY lr.created_at DESC, lr.leave_id DESC
       `,
@@ -8352,7 +8353,8 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
         }
         let balanceDays = null;
         if (isAnnualOrEmergencyLeave(leaveData?.leave_type)) {
-          balanceDays = await getAnnualLeaveBalanceForUser(leaveData.user_id);
+          const leaveStartYear = leaveData?.start_date ? new Date(leaveData.start_date).getFullYear() : new Date().getFullYear();
+          balanceDays = await getAnnualLeaveBalanceForUser(leaveData.user_id, Number.isFinite(leaveStartYear) ? leaveStartYear : null);
         }
         let replacementMeta = {};
         if (isReplacementLeave(leaveData?.leave_type)) {
