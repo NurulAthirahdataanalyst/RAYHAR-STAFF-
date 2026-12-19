@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate } from "@/utils/mykadUtils";
-import { FileText, CalendarDays, Clock as ClockIcon, PhoneCall, CalendarCheck, User, Mail, Building2, ShieldCheck, Calendar, MapPin, Lock, Loader2, ArrowLeft, ArrowRight, Plus, Sparkles } from "lucide-react";
+import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, calculateWorkExperience } from "@/utils/mykadUtils";
+import { FileText, CalendarDays, Clock as ClockIcon, PhoneCall, CalendarCheck, User, Mail, Building2, ShieldCheck, Calendar, MapPin, Lock, Loader2, ArrowLeft, ArrowRight, Plus, Sparkles, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/config/api";
 import { supabase } from "@/integrations/supabase/client";
@@ -108,6 +108,10 @@ const Profile = () => {
     return parseMyKad(profileData?.ic_number || "");
   }, [profileData?.ic_number]);
 
+  const workExperience = useMemo(() => {
+    return calculateWorkExperience(profileData?.join_date);
+  }, [profileData?.join_date]);
+
   useEffect(() => {
     const handleAvatarUpdate = (e: any) => {
       const { avatarId: newAvatarId, userId: eventUserId, email: eventEmail } = e?.detail || {};
@@ -200,7 +204,7 @@ const Profile = () => {
   ];
 
   return (
-    <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-4 sm:space-y-6">
       {/* Back to Dashboard + Move to Notification */}
       <div className="flex items-center justify-between">
         <Button
@@ -230,8 +234,8 @@ const Profile = () => {
       <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 lg:gap-6 items-start">
         {/* Left Column (Profile Info & Security Card) */}
         <div className="w-full lg:w-1/3 flex flex-col gap-3 sm:gap-4">
-          {/* Profile Info Card - Modern Sky Banner with Overlapping Avatar & Rainbow Ring (like Screenshot 1) */}
-          <Card className="border-none shadow-[0_20px_50px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] bg-card/90 backdrop-blur-md rounded-[32px] overflow-hidden transition-all">
+          {/* Profile Info Card - Modern Sky Banner with Overlapping Avatar & Rainbow Ring */}
+          <Card className="no-card-anim border border-border/60 shadow-sm bg-card rounded-[28px] overflow-hidden">
             {/* 1. Sky Banner with realistic clouds wallpaper and '+' button (matching Screenshot 2) */}
             <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-sky-200 dark:bg-slate-900">
               <img 
@@ -277,34 +281,34 @@ const Profile = () => {
 
             {/* 3. User Details */}
             <div className="text-center px-4 space-y-1">
-              <h2 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
+              <h2 className="text-base sm:text-lg font-black text-foreground tracking-tight uppercase">
                 {userName || "User"}
               </h2>
               <div className="flex items-center justify-center gap-2 pt-0.5">
-                <Badge variant="secondary" className="text-[10px] uppercase font-black px-3 py-1 bg-[#942392]/10 text-[#942392] dark:bg-[#942392]/20 dark:text-purple-300 border-none">
+                <Badge variant="secondary" className="text-[10px] uppercase font-black tracking-wider px-3 py-0.5 bg-[#942392]/10 text-[#942392] dark:bg-[#942392]/20 dark:text-purple-300 border-none">
                   {resolvedRole?.replace(/_/g, ' ') || "Employee"}
                 </Badge>
               </div>
-              <p className="text-xs text-muted-foreground font-medium pt-0.5">
+              <p className="text-xs text-muted-foreground font-semibold pt-0.5">
                 {userDepartment ? `${userDepartment} · ` : ""}{getFullBranchName(userBranch || "HQ")}
               </p>
             </div>
 
-            {/* 4. Stats Summary Pill Box (matching Screenshot 1) */}
-            <div className="mt-4 mx-4 p-3.5 rounded-2xl bg-muted/40 dark:bg-muted/20 border border-border/50">
+            {/* 4. Stats Summary Pill Box */}
+            <div className="mt-4 mx-4 p-3 rounded-2xl bg-muted/40 dark:bg-muted/20 border border-border/50">
               <div className="grid grid-cols-3 divide-x divide-border/60 text-center">
                 <div className="px-1.5">
-                  <p className="text-xs sm:text-sm font-black text-foreground truncate">{userBranch || "HQ"}</p>
+                  <p className="text-xs font-black text-foreground truncate">{userBranch || "HQ"}</p>
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-0.5">Branch</p>
                 </div>
                 <div className="px-1.5">
-                  <p className="text-xs sm:text-sm font-black text-foreground truncate">{userId || "E001"}</p>
+                  <p className="text-xs font-black text-foreground truncate font-mono">{userId || "E001"}</p>
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-0.5">User ID</p>
                 </div>
                 <div className="px-1.5">
                   <div className="flex items-center justify-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <p className="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">Active</p>
+                    <p className="text-xs font-black text-emerald-600 dark:text-emerald-400">Active</p>
                   </div>
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-0.5">Status</p>
                 </div>
@@ -318,7 +322,7 @@ const Profile = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setAvatarModalOpen(true)}
-                className="w-full rounded-xl text-xs font-bold border-[#942392]/30 text-[#942392] hover:bg-[#942392]/10 dark:text-purple-300 dark:border-purple-500/30 transition-colors h-9 cursor-pointer"
+                className="w-full rounded-xl text-[11px] font-black uppercase tracking-wider border-[#942392]/30 text-[#942392] hover:bg-[#942392]/10 dark:text-purple-300 dark:border-purple-500/30 transition-colors h-9 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5 mr-2 text-[#942392] dark:text-purple-300" />
                 Change Profile Avatar
@@ -327,7 +331,7 @@ const Profile = () => {
           </Card>
 
           {/* Security & Password Reset Card */}
-          <Card className="border-none shadow-[0_20px_50px_rgba(0,0,0,0.04)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.2)] bg-card/80 backdrop-blur-md rounded-[24px] sm:rounded-[32px] p-5 sm:p-6 relative overflow-hidden">
+          <Card className="no-card-anim border border-border/60 shadow-sm bg-card rounded-[28px] p-5 sm:p-6 relative overflow-hidden">
             <div className="absolute right-0 top-0 w-24 h-24 bg-primary/10 rounded-md -mr-8 -mt-8 blur-2xl animate-pulse" />
             <div className="flex items-center gap-3 mb-3 relative z-10">
               <div className="p-2 bg-primary/10 rounded-xl text-primary">
@@ -398,25 +402,58 @@ const Profile = () => {
         </div>
 
         {/* Details Card */}
-        <Card className="flex-1 border-none shadow-[0_20px_50px_rgba(0,0,0,0.04)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.2)] bg-card/80 backdrop-blur-md rounded-[24px] sm:rounded-[32px] w-full">
-          <CardHeader className="border-b border-border/50 pb-4 sm:pb-6 px-4 sm:px-8">
-            <CardTitle className="text-base sm:text-lg font-black text-foreground flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-xl text-primary">
+        <Card className="no-card-anim flex-1 border border-border/60 shadow-sm bg-card rounded-[28px] w-full">
+          <CardHeader className="border-b border-border/50 py-4 px-5 sm:px-6">
+            <CardTitle className="text-sm sm:text-base font-black uppercase tracking-tight text-foreground flex items-center gap-3">
+              <div className="p-2 bg-[#942392]/10 rounded-xl text-[#942392]">
                 <User className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <span className="text-responsive-base">Account Information</span>
+              <span>Account Information</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 sm:gap-4 md:gap-4 grid-cols-1 sm:grid-cols-2 p-4 sm:p-5 md:p-6">
+          <CardContent className="grid gap-3 sm:gap-3.5 grid-cols-1 sm:grid-cols-2 p-4 sm:p-5 md:p-6">
             {profileItems.map((item, idx) => (
-              <div key={idx} className="space-y-1.5 p-3 sm:p-4 md:p-5 rounded-2xl bg-muted/20 border border-border/40 transition-all hover:border-primary/30 hover:bg-muted/30 group">
-                <div className="flex items-center gap-2 mb-1">
-                  <item.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground group-hover:text-primary dark:group-hover:text-purple-400 transition-colors" />
-                  <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white">{item.label}</p>
+              <div
+                key={idx}
+                className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800 flex items-start gap-3 transition-colors hover:border-[#942392]/30"
+              >
+                <item.icon className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white block">
+                    {item.label}
+                  </span>
+                  <span
+                    className={`text-xs font-bold block mt-1 break-words ${item.isMono ? "font-mono" : ""} ${
+                      item.highlight ? "text-[#942392]" : "text-foreground"
+                    }`}
+                  >
+                    {item.value}
+                  </span>
                 </div>
-                <p className={`text-sm sm:text-base font-black pl-5 sm:pl-6 break-words ${item.isMono ? "font-mono" : ""} ${item.highlight ? "text-[#942392]" : "text-foreground"}`}>{item.value}</p>
               </div>
             ))}
+
+            {/* Work Experience Card (matching Employee Detail) */}
+            <div className="p-4 bg-purple-50/60 dark:bg-purple-950/20 rounded-2xl border border-purple-200/70 dark:border-purple-800/50 flex items-start gap-3">
+              <TrendingUp className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <span className="text-[10px] font-black text-[#942392] uppercase tracking-widest block">
+                  Work Experience
+                </span>
+                {workExperience.isValid ? (
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span className="text-xs font-black text-[#942392]">
+                      Total Days: {workExperience.totalDaysLabel}
+                    </span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-purple-900 border border-purple-200 text-[#942392] dark:text-purple-200">
+                      Duration: {workExperience.durationLabel}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-xs font-bold text-muted-foreground block mt-1">—</span>
+                )}
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
