@@ -271,12 +271,12 @@ export default function LeaveReports() {
       <div className="w-full space-y-6 pb-4">
 
         <PageToolbar>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-end justify-between gap-2 -mb-3.5 sm:-mb-4">
           {/* LEFT: DAY | MONTH | YEAR View Toggle Bar */}
-          <div className="flex items-center gap-4 sm:gap-6 w-full sm:w-auto shrink-0">
+          <div className="flex items-stretch gap-4 sm:gap-6 w-full sm:w-auto shrink-0">
             <button
               onClick={() => setViewType("day")}
-              className={`text-[11px] font-black uppercase tracking-widest pb-3 -mb-[1px] transition-colors border-b-[3px] ${
+              className={`text-[11px] font-black uppercase tracking-widest pb-3.5 -mb-px transition-colors border-b-[3px] ${
                 viewType === "day"
                   ? "text-[#942392] border-[#942392]"
                   : "text-foreground hover:text-[#ffff00] border-transparent hover:border-[#ffff00]"
@@ -286,7 +286,7 @@ export default function LeaveReports() {
             </button>
             <button
               onClick={() => setViewType("month")}
-              className={`text-[11px] font-black uppercase tracking-widest pb-3 -mb-[1px] transition-colors border-b-[3px] ${
+              className={`text-[11px] font-black uppercase tracking-widest pb-3.5 -mb-px transition-colors border-b-[3px] ${
                 viewType === "month"
                   ? "text-[#942392] border-[#942392]"
                   : "text-foreground hover:text-[#ffff00] border-transparent hover:border-[#ffff00]"
@@ -296,7 +296,7 @@ export default function LeaveReports() {
             </button>
             <button
               onClick={() => setViewType("year")}
-              className={`text-[11px] font-black uppercase tracking-widest pb-3 -mb-[1px] transition-colors border-b-[3px] ${
+              className={`text-[11px] font-black uppercase tracking-widest pb-3.5 -mb-px transition-colors border-b-[3px] ${
                 viewType === "year"
                   ? "text-[#942392] border-[#942392]"
                   : "text-foreground hover:text-[#ffff00] border-transparent hover:border-[#ffff00]"
@@ -307,7 +307,7 @@ export default function LeaveReports() {
           </div>
 
           {/* RIGHT: Active Filter Controls (Date/Month Picker, Leave Type, Status, Reset, Export) */}
-          <div className="flex flex-wrap gap-2 items-center w-full sm:w-auto sm:ml-auto sm:justify-end">
+          <div className="flex flex-wrap gap-2 items-center pb-2.5 sm:pb-3 w-full sm:w-auto sm:ml-auto sm:justify-end">
             {viewType === "day" ? (
               <CustomDatePicker
                 value={date}
