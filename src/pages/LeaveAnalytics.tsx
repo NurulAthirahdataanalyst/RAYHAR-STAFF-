@@ -1233,7 +1233,7 @@ export default function LeaveAnalytics() {
           <td>${start}</td>
           <td>${end}</td>
           <td style="font-weight: 700;">${r.days}</td>
-          <td><span class="badge badge-${statusClass}">${getDisplayStatus(r.status)}</span></td>
+          <td className="text-sm text-foreground"><span class="badge badge-${statusClass}">${getDisplayStatus(r.status)}</span></td>
         </tr>
       `;
       })
@@ -1548,14 +1548,14 @@ export default function LeaveAnalytics() {
             <MonthPicker
               monthYear={selectedMonthYear}
               onSelectMonthYear={setSelectedMonthYear}
-              className="appearance-none flex items-center justify-between px-3 py-2 bg-card border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-[11px] font-black rounded-md shadow-sm outline-none cursor-pointer tracking-widest h-9 gap-2 hover:border-[#942392]/40 w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[135px] shrink-0"
+              className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[135px] shrink-0"
             />
           )}
           {viewType === "year" && (
             <YearPopover
               year={selectedYear}
               onSelectYear={setSelectedYear}
-              className="appearance-none flex items-center justify-between px-3 py-2 bg-card border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-[11px] font-black uppercase tracking-widest rounded-md shadow-sm outline-none cursor-pointer h-9 gap-2 hover:border-[#942392]/40 w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[110px] shrink-0"
+              className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[110px] shrink-0"
             />
           )}
           {!isScopedRole && (
@@ -1780,10 +1780,10 @@ export default function LeaveAnalytics() {
             </ResponsiveContainer>
             {/* Center stat showing total applications like in Attendance Overview */}
             <div className="absolute top-[45%] left-[50%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center pointer-events-none z-0">
-              <span className="text-[28px] font-black text-slate-900 dark:text-slate-100 leading-none">
+              <span className="text-[28px] font-semibold text-slate-900 dark:text-slate-100 leading-none">
                 {typeDistribution.reduce((acc, curr) => acc + (curr.value || 0), 0)}
               </span>
-              <span className="text-[8px] font-black uppercase tracking-widest text-slate-500 mt-1 max-w-[80px] text-center">
+              <span className="text-[8px] font-bold uppercase tracking-widest text-slate-500 mt-1 max-w-[80px] text-center">
                 Total Requests
               </span>
             </div>
@@ -1967,7 +1967,7 @@ export default function LeaveAnalytics() {
                         <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 tracking-wider uppercase">
                           TOTAL APPLICATION
                         </span>
-                        <span className="text-base sm:text-lg font-extrabold text-[#3B82F6] dark:text-blue-300 leading-none mt-0.5">
+                        <span className="text-base sm:text-lg font-semibold text-[#3B82F6] dark:text-blue-300 leading-none mt-0.5">
                           {branchComparison.reduce((sum, item) => sum + item.value, 0)}
                         </span>
                       </div>
@@ -1996,7 +1996,7 @@ export default function LeaveAnalytics() {
                 <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">80% - 90% Balance</span>
               </div>
               <div className="text-right">
-                <p className="text-sm font-black text-emerald-700 dark:text-emerald-300">{balanceRisk.mediumRisk}</p>
+                <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{balanceRisk.mediumRisk}</p>
                 <p className="text-[9px] text-emerald-600/70 dark:text-emerald-400/70 font-semibold uppercase">Employees</p>
               </div>
             </div>
@@ -2006,7 +2006,7 @@ export default function LeaveAnalytics() {
                 <span className="text-xs font-bold text-amber-700 dark:text-amber-300">90% - 100% Balance</span>
               </div>
               <div className="text-right">
-                <p className="text-sm font-black text-amber-700 dark:text-amber-300">{balanceRisk.highRisk}</p>
+                <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">{balanceRisk.highRisk}</p>
                 <p className="text-[9px] text-amber-600/70 dark:text-amber-400/70 font-semibold uppercase">Employees</p>
               </div>
             </div>
@@ -2016,7 +2016,7 @@ export default function LeaveAnalytics() {
                 <span className="text-xs font-bold text-rose-700 dark:text-rose-300">Over Quota</span>
               </div>
               <div className="text-right">
-                <p className="text-sm font-black text-rose-700 dark:text-rose-300">{balanceRisk.overQuota}</p>
+                <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">{balanceRisk.overQuota}</p>
                 <p className="text-[9px] text-rose-600/70 dark:text-rose-400/70 font-semibold uppercase">Employees</p>
               </div>
             </div>
@@ -2073,15 +2073,15 @@ export default function LeaveAnalytics() {
               onClick={() => navigate("/leave/admin?tab=pending")}
             >
               <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">Pending Approval</span>
-              <span className="text-sm font-black text-amber-700 dark:text-amber-300">{pending}</span>
+              <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">{pending}</span>
             </div>
             <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-900 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-200 dark:border-slate-800">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Expiring Leave</span>
-              <span className="text-sm font-black text-slate-800 dark:text-slate-200">0</span>
+              <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">0</span>
             </div>
             <div className="flex items-center justify-between p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors border border-blue-100 dark:border-blue-900/40">
               <span className="text-xs font-semibold text-blue-800 dark:text-blue-300">MC Verify</span>
-              <span className="text-sm font-black text-blue-700 dark:text-blue-300">0</span>
+              <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">0</span>
             </div>
           </div>
         </Card>
@@ -2107,13 +2107,13 @@ export default function LeaveAnalytics() {
                 <div className="flex items-start gap-2 p-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/40">
                   <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 shrink-0" />
                   <p className="text-xs text-blue-800 dark:text-blue-300 font-medium leading-relaxed">
-                    Total <span className="font-black">{Number(totalDays || 0).toFixed(1)} Days</span> recorded across <span className="font-black">{uniqueEmployees}</span> employee(s).
+                    Total <span className="font-semibold">{Number(totalDays || 0).toFixed(1)} Days</span> recorded across <span className="font-semibold">{uniqueEmployees}</span> employee(s).
                   </p>
                 </div>
                 <div className="flex items-start gap-2 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
                   <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium leading-relaxed">
-                    Approval rate: <span className="font-black">{total > 0 ? Math.round((approved / total) * 100) : 0}%</span> — {approved} approved out of {total} applications.
+                    Approval rate: <span className="font-semibold">{total > 0 ? Math.round((approved / total) * 100) : 0}%</span> — {approved} approved out of {total} applications.
                   </p>
                 </div>
                 {pending > 0 && (
@@ -2123,7 +2123,7 @@ export default function LeaveAnalytics() {
                   >
                     <div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
                     <p className="text-xs text-amber-800 dark:text-amber-300 font-medium leading-relaxed">
-                      <span className="font-black">{pending}</span> application(s) still pending approval — action required.
+                      <span className="font-semibold">{pending}</span> application(s) still pending approval — action required.
                     </p>
                   </div>
                 )}

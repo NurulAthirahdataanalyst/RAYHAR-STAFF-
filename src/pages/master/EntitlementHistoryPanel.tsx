@@ -307,7 +307,7 @@ export default function EntitlementHistoryPanel({ onCancel }: { onCancel: () => 
                 <History className="w-5 h-5 text-white" />
               </div>
               <div>
-                <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">
+                <CardTitle className="tracking-tight text-white">
                   Leave Activity History
                 </CardTitle>
                 <CardDescription className="text-xs text-white/80 font-medium mt-0.5">
@@ -387,12 +387,12 @@ export default function EntitlementHistoryPanel({ onCancel }: { onCancel: () => 
           {dateRange === 'custom' && (
             <div className="px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border-b border-border/40 flex flex-wrap items-center justify-end gap-2 sm:gap-3 shrink-0">
               <div className="flex items-center gap-1.5 w-[calc(50%-0.25rem)] sm:w-auto">
-                <Label className="text-xs font-bold text-foreground shrink-0">From</Label>
-                <CustomDatePicker value={customFrom} onChange={setCustomFrom} placeholder="FROM DATE" className="w-full sm:w-[190px] h-9" />
+                <Label className="text-xs font-semibold text-foreground shrink-0">From</Label>
+                <CustomDatePicker value={customFrom} onChange={setCustomFrom} placeholder="FROM DATE" className="w-full sm:w-[190px]" />
               </div>
               <div className="flex items-center gap-1.5 w-[calc(50%-0.25rem)] sm:w-auto">
-                <Label className="text-xs font-bold text-foreground shrink-0">To</Label>
-                <CustomDatePicker value={customTo} onChange={setCustomTo} placeholder="TO DATE" className="w-full sm:w-[190px] h-9" />
+                <Label className="text-xs font-semibold text-foreground shrink-0">To</Label>
+                <CustomDatePicker value={customTo} onChange={setCustomTo} placeholder="TO DATE" className="w-full sm:w-[190px]" />
               </div>
             </div>
           )}
@@ -402,7 +402,7 @@ export default function EntitlementHistoryPanel({ onCancel }: { onCancel: () => 
             <div className="px-4 py-3 border-b border-border/40 bg-muted/10 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 shrink-0">
               {/* Custom Employee Filter */}
               <div className="space-y-1">
-                <Label className="text-[10px] font-black uppercase tracking-wider text-foreground">Employee</Label>
+                <Label className="text-[10px] font-semibold uppercase tracking-wider text-foreground">Employee</Label>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button variant="outline" className="w-full h-8 px-3 text-xs justify-between font-normal bg-card">
@@ -458,7 +458,7 @@ export default function EntitlementHistoryPanel({ onCancel }: { onCancel: () => 
                 { label: 'Performed By', value: filterBy,   set: setFilterBy,       options: performers },
               ].map(f => (
                 <div key={f.label} className="space-y-1 min-w-0">
-                  <Label className="text-[10px] font-black uppercase tracking-wider text-foreground">{f.label}</Label>
+                  <Label className="text-[10px] font-semibold uppercase tracking-wider text-foreground">{f.label}</Label>
                   <Select value={f.value} onValueChange={f.set}>
                     <SelectTrigger className="w-full h-8 text-xs bg-card">
                       <SelectValue>
@@ -502,7 +502,7 @@ export default function EntitlementHistoryPanel({ onCancel }: { onCancel: () => 
                 <div key={s.label} className="flex flex-col items-center justify-center p-3 bg-card">
                   <div className="flex items-center gap-1.5 mb-0.5">
                     <Icon className={`w-3.5 h-3.5 ${s.color}`} />
-                    <span className="text-[10px] font-black uppercase tracking-wider text-foreground">{s.label}</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">{s.label}</span>
                   </div>
                   <p className={`text-2xl font-black ${s.color} leading-none`}>{s.val}</p>
                 </div>
@@ -524,7 +524,7 @@ export default function EntitlementHistoryPanel({ onCancel }: { onCancel: () => 
                     {/* Date separator */}
                     <div className="sticky top-0 z-10 flex items-center gap-3 px-4 py-2 bg-muted/95 backdrop-blur-sm border-b border-border/30">
                       <div className="h-px flex-1 bg-border/50" />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-foreground whitespace-nowrap">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-foreground whitespace-nowrap">
                         {dateLabel}
                       </span>
                       <div className="h-px flex-1 bg-border/50" />
@@ -553,7 +553,7 @@ export default function EntitlementHistoryPanel({ onCancel }: { onCancel: () => 
                                 <span className={`text-[9px] font-black px-1.5 py-0.5 rounded border ${badge.bg} ${badge.text} ${badge.border}`}>
                                   {badge.label}
                                 </span>
-                                <span className="text-sm font-black text-foreground">{log.employee_name}</span>
+                                <span className="text-sm font-semibold text-foreground">{log.employee_name}</span>
                                 <span className="text-[10px] text-foreground">{log.leave_type}</span>
                               </div>
                               <div className="text-[10px] text-foreground flex items-center gap-2">

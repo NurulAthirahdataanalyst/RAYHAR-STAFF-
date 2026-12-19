@@ -94,7 +94,7 @@ export function EntitlementDetailModal({ log, onClose }: { log: EntitlementHisto
         <div className="flex items-center justify-between p-5 border-b border-[#942392] bg-[#942392]">
             <div>
               <p className="text-[10px] font-bold text-white uppercase tracking-wider">Leave Entitlement Record</p>
-              <p className="text-xs font-black text-white mt-0.5">{log.history_id}</p>
+              <p className="text-xs font-semibold text-white mt-0.5">{log.history_id}</p>
             </div>
             <div className="flex items-center gap-2">
               <Button
@@ -131,7 +131,7 @@ export function EntitlementDetailModal({ log, onClose }: { log: EntitlementHisto
             <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-border/50">
               <div className="text-center flex-1">
                 <p className="text-[10px] text-foreground font-semibold uppercase">Previous</p>
-                <p className="text-xl font-black text-slate-700 dark:text-slate-200">{formatLeaveDays(log.previous_balance)}</p>
+                <p className="text-xl font-semibold text-slate-700 dark:text-slate-200">{formatLeaveDays(log.previous_balance)}</p>
                 <p className="text-[9px] text-foreground">Days</p>
               </div>
               <div className="text-center px-2">
@@ -141,7 +141,7 @@ export function EntitlementDetailModal({ log, onClose }: { log: EntitlementHisto
               </div>
               <div className="text-center flex-1">
                 <p className="text-[10px] text-foreground font-semibold uppercase">New Balance</p>
-                <p className="text-xl font-black text-foreground">{formatLeaveDays(log.new_balance)}</p>
+                <p className="text-xl font-semibold text-foreground">{formatLeaveDays(log.new_balance)}</p>
                 <p className="text-[9px] text-foreground">Days</p>
               </div>
             </div>

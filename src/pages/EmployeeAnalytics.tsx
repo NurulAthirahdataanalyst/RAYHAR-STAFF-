@@ -377,13 +377,13 @@ function MetricCard({ label, value, sub, icon: Icon, accent, trend }: {
             {trend.positive ? "↗" : "↘"} {trend.value}
           </div>
         ) : sub && (
-          <div className="text-[10px] font-black text-emerald-600 flex items-center gap-1">
+          <div className="text-[10px] font-semibold text-emerald-600 flex items-center gap-1">
              {sub}
           </div>
         )}
       </div>
       <div>
-        <div className="text-[9px] font-black uppercase tracking-[0.1em] text-foreground mb-1.5">{label}</div>
+        <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-foreground mb-1.5">{label}</div>
         <div className="text-2xl sm:text-3xl font-black text-foreground leading-none tracking-tight">{value}</div>
       </div>
     </div>
@@ -687,7 +687,7 @@ export default function EmployeeAnalytics() {
         <>
           <div className="flex items-center gap-3 pt-2">
             <div className="h-px flex-1 bg-border/50" />
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-foreground/50">Team Performance</span>
+            <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-foreground/50">Team Performance</span>
             <div className="h-px flex-1 bg-border/50" />
           </div>
 
@@ -695,7 +695,7 @@ export default function EmployeeAnalytics() {
           <TiltKpiCard fillHeight={false}>
           <Card className="kpi-interactive-card border-2 border-slate-300 dark:border-slate-600 bg-card/80 backdrop-blur-md rounded-[32px] overflow-hidden group ring-1 ring-border/20 shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.25)]">
             <CardHeader className="border-b border-border/40">
-              <CardTitle className="text-sm font-black flex items-center gap-3 text-foreground uppercase tracking-tight">
+              <CardTitle className="flex items-center gap-3 text-foreground uppercase tracking-tight">
                 <div className="p-2 bg-[#942392]/10 rounded-xl"><Award className="w-4 h-4 text-[#942392]" /></div>
                 Punctuality Leaderboard
               </CardTitle>
@@ -736,7 +736,7 @@ export default function EmployeeAnalytics() {
                   ))}
                 </div>
               ) : teamMetrics.length === 0 ? (
-                <div className="py-16 text-center text-[10px] font-black text-foreground/30 uppercase tracking-widest">
+                <div className="py-16 text-center text-[10px] font-bold text-foreground/30 uppercase tracking-widest">
                   No team data available for this period
                 </div>
               ) : (
@@ -767,25 +767,25 @@ export default function EmployeeAnalytics() {
 
                             {/* Name */}
                             <div className="flex-1 min-w-0">
-                                <p className="font-black text-sm text-foreground truncate">{m.name}</p>
+                                <p className="font-semibold text-sm text-foreground truncate">{m.name}</p>
                                 <p className="text-[9px] font-bold text-foreground uppercase tracking-wider">{m.branch} · {m.department || "—"}</p>
                             </div>
 
                             {/* Score bars */}
                             <div className="hidden sm:flex items-center gap-4">
                               <div className="flex flex-col items-end gap-1">
-                                <span className="text-[9px] font-black text-black dark:text-white uppercase tracking-wider">Punctuality</span>
+                                <span className="text-[9px] font-bold text-black dark:text-white uppercase tracking-wider">Punctuality</span>
                                 <div className="flex items-center gap-2">
                                   <div className="w-28 h-2.5 rounded-full bg-slate-200 dark:bg-slate-700/80 border border-slate-300/60 dark:border-slate-600/60 overflow-hidden shadow-inner flex-shrink-0">
                                     <div className="h-full rounded-full bg-[#942392] transition-all duration-500"
                                       style={{ width: `${Math.min(100, Math.max(0, m.punctualityScore))}%` }} />
                                   </div>
-                                  <span className="text-[10px] font-black text-[#942392] w-9 text-right">{m.punctualityScore}%</span>
+                                  <span className="text-[10px] font-semibold text-[#942392] w-9 text-right">{m.punctualityScore}%</span>
                                 </div>
                               </div>
                               <div className="flex flex-col items-end gap-0.5">
-                                <span className="text-[8px] font-black text-foreground uppercase">OT Hrs</span>
-                                <span className="text-[11px] font-black text-amber-600">{m.overtimeHours}h</span>
+                                <span className="text-[8px] font-bold text-foreground uppercase">OT Hrs</span>
+                                <span className="text-[11px] font-semibold text-amber-600">{m.overtimeHours}h</span>
                               </div>
                             </div>
 
@@ -809,7 +809,7 @@ export default function EmployeeAnalytics() {
                                 { label: "Leave Taken",   value: `${m.leaveCount}`,             color: "text-[#942392]"    },
                               ].map(s => (
                                 <div key={s.label} className="bg-muted/20 p-3 rounded-2xl">
-                                  <p className="text-[9px] font-black text-black dark:text-white uppercase">{s.label}</p>
+                                  <p className="text-[9px] font-bold text-black dark:text-white uppercase">{s.label}</p>
                                   <p className={`text-sm font-black mt-0.5 ${s.color}`}>{s.value}</p>
                                 </div>
                               ))}
@@ -901,7 +901,7 @@ export default function EmployeeAnalytics() {
                   <CardHeader className="border-b border-border/40 pb-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <CardTitle className="text-sm font-black flex items-center gap-3 text-foreground uppercase tracking-tight">
+                        <CardTitle className="flex items-center gap-3 text-foreground uppercase tracking-tight">
                           <div className="p-2 bg-amber-500/10 rounded-xl"><Timer className="w-4 h-4 text-amber-500" /></div>
                           Average Working Hour By Employee
                         </CardTitle>
@@ -1004,7 +1004,7 @@ export default function EmployeeAnalytics() {
                 <TiltKpiCard>
                 <Card className="kpi-interactive-card h-full border-2 border-slate-300 dark:border-slate-600 bg-card/80 backdrop-blur-md rounded-[32px] overflow-hidden group ring-1 ring-border/20 shadow-[0_15px_40px_rgba(0,0,0,0.05)] dark:shadow-[0_15px_40px_rgba(0,0,0,0.25)]">
                 <CardHeader className="border-b border-border/40">
-                  <CardTitle className="text-sm font-black flex items-center gap-3 text-foreground uppercase tracking-tight">
+                  <CardTitle className="flex items-center gap-3 text-foreground uppercase tracking-tight">
                     <div className="p-2 bg-blue-500/10 rounded-xl"><TrendingUp className="w-4 h-4 text-blue-500" /></div>
                     Department Overtime Trends
                   </CardTitle>
@@ -1024,7 +1024,7 @@ export default function EmployeeAnalytics() {
                         ))}
                       </div>
                       <div className="mt-4 space-y-2.5 pt-3 border-t border-border/40">
-                        <p className="text-[9px] font-black text-black dark:text-white uppercase tracking-widest">
+                        <p className="text-[9px] font-bold text-black dark:text-white uppercase tracking-widest">
                           Average OT Hours
                         </p>
                         <div className="space-y-1.5">
@@ -1038,7 +1038,7 @@ export default function EmployeeAnalytics() {
                       </div>
                     </>
                   ) : deptOvertimeData.length === 0 ? (
-                    <div className="h-[220px] flex items-center justify-center text-[10px] font-black text-foreground/30 uppercase tracking-widest">
+                    <div className="h-[220px] flex items-center justify-center text-[10px] font-bold text-foreground/30 uppercase tracking-widest">
                       No overtime data
                     </div>
                   ) : (
@@ -1068,16 +1068,16 @@ export default function EmployeeAnalytics() {
 
                       {/* Average OT Hours List */}
                       <div className="mt-4 space-y-2.5 pt-3 border-t border-border/40">
-                        <p className="text-[9px] font-black text-black dark:text-white uppercase tracking-widest">
+                        <p className="text-[9px] font-bold text-black dark:text-white uppercase tracking-widest">
                           Average OT Hours
                         </p>
                         <div className="space-y-1.5">
                           {deptOvertimeData.map(d => (
                             <div key={d.dept} className="flex items-center justify-between gap-3 p-1 rounded-lg hover:bg-muted/30 transition-colors">
-                              <span className="text-[10px] font-black text-black dark:text-white uppercase">
+                              <span className="text-[10px] font-bold text-black dark:text-white uppercase">
                                 {d.dept}
                               </span>
-                              <span className="text-[10px] font-black text-amber-600 dark:text-amber-400 shrink-0">
+                              <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">
                                 {d.avgOvertime.toFixed(1)}h avg
                               </span>
                             </div>
@@ -1099,7 +1099,7 @@ export default function EmployeeAnalytics() {
             <Card className="kpi-interactive-card border-2 border-slate-300 dark:border-slate-600 bg-card/80 backdrop-blur-md rounded-[24px] group ring-1 ring-border/20 shadow-[0_8px_30px_rgba(0,0,0,0.03)]">
               <CardContent className="p-5">
                 <div className="flex flex-wrap items-center gap-4 sm:gap-8">
-                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-foreground">Team Summary:</span>
+                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-foreground">Team Summary:</span>
                   {[
                     { label: "Total Employees", value: teamMetrics.length, color: "bg-[#942392] text-white" },
                     { label: "Champions",  value: teamMetrics.filter(m => m.badge === "CHAMPION").length,  color: "bg-amber-500 text-white"  },
@@ -1113,10 +1113,10 @@ export default function EmployeeAnalytics() {
                       ) : (
                         <Badge className={`${s.color} font-black text-[10px] px-3 py-1 rounded-md`}>{s.value}</Badge>
                       )}
-                      <span className="text-[10px] font-black text-foreground uppercase">{s.label}</span>
+                      <span className="text-[10px] font-bold text-foreground uppercase">{s.label}</span>
                     </div>
                   ))}
-                  <div className="ml-auto flex items-center gap-1.5 text-[9px] font-black text-[#942392] uppercase tracking-wider bg-[#942392]/10 px-3 py-1.5 rounded-xl font-bold">
+                  <div className="ml-auto flex items-center gap-1.5 text-[9px] font-bold text-[#942392] uppercase tracking-wider bg-[#942392]/10 px-3 py-1.5 rounded-xl font-bold">
                     <ArrowUpRight className="w-3.5 h-3.5 text-[#942392]" />
                     {loadingTeam ? (
                       <Skeleton className="h-3.5 w-28" />

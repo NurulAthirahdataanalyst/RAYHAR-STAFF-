@@ -1110,7 +1110,7 @@ export default function Dashboard() {
             <CalendarOff className="w-8 h-8 text-foreground animate-pulse" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest">
+            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-widest">
               No Records Available
             </h3>
             <p className="text-xs text-foreground max-w-md">
@@ -1171,7 +1171,7 @@ export default function Dashboard() {
                         isClockedOut ? "bg-slate-500" : "bg-rose-500"
                       }`}></div>
                     )}
-                    <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Today's Status</span>
+                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Today's Status</span>
                   </div>
                   <div className="my-1 h-[36px] flex items-center">
                     {loading ? (
@@ -1213,7 +1213,7 @@ export default function Dashboard() {
                 <div>
                   <div className="flex items-center gap-1.5 mb-2">
                     <div className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-xs"></div>
-                    <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Attendance</span>
+                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Attendance</span>
                   </div>
                   <div className="my-1 h-[36px] flex items-center">
                     {loading ? (
@@ -1255,7 +1255,7 @@ export default function Dashboard() {
                 <div>
                   <div className="flex items-center gap-1.5 mb-2">
                     <div className="w-2.5 h-2.5 rounded-full bg-purple-500 shadow-xs"></div>
-                    <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Leave Balance</span>
+                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Leave Balance</span>
                   </div>
                   <div className="my-1 h-[36px] flex items-center">
                     {loading ? (
@@ -1307,7 +1307,7 @@ export default function Dashboard() {
                 <div>
                   <div className="flex items-center gap-1.5 mb-2">
                     <div className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-xs"></div>
-                    <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Pending</span>
+                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Pending</span>
                   </div>
                   <div className="my-1 h-[36px] flex items-center">
                     {loading ? (
@@ -1342,17 +1342,17 @@ export default function Dashboard() {
                             <div className="w-16 h-16 shrink-0 drop-shadow-sm transition-transform duration-500 group-hover:scale-105">
                               <div className="w-full h-full bg-card rounded-xl shadow-sm border border-purple-100 flex flex-col overflow-hidden">
                                 <div className="bg-[#a01497] py-1 flex justify-center items-center gap-2 relative">
-                                  <span className="text-[9px] font-black text-white uppercase tracking-widest">{new Date().toLocaleDateString('en-US', { month: 'short' })}</span>
+                                  <span className="text-[9px] font-bold text-white uppercase tracking-widest">{new Date().toLocaleDateString('en-US', { month: 'short' })}</span>
                                 </div>
                                 <div className="flex-1 bg-gradient-to-b from-white to-purple-50 flex flex-col items-center justify-center">
-                                  <span className="text-xl font-black text-[#1a0029] leading-none">{new Date().getDate()}</span>
+                                  <span className="text-xl font-semibold text-[#1a0029] leading-none">{new Date().getDate()}</span>
                                   <span className="text-[7px] font-bold text-purple-900/50 mt-0.5">{new Date().getFullYear()}</span>
                                 </div>
                               </div>
                             </div>
                             <div className="space-y-1 min-w-0">
-                              <p className="text-[10px] font-black text-[#a01497] uppercase tracking-widest truncate">Company Leave</p>
-                              <h3 className="text-lg font-black text-slate-800 dark:text-slate-200 tracking-tighter truncate">
+                              <p className="text-[10px] font-bold text-[#a01497] uppercase tracking-widest truncate">Company Leave</p>
+                              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 tracking-tighter truncate">
                                 {stats.activeCompanyLeave.title || stats.activeCompanyLeave.leave_name || "COMPANY TRIP"}
                               </h3>
                               <Badge className="bg-[#a01497] hover:bg-[#60007A] text-white uppercase text-[9px] tracking-wider font-black border-none shadow-sm rounded-full px-2.5 py-0.5 mt-1">
@@ -1445,7 +1445,7 @@ export default function Dashboard() {
                               <div className="bg-[#a01497] py-1 sm:py-1.5 flex justify-center items-center gap-3 relative overflow-hidden">
                                 <div className="absolute inset-0 bg-white/10" />
                                 <div className="w-1.5 h-1.5 rounded-full bg-white/80 shadow-sm z-10" />
-                                <span className="text-[9px] sm:text-[11px] font-black text-white uppercase tracking-widest z-10">{new Date().toLocaleDateString('en-US', { month: 'short' })}</span>
+                                <span className="text-[9px] sm:text-[11px] font-bold text-white uppercase tracking-widest z-10">{new Date().toLocaleDateString('en-US', { month: 'short' })}</span>
                                 <div className="w-1.5 h-1.5 rounded-full bg-white/80 shadow-sm z-10" />
                               </div>
                               <div className="flex-1 bg-gradient-to-b from-white to-purple-50 flex flex-col items-center justify-center">
@@ -1455,7 +1455,7 @@ export default function Dashboard() {
                             </div>
                           </div>
                           <div className="space-y-1 sm:space-y-1.5 min-w-0">
-                            <p className="text-[10px] sm:text-[11px] font-black text-[#5c0073] uppercase tracking-widest truncate">Company Leave</p>
+                            <p className="text-[10px] sm:text-[11px] font-bold text-[#5c0073] uppercase tracking-widest truncate">Company Leave</p>
                             <h3 className="text-lg sm:text-2xl font-black text-[#1a0029] tracking-tighter truncate drop-shadow-sm">
                               {stats.activeCompanyLeave.title || stats.activeCompanyLeave.leave_name || "COMPANY TRIP"}
                             </h3>
@@ -1477,7 +1477,7 @@ export default function Dashboard() {
                           </div>
                           <div className="flex flex-col items-end mt-1">
                             <p className="text-[9px] sm:text-[10px] font-semibold text-[#5c0073]/70 uppercase tracking-widest mb-0.5">Applies to</p>
-                            <p className="text-[10px] sm:text-[11px] font-black text-[#a01497] uppercase tracking-wider bg-white/50 px-2 py-0.5 rounded-md border border-white/50 shadow-sm">
+                            <p className="text-[10px] sm:text-[11px] font-bold text-[#a01497] uppercase tracking-wider bg-white/50 px-2 py-0.5 rounded-md border border-white/50 shadow-sm">
                               {stats.activeCompanyLeave.applies_to === 'all' ? 'All Staff' : stats.activeCompanyLeave.applies_to === 'branch' ? `Branch: ${stats.activeCompanyLeave.branch_id}` : stats.activeCompanyLeave.applies_to === 'department' ? `Dept: ${stats.activeCompanyLeave.department_id}` : stats.activeCompanyLeave.applies_to}
                             </p>
                           </div>
@@ -1513,7 +1513,7 @@ export default function Dashboard() {
                       <CardContent className="p-4 sm:p-5 flex flex-col justify-between h-full flex-grow relative z-10">
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <p className="text-[10px] sm:text-[11px] font-black text-foreground uppercase tracking-widest truncate">Company Leave</p>
+                            <p className="text-[10px] sm:text-[11px] font-bold text-foreground uppercase tracking-widest truncate">Company Leave</p>
                             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#a01497]/10 flex items-center justify-center shrink-0">
                               <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#a01497]" />
                             </div>
@@ -1526,7 +1526,7 @@ export default function Dashboard() {
                           ) : (
                             <>
                               <div className="flex items-baseline gap-2">
-                                <h3 className="text-lg sm:text-xl font-black text-foreground tracking-tighter truncate">
+                                <h3 className="text-lg sm:text-xl font-bold text-foreground tracking-tighter truncate">
                                   {stats.activeCompanyLeave.title || stats.activeCompanyLeave.leave_name || "Company Leave"}
                                 </h3>
                               </div>
@@ -1659,7 +1659,7 @@ export default function Dashboard() {
                 <Scale className="w-5 h-5 text-[#a01497]" />
               </div>
               <div>
-                <CardTitle className="text-base font-black text-slate-800 dark:text-slate-100 tracking-tight uppercase">
+                <CardTitle className="text-slate-800 dark:text-slate-100 tracking-tight uppercase">
                   Attendance Comparison
                 </CardTitle>
                 <p className="text-[10px] font-bold text-foreground mt-0.5">
@@ -1739,16 +1739,16 @@ export default function Dashboard() {
                       <div className="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                         <Users className="w-3.5 h-3.5" />
                       </div>
-                      <span className="text-[10px] font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest">Total Employees</span>
+                      <span className="text-[10px] font-bold text-slate-800 dark:text-slate-100 uppercase tracking-widest">Total Employees</span>
                       <Info className="w-3 h-3 text-foreground ml-auto" />
                     </div>
                     <div className="flex justify-between items-end mb-4 flex-1 px-2">
                       <div className="flex flex-col items-center">
-                        <span className="text-xl font-black text-[#a01497]">{todayTotal}</span>
+                        <span className="text-xl font-semibold text-[#a01497]">{todayTotal}</span>
                         <span className="text-[9px] font-bold text-foreground uppercase mt-0.5">Today</span>
                       </div>
                       <div className="flex flex-col items-center">
-                        <span className="text-xl font-black text-slate-800 dark:text-slate-100">{typicalTotal}</span>
+                        <span className="text-xl font-semibold text-slate-800 dark:text-slate-100">{typicalTotal}</span>
                         <span className="text-[9px] font-bold text-foreground uppercase mt-0.5">Normal</span>
                       </div>
                     </div>
@@ -1765,16 +1765,16 @@ export default function Dashboard() {
                       <div className="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                       </div>
-                      <span className="text-[10px] font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest">Present <span className="hidden lg:inline">(Clocked In)</span></span>
+                      <span className="text-[10px] font-bold text-slate-800 dark:text-slate-100 uppercase tracking-widest">Present <span className="hidden lg:inline">(Clocked In)</span></span>
                       <Info className="w-3 h-3 text-foreground ml-auto shrink-0" />
                     </div>
                     <div className="flex justify-between items-end mb-4 flex-1 px-2">
                       <div className="flex flex-col items-center">
-                        <span className="text-xl font-black text-[#a01497]">{todayPresent}</span>
+                        <span className="text-xl font-semibold text-[#a01497]">{todayPresent}</span>
                         <span className="text-[9px] font-bold text-foreground uppercase mt-0.5">Today</span>
                       </div>
                       <div className="flex flex-col items-center">
-                        <span className="text-xl font-black text-slate-800 dark:text-slate-100">{typicalPresent}</span>
+                        <span className="text-xl font-semibold text-slate-800 dark:text-slate-100">{typicalPresent}</span>
                         <span className="text-[9px] font-bold text-foreground uppercase mt-0.5">Normal</span>
                       </div>
                     </div>
@@ -1796,16 +1796,16 @@ export default function Dashboard() {
                       <div className="w-6 h-6 rounded-md bg-[#a01497]/10 text-[#a01497] flex items-center justify-center shrink-0">
                         <Users className="w-3.5 h-3.5" />
                       </div>
-                      <span className="text-[10px] font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest leading-tight">Affected By<br/>Company Leave</span>
+                      <span className="text-[10px] font-bold text-slate-800 dark:text-slate-100 uppercase tracking-widest leading-tight">Affected By<br/>Company Leave</span>
                       <Info className="w-3 h-3 text-foreground ml-auto shrink-0" />
                     </div>
                     <div className="flex justify-between items-end mb-4 flex-1 px-2">
                       <div className="flex flex-col items-center">
-                        <span className="text-xl font-black text-[#a01497]">{todayAffected}</span>
+                        <span className="text-xl font-semibold text-[#a01497]">{todayAffected}</span>
                         <span className="text-[9px] font-bold text-foreground uppercase mt-0.5">Today</span>
                       </div>
                       <div className="flex flex-col items-center">
-                        <span className="text-xl font-black text-slate-800 dark:text-slate-100">{typicalAffected}</span>
+                        <span className="text-xl font-semibold text-slate-800 dark:text-slate-100">{typicalAffected}</span>
                         <span className="text-[9px] font-bold text-foreground uppercase mt-0.5">Normal</span>
                       </div>
                     </div>
@@ -1827,16 +1827,16 @@ export default function Dashboard() {
                       <div className="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                         <BarChart className="w-3.5 h-3.5" />
                       </div>
-                      <span className="text-[10px] font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest">Attendance Rate</span>
+                      <span className="text-[10px] font-bold text-slate-800 dark:text-slate-100 uppercase tracking-widest">Attendance Rate</span>
                       <Info className="w-3 h-3 text-foreground ml-auto" />
                     </div>
                     <div className="flex justify-between items-end mb-4 flex-1 px-2">
                       <div className="flex flex-col items-center">
-                        <span className="text-xl font-black text-[#a01497]">{todayAttendanceRate.toFixed(1)}%</span>
+                        <span className="text-xl font-semibold text-[#a01497]">{todayAttendanceRate.toFixed(1)}%</span>
                         <span className="text-[9px] font-bold text-foreground uppercase mt-0.5">Today</span>
                       </div>
                       <div className="flex flex-col items-center">
-                        <span className="text-xl font-black text-slate-800 dark:text-slate-100">{typicalAttendanceRate.toFixed(1)}%</span>
+                        <span className="text-xl font-semibold text-slate-800 dark:text-slate-100">{typicalAttendanceRate.toFixed(1)}%</span>
                         <span className="text-[9px] font-bold text-foreground uppercase mt-0.5">Normal</span>
                       </div>
                     </div>
@@ -1858,16 +1858,16 @@ export default function Dashboard() {
                       <div className="w-6 h-6 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
                         <Clock className="w-3.5 h-3.5" />
                       </div>
-                      <span className="text-[10px] font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest">Late Arrivals</span>
+                      <span className="text-[10px] font-bold text-slate-800 dark:text-slate-100 uppercase tracking-widest">Late Arrivals</span>
                       <Info className="w-3 h-3 text-foreground ml-auto" />
                     </div>
                     <div className="flex justify-between items-end mb-4 flex-1 px-2">
                       <div className="flex flex-col items-center">
-                        <span className="text-xl font-black text-[#a01497]">{todayLate}</span>
+                        <span className="text-xl font-semibold text-[#a01497]">{todayLate}</span>
                         <span className="text-[9px] font-bold text-foreground uppercase mt-0.5">Today</span>
                       </div>
                       <div className="flex flex-col items-center">
-                        <span className="text-xl font-black text-slate-800 dark:text-slate-100">{typicalLate}</span>
+                        <span className="text-xl font-semibold text-slate-800 dark:text-slate-100">{typicalLate}</span>
                         <span className="text-[9px] font-bold text-foreground uppercase mt-0.5">Normal</span>
                       </div>
                     </div>
@@ -1889,7 +1889,7 @@ export default function Dashboard() {
                     <Info className="w-4 h-4 text-[#a01497]" />
                   </div>
                   <div className="pt-0.5">
-                    <p className="text-xs font-black text-[#1a0029] mb-1">Why the difference?</p>
+                    <p className="text-xs font-semibold text-[#1a0029] mb-1">Why the difference?</p>
                     <p className="text-[11px] text-slate-600 dark:text-slate-200 font-medium leading-relaxed">
                       Today's attendance is lower because <span className="font-bold text-[#a01497] bg-card px-1 py-0.5 rounded shadow-sm border border-slate-100 dark:border-slate-800">{stats.companyLeave || 0} employees</span> are on Company Leave (<span className="font-bold">{stats.activeCompanyLeave?.title || "Company Trip"}</span>) which applies to <span className="font-bold text-[#a01497] bg-card px-1 py-0.5 rounded shadow-sm border border-slate-100 dark:border-slate-800 uppercase">{stats.activeCompanyLeave?.applies_to === 'all' ? 'ALL STAFF' : stats.activeCompanyLeave?.applies_to === 'branch' ? `BRANCH ${stats.activeCompanyLeave?.branch_id}` : `DEPT ${stats.activeCompanyLeave?.department_id}`}</span>.
                     </p>
@@ -2024,7 +2024,7 @@ export default function Dashboard() {
                                     {typeInfo.short}
                                   </span>
                                   {getCompactSessionBadge(emp) && (
-                                    <span className="text-[9px] font-black text-[#a01497] dark:text-purple-300 bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 px-1.5 py-0.5 rounded-sm">
+                                    <span className="text-[9px] font-semibold text-[#a01497] dark:text-purple-300 bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 px-1.5 py-0.5 rounded-sm">
                                       {getCompactSessionBadge(emp)}
                                     </span>
                                   )}

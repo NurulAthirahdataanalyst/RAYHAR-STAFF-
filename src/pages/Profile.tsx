@@ -214,7 +214,7 @@ const Profile = () => {
           onClick={() => navigate("/")}
         >
           <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1" />
-          <span className="text-[10px] font-black uppercase tracking-widest">
+          <span className="text-[10px] font-bold uppercase tracking-widest">
             Back to Dashboard
           </span>
         </Button>
@@ -224,7 +224,7 @@ const Profile = () => {
           className="group mb-1 gap-2 px-0 text-[#942392] hover:bg-transparent hover:text-[#5e0080] transition-all duration-200 touch-target no-global-hover cursor-pointer active:scale-95"
           onClick={() => navigate("/notifications")}
         >
-          <span className="text-[10px] font-black uppercase tracking-widest">
+          <span className="text-[10px] font-bold uppercase tracking-widest">
             Move to Notification
           </span>
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -281,7 +281,7 @@ const Profile = () => {
 
             {/* 3. User Details */}
             <div className="text-center px-4 space-y-1">
-              <h2 className="text-base sm:text-lg font-black text-foreground tracking-tight uppercase">
+              <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight uppercase">
                 {userName || "User"}
               </h2>
               <div className="flex items-center justify-center gap-2 pt-0.5">
@@ -298,17 +298,17 @@ const Profile = () => {
             <div className="mt-4 mx-4 p-3 rounded-2xl bg-muted/40 dark:bg-muted/20 border border-border/50">
               <div className="grid grid-cols-3 divide-x divide-border/60 text-center">
                 <div className="px-1.5">
-                  <p className="text-xs font-black text-foreground truncate">{userBranch || "HQ"}</p>
+                  <p className="text-xs font-semibold text-foreground truncate">{userBranch || "HQ"}</p>
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-0.5">Branch</p>
                 </div>
                 <div className="px-1.5">
-                  <p className="text-xs font-black text-foreground truncate font-mono">{userId || "E001"}</p>
+                  <p className="text-xs font-semibold text-foreground truncate font-mono">{userId || "E001"}</p>
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-0.5">User ID</p>
                 </div>
                 <div className="px-1.5">
                   <div className="flex items-center justify-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <p className="text-xs font-black text-emerald-600 dark:text-emerald-400">Active</p>
+                    <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Active</p>
                   </div>
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-0.5">Status</p>
                 </div>
@@ -337,7 +337,7 @@ const Profile = () => {
               <div className="p-2 bg-primary/10 rounded-xl text-primary">
                 <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <h2 className="text-sm sm:text-base font-black text-foreground uppercase tracking-tight">Security Settings</h2>
+              <h2 className="text-sm sm:text-base font-bold text-foreground uppercase tracking-tight">Security Settings</h2>
             </div>
             
             <p className="text-xs text-muted-foreground font-semibold leading-relaxed mb-4 relative z-10">
@@ -404,7 +404,7 @@ const Profile = () => {
         {/* Details Card */}
         <Card className="no-card-anim flex-1 border border-border/60 shadow-sm bg-card rounded-[28px] w-full">
           <CardHeader className="border-b border-border/50 py-4 px-5 sm:px-6">
-            <CardTitle className="text-sm sm:text-base font-black uppercase tracking-tight text-foreground flex items-center gap-3">
+            <CardTitle className="uppercase tracking-tight text-foreground flex items-center gap-3">
               <div className="p-2 bg-[#942392]/10 rounded-xl text-[#942392]">
                 <User className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
@@ -419,7 +419,7 @@ const Profile = () => {
               >
                 <item.icon className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white block">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white block">
                     {item.label}
                   </span>
                   <span
@@ -437,12 +437,12 @@ const Profile = () => {
             <div className="p-4 bg-purple-50/60 dark:bg-purple-950/20 rounded-2xl border border-purple-200/70 dark:border-purple-800/50 flex items-start gap-3">
               <TrendingUp className="w-4 h-4 text-[#942392] mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0">
-                <span className="text-[10px] font-black text-[#942392] uppercase tracking-widest block">
+                <span className="text-[10px] font-bold text-[#942392] uppercase tracking-widest block">
                   Work Experience
                 </span>
                 {workExperience.isValid ? (
                   <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span className="text-xs font-black text-[#942392]">
+                    <span className="text-xs font-semibold text-[#942392]">
                       Total Days: {workExperience.totalDaysLabel}
                     </span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-purple-900 border border-purple-200 text-[#942392] dark:text-purple-200">

@@ -535,16 +535,16 @@ export const CompanyModuleManagement: React.FC = () => {
           {/* Target Entity (Fixed to Active Workspace) */}
           <div className="flex items-center gap-2">
             <Building2 className="w-4 h-4 text-[#942392]" />
-            <span className="text-[11px] font-black uppercase tracking-wider text-black dark:text-white whitespace-nowrap">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-black dark:text-white whitespace-nowrap">
               Target Entity:
             </span>
             <div className="h-9 px-3.5 rounded-xl font-bold text-xs bg-[#942392]/10 dark:bg-purple-950/40 border border-[#942392]/25 text-black dark:text-white inline-flex items-center gap-2 shadow-2xs">
               <Building2 className="w-3.5 h-3.5 text-[#942392] dark:text-purple-300 shrink-0" />
-              <span className="font-black text-[#942392] dark:text-purple-200 truncate max-w-[200px]">
+              <span className="font-semibold text-[#942392] dark:text-purple-200 truncate max-w-[200px]">
                 {currentCompany?.company_name || 'Rayhar Travels'}
               </span>
               {isMainCompany && (
-                <span className="text-[9px] bg-purple-100 dark:bg-purple-900/60 text-[#942392] dark:text-purple-200 px-1.5 py-0.5 rounded font-extrabold uppercase">
+                <span className="text-[9px] bg-purple-100 dark:bg-purple-900/60 text-[#942392] dark:text-purple-200 px-1.5 py-0.5 rounded font-bold uppercase">
                   HQ
                 </span>
               )}
@@ -554,7 +554,7 @@ export const CompanyModuleManagement: React.FC = () => {
           {/* Role Selector */}
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-[#942392]" />
-            <span className="text-[11px] font-black uppercase tracking-wider text-black dark:text-white whitespace-nowrap">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-black dark:text-white whitespace-nowrap">
               Role:
             </span>
             <Select 
@@ -569,7 +569,7 @@ export const CompanyModuleManagement: React.FC = () => {
                   All Modules (Company Master)
                 </SelectItem>
                 {companyRoles.length > 0 && (
-                  <div className="px-2 py-1 text-[10px] font-black uppercase text-muted-foreground tracking-wider">
+                  <div className="px-2 py-1 text-[10px] font-bold uppercase text-muted-foreground tracking-wider">
                     Company Roles
                   </div>
                 )}
@@ -706,7 +706,7 @@ export const CompanyModuleManagement: React.FC = () => {
             <div className="flex flex-wrap items-center gap-4">
               {/* Authorization Data Scope Selector */}
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5 whitespace-nowrap">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5 whitespace-nowrap">
                   <ShieldCheck className="w-4 h-4 text-[#942392]" />
                   Data Scope:
                 </span>
@@ -723,27 +723,27 @@ export const CompanyModuleManagement: React.FC = () => {
                   >
                     <div className="flex items-center gap-2 truncate">
                       <span className="w-2 h-2 rounded-full bg-[#942392] shrink-0" />
-                      <span className="font-extrabold text-xs text-foreground truncate">
+                      <span className="font-semibold text-xs text-foreground truncate">
                         {currentScope?.title || roleScope}
                       </span>
                       {currentScope?.badge && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#942392]/10 dark:bg-[#942392]/25 text-[#942392] dark:text-[#f885d5] font-black uppercase tracking-wider shrink-0">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#942392]/10 dark:bg-[#942392]/25 text-[#942392] dark:text-[#f885d5] font-bold uppercase tracking-wider shrink-0">
                           {currentScope.badge}
                         </span>
                       )}
                     </div>
                   </SelectTrigger>
                   <SelectContent className="rounded-2xl w-[360px] max-w-md p-1.5 shadow-xl border border-border">
-                    <div className="px-3 py-2 text-[10px] font-black uppercase text-muted-foreground tracking-wider border-b border-border/60 mb-1">
+                    <div className="px-3 py-2 text-[10px] font-bold uppercase text-muted-foreground tracking-wider border-b border-border/60 mb-1">
                       🛡️ Granular Authorization Access Scope
                     </div>
                     {AUTHORIZATION_SCOPES.map(s => (
                       <SelectItem key={s.value} value={s.value} className="py-2.5 px-3 rounded-xl cursor-pointer">
                         <div className="flex flex-col items-start gap-1 text-left">
-                          <span className="font-black text-xs text-foreground flex items-center gap-2">
+                          <span className="font-semibold text-xs text-foreground flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-[#942392]" />
                             <span>{s.title}</span>
-                            <span className="text-[9px] px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950 text-[#942392] dark:text-[#f885d5] font-extrabold uppercase">
+                            <span className="text-[9px] px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950 text-[#942392] dark:text-[#f885d5] font-bold uppercase">
                               {s.badge}
                             </span>
                           </span>
@@ -760,7 +760,7 @@ export const CompanyModuleManagement: React.FC = () => {
               {/* Copy From Main Company Role Template */}
               {mainCompanyRoles.length > 0 && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5 whitespace-nowrap">
                     <Sparkles className="w-4 h-4 text-[#942392]" />
                     Copy Template:
                   </span>
@@ -772,7 +772,7 @@ export const CompanyModuleManagement: React.FC = () => {
                       </div>
                     </SelectTrigger>
                     <SelectContent className="rounded-2xl max-h-60 w-[300px] p-1.5 shadow-xl border border-border">
-                      <div className="px-3 py-2 text-[10px] font-black uppercase text-muted-foreground tracking-wider border-b border-border/60 mb-1">
+                      <div className="px-3 py-2 text-[10px] font-bold uppercase text-muted-foreground tracking-wider border-b border-border/60 mb-1">
                         🏛️ Main Company Roles (Template)
                       </div>
                       {mainCompanyRoles.map(mr => {
@@ -802,7 +802,7 @@ export const CompanyModuleManagement: React.FC = () => {
                       })}
                       {companyRoles.filter(cr => cr.id !== selectedRoleId && !mainCompanyRoles.some(mr => mr.name.toLowerCase() === cr.name.toLowerCase())).length > 0 && (
                         <>
-                          <div className="px-3 py-2 text-[10px] font-black uppercase text-muted-foreground tracking-wider border-b border-border/60 my-1">
+                          <div className="px-3 py-2 text-[10px] font-bold uppercase text-muted-foreground tracking-wider border-b border-border/60 my-1">
                             🏢 Current Company Roles
                           </div>
                           {companyRoles.filter(cr => cr.id !== selectedRoleId && !mainCompanyRoles.some(mr => mr.name.toLowerCase() === cr.name.toLowerCase())).map(cr => {
@@ -923,7 +923,7 @@ export const CompanyModuleManagement: React.FC = () => {
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-[11px] font-black uppercase tracking-wider text-black dark:text-white truncate">
+                        <h3 className="text-[11px] font-bold uppercase tracking-wider text-black dark:text-white truncate">
                           {mod.module_name}
                         </h3>
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${

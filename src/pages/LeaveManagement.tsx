@@ -723,7 +723,7 @@ export default function LeaveManagement() {
 
           <Card className="border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] backdrop-blur-md overflow-hidden">
             <CardHeader className="bg-gradient-to-r from-[#942392] to-[#a855f7] text-white p-4 sm:p-6">
-              <CardTitle className="flex items-center gap-3 text-base sm:text-lg font-black uppercase tracking-widest">
+              <CardTitle className="flex items-center gap-3 uppercase tracking-widest">
                 <div className="bg-white/20 p-2 rounded-xl">
                   <History className="w-5 h-5" />
                 </div>
@@ -736,7 +736,7 @@ export default function LeaveManagement() {
               {currentStep === 1 && (
                 <div className="space-y-5 animate-in slide-in-from-right duration-500">
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">Nama Penuh <span className="text-red-500">*</span></Label>
+                    <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">Nama Penuh <span className="text-red-500">*</span></Label>
                     <Input
                       placeholder="NAMA SEPERTI DALAM IC"
                       className="h-12 sm:h-14 border-border/50 bg-muted/30 focus:border-[#942392] focus:ring-[#942392] rounded-2xl font-bold transition-all"
@@ -746,10 +746,10 @@ export default function LeaveManagement() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">
+                      <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">
                         No. Telefon <span className="text-red-500">*</span>
                         {phoneAutoFilled && (
-                          <span className="ml-2 text-[9px] font-black text-emerald-600 normal-case tracking-normal inline-flex items-center">
+                          <span className="ml-2 text-[9px] font-semibold text-emerald-600 normal-case tracking-normal inline-flex items-center">
                             <CheckCircle2 className="w-3 h-3 mr-1" /> Tersimpan
                           </span>
                         )}
@@ -765,17 +765,16 @@ export default function LeaveManagement() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">Tarikh Permohonan</Label>
-                      <Input
-                        type="date"
+                      <Label className="text-xs font-semibold text-foreground px-1">Tarikh Permohonan</Label>
+                      <DatePickerInput
                         value={formData.tarikhPermohonan}
-                        readOnly
-                        className="h-12 sm:h-14 border-border/50 bg-muted/20 rounded-2xl font-bold opacity-60"
+                        onChange={() => {}}
+                        disabled
                       />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">Cawangan <span className="text-red-500">*</span></Label>
+                    <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">Cawangan <span className="text-red-500">*</span></Label>
                     <Select value={formData.cawangan} onValueChange={(val) => setFormData({ ...formData, cawangan: val })}>
                       <SelectTrigger className="h-12 sm:h-14 border-border/50 bg-muted/30 rounded-2xl font-bold">
                         <SelectValue placeholder="-- Pilih Cawangan --" />
@@ -800,7 +799,7 @@ export default function LeaveManagement() {
               {currentStep === 2 && (
                 <div className="space-y-4 animate-in slide-in-from-right duration-500">
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">Jenis Cuti <span className="text-red-500">*</span></Label>
+                    <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">Jenis Cuti <span className="text-red-500">*</span></Label>
                     <Select
                       value={formData.jenisCuti}
                       onValueChange={(val) => {
@@ -829,7 +828,7 @@ export default function LeaveManagement() {
                       {/* Full / Multi-Day (1.0+ Hari) vs Single Half-Day (0.5 Hari) Toggle */}
                       {allowHalfDayPolicy && (
                         <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">
+                          <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">
                             Tempoh Permohonan / Leave Duration
                           </Label>
                           <div className="grid grid-cols-2 gap-2 p-1.5 bg-muted/40 dark:bg-slate-900/60 rounded-2xl border border-border/60">
@@ -898,7 +897,7 @@ export default function LeaveManagement() {
                         /* Single Date + Morning (AM) / Afternoon (PM) Session Cards */
                         <div className="space-y-4 animate-in fade-in duration-300">
                           <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">
+                            <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">
                               Tarikh Cuti Separuh Hari <span className="text-red-500">*</span>
                             </Label>
                             <DatePickerInput
@@ -922,7 +921,7 @@ export default function LeaveManagement() {
                           </div>
 
                           <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">
+                            <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">
                               Pilih Sesi Separuh Hari (0.5 Hari) <span className="text-red-500">*</span>
                             </Label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -936,10 +935,10 @@ export default function LeaveManagement() {
                                 }`}
                               >
                                 <div className="flex items-center justify-between mb-1">
-                                  <span className="text-xs font-black uppercase tracking-wider text-[#942392]">
+                                  <span className="text-xs font-bold uppercase tracking-wider text-[#942392]">
                                     Sesi Pagi • Morning (AM)
                                   </span>
-                                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#942392] text-white">
+                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#942392] text-white">
                                     0.5d
                                   </span>
                                 </div>
@@ -962,10 +961,10 @@ export default function LeaveManagement() {
                                 }`}
                               >
                                 <div className="flex items-center justify-between mb-1">
-                                  <span className="text-xs font-black uppercase tracking-wider text-[#942392]">
+                                  <span className="text-xs font-bold uppercase tracking-wider text-[#942392]">
                                     Sesi Petang • Afternoon (PM)
                                   </span>
-                                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#942392] text-white">
+                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#942392] text-white">
                                     0.5d
                                   </span>
                                 </div>
@@ -983,7 +982,7 @@ export default function LeaveManagement() {
                         /* Full / Multi-Day (1.0+ Hari): Clean Start & End Date Pickers Only */
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-in fade-in duration-300">
                           <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">Tarikh Mula <span className="text-red-500">*</span></Label>
+                            <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">Tarikh Mula <span className="text-red-500">*</span></Label>
                             <DatePickerInput
                               value={formData.tarikhMula}
                               minDate={new Date().toISOString().split('T')[0]}
@@ -1008,7 +1007,7 @@ export default function LeaveManagement() {
                           </div>
 
                           <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">Tarikh Akhir <span className="text-red-500">*</span></Label>
+                            <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">Tarikh Akhir <span className="text-red-500">*</span></Label>
                             <DatePickerInput
                               value={formData.tarikhAkhir}
                               minDate={formData.tarikhMula || new Date().toISOString().split('T')[0]}
@@ -1037,7 +1036,7 @@ export default function LeaveManagement() {
                   {!(formData.jenisCuti === "Replacement Leave" || formData.jenisCuti === "Cuti Ganti") && (
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-5 bg-[#942392]/5 rounded-3xl border-2 border-[#942392]/10">
                       <div>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-[#942392] block">Bilangan Hari</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#942392] block">Bilangan Hari</span>
                         {formData.durationMode === "half" && (() => {
                           const label = getLeaveSessionLabel({
                             leaveSession: `HALF_${formData.halfDaySession}`,
@@ -1048,7 +1047,7 @@ export default function LeaveManagement() {
                             days: 0.5,
                           });
                           return label ? (
-                            <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#942392]/15 text-[#942392] text-[10px] font-black uppercase tracking-wider">
+                            <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#942392]/15 text-[#942392] text-[10px] font-bold uppercase tracking-wider">
                               {label}
                             </span>
                           ) : null;
@@ -1068,19 +1067,19 @@ export default function LeaveManagement() {
                       </h4>
                       <div className="grid grid-cols-3 gap-3">
                         <div className="space-y-1 text-center">
-                          <p className="text-[8px] uppercase font-black text-amber-700 dark:text-amber-400 opacity-90">Baki Layak</p>
-                          <div className="bg-white dark:bg-slate-900 border border-amber-200/50 dark:border-amber-900/50 text-slate-900 dark:text-slate-100 h-10 flex items-center justify-center rounded-xl font-black text-xs sm:text-sm shadow-sm">
+                          <p className="text-[8px] uppercase font-bold text-amber-700 dark:text-amber-400 opacity-90">Baki Layak</p>
+                          <div className="bg-white dark:bg-slate-900 border border-amber-200/50 dark:border-amber-900/50 text-slate-900 dark:text-slate-100 h-10 flex items-center justify-center rounded-xl font-semibold text-xs sm:text-sm shadow-sm">
                             {formatLeaveDays(formData.bakiTerdahulu)} Days
                           </div>
                         </div>
                         <div className="space-y-1 text-center">
-                          <p className="text-[8px] uppercase font-black text-amber-700 dark:text-amber-400 opacity-90">Mohon</p>
-                          <div className="bg-white dark:bg-slate-900 border border-amber-200/50 dark:border-amber-900/50 text-slate-900 dark:text-slate-100 h-10 flex items-center justify-center rounded-xl font-black text-xs sm:text-sm shadow-sm">
+                          <p className="text-[8px] uppercase font-bold text-amber-700 dark:text-amber-400 opacity-90">Mohon</p>
+                          <div className="bg-white dark:bg-slate-900 border border-amber-200/50 dark:border-amber-900/50 text-slate-900 dark:text-slate-100 h-10 flex items-center justify-center rounded-xl font-semibold text-xs sm:text-sm shadow-sm">
                             {formatLeaveDays(formData.mohon)} Days
                           </div>
                         </div>
                         <div className="space-y-1 text-center">
-                          <p className="text-[8px] uppercase font-black text-amber-700 dark:text-amber-400 opacity-90">Baki Akhir</p>
+                          <p className="text-[8px] uppercase font-bold text-amber-700 dark:text-amber-400 opacity-90">Baki Akhir</p>
                           <div className={`h-10 flex items-center justify-center rounded-xl font-black text-xs sm:text-sm text-white ${formData.bakiAkhir < 0 ? 'bg-rose-500 shadow-lg shadow-rose-500/20' : 'bg-[#942392] shadow-lg shadow-purple-900/20'}`}>
                             {formatLeaveDays(formData.bakiAkhir)} Days
                           </div>
@@ -1091,7 +1090,7 @@ export default function LeaveManagement() {
 
                   {(formData.jenisCuti === "Sick Leave" || formData.jenisCuti === "Cuti Sakit") && (
                     <div className="space-y-3 rounded-[24px] border border-[#942392]/20 bg-[#942392]/5 p-5 animate-in fade-in zoom-in-95">
-                      <Label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#942392]">
+                      <Label className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-widest text-[#942392]">
                         <Paperclip className="h-4 w-4" />
                         Lampiran MC *
                       </Label>
@@ -1128,7 +1127,7 @@ export default function LeaveManagement() {
                                 </button>
                               )}
                               <div className="space-y-2">
-                                <Label className="text-[9px] font-black uppercase text-[#942392]/70">Tarikh Cuti <span className="text-red-500">*</span></Label>
+                                <Label className="text-[9px] font-semibold uppercase text-[#942392]/70">Tarikh Cuti <span className="text-red-500">*</span></Label>
                                 <DatePickerInput
                                   value={row.tarikhCuti}
                                   minDate={new Date().toISOString().split('T')[0]}
@@ -1147,7 +1146,7 @@ export default function LeaveManagement() {
                               </div>
                               
                               <div className="space-y-2">
-                                <Label className="text-[9px] font-black uppercase text-[#942392]/70">Tarikh/Hari Cuti Ganti <span className="text-red-500">*</span></Label>
+                                <Label className="text-[9px] font-semibold uppercase text-[#942392]/70">Tarikh/Hari Cuti Ganti <span className="text-red-500">*</span></Label>
                                 <DatePickerInput
                                   value={row.tarikhGanti || ""}
                                   minDate={new Date().toISOString().split('T')[0]}
@@ -1166,7 +1165,7 @@ export default function LeaveManagement() {
                               </div>
 
                               <div className="space-y-2 sm:col-span-2">
-                                <Label className="text-[9px] font-black uppercase text-[#942392]/70">Keterangan / Sebab <span className="text-red-500">*</span></Label>
+                                <Label className="text-[9px] font-semibold uppercase text-[#942392]/70">Keterangan / Sebab <span className="text-red-500">*</span></Label>
                                 <Input
                                   value={row.keterangan || ""}
                                   onChange={(e) => {
@@ -1203,14 +1202,14 @@ export default function LeaveManagement() {
 
                   {(formData.jenisCuti === "Replacement Leave" || formData.jenisCuti === "Cuti Ganti") && (
                     <div className="flex items-center justify-between p-5 bg-[#942392]/5 rounded-3xl border-2 border-[#942392]/10 mt-4">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-[#942392]">Bilangan Hari</span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#942392]">Bilangan Hari</span>
                       <span className="text-3xl sm:text-4xl font-black text-[#942392] tracking-tighter">{formData.cutiGantiRows.length} <span className="text-sm">HARI</span></span>
                     </div>
                   )}
 
                   {!(formData.jenisCuti === "Replacement Leave" || formData.jenisCuti === "Cuti Ganti") && (
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">Sebab / Tujuan <span className="text-red-500">*</span></Label>
+                    <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">Sebab / Tujuan <span className="text-red-500">*</span></Label>
                     <Textarea
                       placeholder="CONTOH: URUSAN KELUARGA / KECEMASAN..." className="min-h-[120px] border-border/50 bg-muted/30 rounded-[20px] p-4 text-sm font-bold placeholder:text-muted-foreground placeholder:font-medium transition-all"
                       value={formData.tujuanCuti}
@@ -1307,7 +1306,7 @@ export default function LeaveManagement() {
               {currentStep === 3 && (
                 <div className="space-y-5 animate-in slide-in-from-right duration-500">
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">Nama Waris / Kecemasan <span className="text-red-500">*</span></Label>
+                    <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">Nama Waris / Kecemasan <span className="text-red-500">*</span></Label>
                     <Input
                       value={formData.warisNama}
                       className="h-12 sm:h-14 border-border/50 bg-muted/30 rounded-2xl font-bold"
@@ -1316,7 +1315,7 @@ export default function LeaveManagement() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">No Telefon Waris <span className="text-red-500">*</span></Label>
+                      <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">No Telefon Waris <span className="text-red-500">*</span></Label>
                       <Input
                         value={formData.warisPhone}
                         className="h-12 sm:h-14 border-border/50 bg-muted/30 rounded-2xl font-bold"
@@ -1324,7 +1323,7 @@ export default function LeaveManagement() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">Hubungan <span className="text-red-500">*</span></Label>
+                      <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">Hubungan <span className="text-red-500">*</span></Label>
                       <Input
                         placeholder="CONTOH: ISTERI / AYAH"
                         className="h-12 sm:h-14 border-border/50 bg-muted/30 rounded-2xl font-bold placeholder:text-muted-foreground placeholder:font-medium"
@@ -1334,7 +1333,7 @@ export default function LeaveManagement() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-foreground px-1">Alamat Waris <span className="text-red-500">*</span></Label>
+                    <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground px-1">Alamat Waris <span className="text-red-500">*</span></Label>
                     <Textarea
                       value={formData.warisAlamat}
                       className="min-h-[100px] border-border/50 bg-muted/30 rounded-2xl p-4 font-bold"

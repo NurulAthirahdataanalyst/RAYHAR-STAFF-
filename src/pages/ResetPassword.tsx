@@ -252,7 +252,7 @@ export default function ResetPassword() {
           <img src={rayharLogo} alt="Rayhar Logo" className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl shadow-xl" />
           <div className="text-center">
             <h1 className="font-heading font-black text-slate-900 text-xl sm:text-2xl tracking-tight">Rayhar Group</h1>
-            <p className="text-[10px] sm:text-xs font-extrabold text-[#942392] uppercase tracking-widest">Password Reset</p>
+            <p className="text-[10px] sm:text-xs font-bold text-[#942392] uppercase tracking-widest">Password Reset</p>
           </div>
         </div>
 
@@ -306,7 +306,7 @@ export default function ResetPassword() {
                   {/* New Password */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="new-password" className="text-slate-800 font-bold text-xs">
+                      <Label htmlFor="new-password" className="text-slate-800 font-semibold text-xs">
                         New Password
                       </Label>
                       <HoverCard openDelay={150}>
@@ -408,7 +408,7 @@ export default function ResetPassword() {
 
                   {/* Confirm Password */}
                   <div className="space-y-1.5 pt-1">
-                    <Label htmlFor="confirm-password" className="text-slate-800 font-bold text-xs">
+                    <Label htmlFor="confirm-password" className="text-slate-800 font-semibold text-xs">
                       Confirm Password
                     </Label>
                     <div className="relative">
@@ -466,7 +466,7 @@ export default function ResetPassword() {
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-500 font-extrabold uppercase tracking-wider pt-2 border-t border-slate-100 w-full">
+                  <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-500 font-bold uppercase tracking-wider pt-2 border-t border-slate-100 w-full">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
                     <span>Secure Password Setup</span>
                   </div>

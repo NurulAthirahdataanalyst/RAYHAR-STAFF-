@@ -487,7 +487,7 @@ export default function LeaveOverview() {
           <YearPopover 
             year={selectedYear} 
             onSelectYear={setSelectedYear} 
-            className="appearance-none flex items-center justify-between px-3 py-1.5 h-9 w-[90px] bg-card border border-[#942392]/20 text-foreground text-[10px] font-black rounded-xl shadow-sm outline-none cursor-pointer uppercase tracking-widest gap-2"
+            className="w-[90px]"
           />
           <Button
             onClick={() => navigate("/leave/apply")}
@@ -512,7 +512,7 @@ export default function LeaveOverview() {
             
             <CardContent className="p-3 sm:p-4 pl-4 sm:pl-4 flex flex-col h-full gap-3 sm:gap-4">
               <div className="flex items-center justify-between">
-                <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#942392] dark:text-purple-400 truncate">{item.label}</p>
+                <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.2em] text-[#942392] dark:text-purple-400 truncate">{item.label}</p>
                 <div className="w-5 h-5 rounded-full bg-[#942392]/5 flex items-center justify-center shrink-0">
                   <Calendar className="w-2.5 h-2.5 text-[#942392]/40" />
                 </div>
@@ -541,11 +541,11 @@ export default function LeaveOverview() {
                   </div>
                   <div className="flex items-center justify-between pt-1">
                     {!isNoEntitlement && item.total > 0 ? (
-                      <p className="text-[7px] font-black text-foreground text-right uppercase tracking-widest w-full">
+                      <p className="text-[7px] font-bold text-foreground text-right uppercase tracking-widest w-full">
                         {formatLeaveDays(Math.max(item.total - item.used, 0))} DAYS REMAINING
                       </p>
                     ) : isNoEntitlement ? (
-                      <p className="text-[7px] font-black text-foreground uppercase tracking-widest text-right w-full">
+                      <p className="text-[7px] font-bold text-foreground uppercase tracking-widest text-right w-full">
                         {item.applications} Application{item.applications !== 1 ? 's' : ''}
                       </p>
                     ) : null}
@@ -555,7 +555,7 @@ export default function LeaveOverview() {
                   <div className="pt-1 mt-auto">
                     <div className="flex flex-col gap-0.5">
                       <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Latest Application</span>
-                      <span className="text-[11px] font-black leading-none uppercase">{formatLatestApplicationDate(item.latestAppDate)}</span>
+                      <span className="text-[11px] font-bold leading-none uppercase">{formatLatestApplicationDate(item.latestAppDate)}</span>
                     </div>
                   </div>
               </div>
@@ -568,7 +568,7 @@ export default function LeaveOverview() {
       {/* Leave Requests Table */}
       <Card className="no-card-anim border-none shadow-[0_18px_42px_rgba(0,0,0,0.04)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.18)] bg-card rounded-[24px] sm:rounded-[28px] overflow-hidden">
         <CardHeader className="space-y-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/50 py-3.5 px-4 sm:px-6">
-          <CardTitle className="text-base sm:text-lg font-black text-foreground whitespace-nowrap">Recent Applications</CardTitle>
+          <CardTitle className="text-foreground whitespace-nowrap">Recent Applications</CardTitle>
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
             <Select value={leaveTypeFilter} onValueChange={setLeaveTypeFilter}>
               <SelectTrigger className="h-9 px-3 w-[calc(50%-0.25rem)] sm:w-[165px] shrink-0 bg-card border border-[#942392]/20 text-foreground text-xs font-bold rounded-xl shadow-sm outline-none cursor-pointer">
@@ -598,7 +598,7 @@ export default function LeaveOverview() {
             <YearPopover 
               year={selectedYear} 
               onSelectYear={setSelectedYear} 
-              className="appearance-none flex items-center justify-between px-3 py-1.5 h-9 w-full sm:w-[95px] shrink-0 bg-card border border-[#942392]/20 text-foreground text-[10px] font-black rounded-xl shadow-sm outline-none cursor-pointer uppercase tracking-widest gap-2"
+              className="w-full sm:w-[95px] shrink-0"
             />
           </div>
         </CardHeader>
@@ -619,14 +619,14 @@ export default function LeaveOverview() {
                 {paginatedLeaveRequests.length > 0 ? (
                   paginatedLeaveRequests.map((req, i) => (
                     <TableRow key={i} className="hover:bg-[#942392]/5 transition-colors group">
-                      <TableCell className="px-5 py-3.5 font-black text-[#942392] dark:text-purple-400">{leaveTypeLabels[req.type]}</TableCell>
-                      <TableCell className="px-5 py-3.5 text-foreground font-bold">{req.from}</TableCell>
-                      <TableCell className="px-5 py-3.5 text-foreground font-bold">{req.to}</TableCell>
-                      <TableCell className="px-5 py-3.5 text-center font-black text-foreground">
+                      <TableCell className="px-5 py-3.5 font-semibold text-[#942392] dark:text-purple-400">{leaveTypeLabels[req.type]}</TableCell>
+                      <TableCell className="px-5 py-3.5 text-foreground font-semibold">{req.from}</TableCell>
+                      <TableCell className="px-5 py-3.5 text-foreground font-semibold">{req.to}</TableCell>
+                      <TableCell className="px-5 py-3.5 text-center font-semibold text-foreground">
                         <div className="inline-flex flex-col items-center gap-0.5">
                           <span>{formatLeaveDays(req.days)} Days</span>
                           {getCompactSessionBadge(req) && (
-                            <span className="px-1.5 py-0 rounded bg-[#942392]/10 text-[#942392] text-[8px] font-black uppercase tracking-wider">
+                            <span className="px-1.5 py-0 rounded bg-[#942392]/10 text-[#942392] text-xs font-semibold uppercase tracking-wider">
                               {getCompactSessionBadge(req)}
                             </span>
                           )}
@@ -645,7 +645,7 @@ export default function LeaveOverview() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={5} className="px-5 py-10 text-center text-xs font-black text-foreground uppercase tracking-widest italic opacity-30">
+                    <TableCell colSpan={5} className="px-5 py-10 text-center text-sm font-semibold text-foreground uppercase tracking-widest italic opacity-30">
                       No leave applications found in registry
                     </TableCell>
                   </TableRow>
@@ -660,7 +660,7 @@ export default function LeaveOverview() {
               paginatedLeaveRequests.map((req, i) => (
                 <div key={i} className="p-4 active:bg-[#942392]/5 transition-colors space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-black text-foreground">{leaveTypeLabels[req.type]}</span>
+                    <span className="text-sm font-semibold text-foreground">{leaveTypeLabels[req.type]}</span>
                     <span className={`inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap ${
                       req.status === "Approved" ? "bg-green-50 text-green-600 border-green-200 dark:bg-green-500/10 dark:border-green-500/20" :
                       req.status === "Rejected" ? "bg-red-50 text-[#ff0000] border-red-200 dark:bg-red-500/10 dark:border-red-500/20 dark:text-[#ff0000]" :
@@ -675,7 +675,7 @@ export default function LeaveOverview() {
                       <span className="opacity-30">→</span>
                       <span>{req.to}</span>
                     </div>
-                    <span className="text-[11px] font-black text-[#942392]">
+                    <span className="text-[11px] font-semibold text-[#942392]">
                       {formatLeaveDays(req.days)} DAYS
                       {getCompactSessionBadge(req) ? ` • ${getCompactSessionBadge(req)}` : ""}
                     </span>
@@ -683,7 +683,7 @@ export default function LeaveOverview() {
                 </div>
               ))
             ) : (
-              <div className="py-12 text-center text-xs font-black text-foreground uppercase tracking-widest italic opacity-30 p-6">
+              <div className="py-12 text-center text-xs font-bold text-foreground uppercase tracking-widest italic opacity-30 p-6">
                 No leave applications yet.
               </div>
             )}
@@ -702,9 +702,9 @@ export default function LeaveOverview() {
       {/* Approval Section */}
       <Card className="no-card-anim border-none shadow-[0_20px_50px_rgba(0,0,0,0.04)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.2)] bg-card rounded-[24px] sm:rounded-[32px] overflow-hidden">
         <CardHeader className="space-y-0 flex flex-row items-center justify-between border-b border-border/50 py-3.5 px-4 sm:px-6">
-          <CardTitle className="text-base sm:text-lg font-black text-foreground">Approval Status Tracker</CardTitle>
+          <CardTitle className="text-foreground">Approval Status Tracker</CardTitle>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-foreground">SHOW</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-foreground">SHOW</span>
             <Select
               value={String(approvalLimit)}
               onValueChange={(val) => {
@@ -759,7 +759,7 @@ export default function LeaveOverview() {
                         <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-black text-foreground truncate">{fileName}</p>
+                        <p className="text-sm font-semibold text-foreground truncate">{fileName}</p>
                         <p className="text-[10px] font-bold text-foreground uppercase tracking-widest mt-0.5">
                           {leaveTypeLabels[req.type]} • {req.appliedAt.slice(0, 10)}
                         </p>
@@ -799,7 +799,7 @@ export default function LeaveOverview() {
           ) : (
             <div className="py-12 text-center flex flex-col items-center gap-4 border-2 border-dashed border-border/50 rounded-[24px]">
               <FileText className="h-10 w-10 text-foreground/20" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-950 dark:text-slate-50">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-950 dark:text-slate-50">
                 No active approval requests
               </p>
             </div>

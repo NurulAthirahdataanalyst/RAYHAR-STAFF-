@@ -214,7 +214,7 @@ export default function DepartmentDetails() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="rounded-[25px] border-border/50 shadow-sm bg-card/50 backdrop-blur-sm">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-bold text-foreground uppercase tracking-wider">Total Staff</CardTitle>
+            <CardTitle className="text-foreground uppercase tracking-wider">Total Staff</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-4">
@@ -231,7 +231,7 @@ export default function DepartmentDetails() {
 
         <Card className="rounded-[25px] border-border/50 shadow-sm bg-card/50 backdrop-blur-sm">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-bold text-foreground uppercase tracking-wider">Active Staff</CardTitle>
+            <CardTitle className="text-foreground uppercase tracking-wider">Active Staff</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-4">
@@ -249,7 +249,7 @@ export default function DepartmentDetails() {
         <Card className="rounded-[25px] border-primary/30 shadow-md bg-primary/5 relative overflow-hidden">
           <div className="absolute right-0 top-0 w-32 h-32 bg-primary/10 rounded-md -mr-16 -mt-16 blur-2xl" />
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-bold text-primary uppercase tracking-wider flex items-center justify-between">
+            <CardTitle className="text-primary uppercase tracking-wider flex items-center justify-between">
               Head of Department
               <UserCog className="w-4 h-4" />
             </CardTitle>
@@ -257,7 +257,7 @@ export default function DepartmentDetails() {
           <CardContent className="relative z-10">
             {currentHod ? (
               <div className="mb-4">
-                <span className="text-xl font-black text-foreground">{currentHod.full_name}</span>
+                <span className="text-xl font-semibold text-foreground">{currentHod.full_name}</span>
                 <p className="text-xs font-bold text-foreground mt-1 uppercase tracking-widest">{currentHod.user_id}</p>
               </div>
             ) : (
@@ -275,7 +275,7 @@ export default function DepartmentDetails() {
               </DialogTrigger>
               <DialogContent className="sm:max-w-[425px] rounded-[25px] p-6 border-border/50">
                 <DialogHeader>
-                  <DialogTitle className="text-xl font-black flex items-center gap-2">
+                  <DialogTitle className="text-xl font-bold flex items-center gap-2">
                     <ShieldAlert className="w-5 h-5 text-amber-500" />
                     HOD Transfer Validation
                   </DialogTitle>
@@ -285,7 +285,7 @@ export default function DepartmentDetails() {
                 </DialogHeader>
                 <div className="py-6 space-y-4">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-foreground">Select New HOD</label>
+                    <label className="text-xs font-semibold uppercase tracking-wider text-foreground">Select New HOD</label>
                     <Select value={selectedNewHod} onValueChange={setSelectedNewHod}>
                       <SelectTrigger className="w-full h-12 rounded-xl">
                         <SelectValue placeholder="Choose a staff member" />
@@ -321,7 +321,7 @@ export default function DepartmentDetails() {
       {/* 1. Department Personnel */}
       <Card className="rounded-[25px] border-border/50 shadow-sm bg-card/50 backdrop-blur-sm overflow-hidden">
         <CardHeader className="border-b border-border/50 bg-muted/20">
-          <CardTitle className="text-lg font-black">Department Personnel</CardTitle>
+          <CardTitle>Department Personnel</CardTitle>
           <CardDescription>Full list of staff assigned to {deptName}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -338,18 +338,18 @@ export default function DepartmentDetails() {
               <tbody className="divide-y divide-border/50">
                 {employees.map((emp) => (
                   <tr key={emp.user_id} className="hover:bg-muted/10 transition-colors">
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 text-sm">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center font-black text-xs">
+                        <div className="w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                           {emp.full_name.charAt(0)}
                         </div>
                         <div>
-                          <div className="font-bold text-foreground">{emp.full_name}</div>
+                          <div className="font-semibold text-foreground">{emp.full_name}</div>
                           <div className="text-xs text-foreground">{emp.email}</div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 text-sm">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold ${
                         (emp.role === 'head_of_department' || isHeadOfDepartment(emp)) 
                           ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400'
@@ -358,13 +358,13 @@ export default function DepartmentDetails() {
                         {emp.role.replace(/_/g, ' ')}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 text-sm">
                       <div className="flex items-center gap-2">
                         <div className={`w-2 h-2 rounded-full ${emp.status === 'Active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                         <span className="font-medium">{emp.status}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 text-sm">
                       <div className="flex items-center gap-2">
                         <div className="w-full bg-muted rounded-full h-2 max-w-[100px]">
                           <div 
@@ -372,14 +372,14 @@ export default function DepartmentDetails() {
                             style={{ width: `${emp.attendance_rate || 0}%` }}
                           />
                         </div>
-                        <span className="text-xs font-bold">{emp.attendance_rate || 0}%</span>
+                        <span className="text-sm font-semibold">{emp.attendance_rate || 0}%</span>
                       </div>
                     </td>
                   </tr>
                 ))}
                 {employees.length === 0 && !loading && (
                   <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-foreground">
+                    <td colSpan={4} className="px-6 py-8 text-center text-foreground text-sm">
                       No staff members found in this department.
                     </td>
                   </tr>
@@ -392,7 +392,7 @@ export default function DepartmentDetails() {
 
       {/* 2. Temporary Staff On Duty */}
       <div className="space-y-2">
-        <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
           TEMPORARY STAFF ON DUTY
         </h2>
         <Card className="rounded-[25px] border-border/50 shadow-sm bg-card/50 backdrop-blur-sm overflow-hidden">
@@ -411,25 +411,25 @@ export default function DepartmentDetails() {
                     const initials = getInitials(staff.name);
                     return (
                       <tr key={staff.id} className="hover:bg-purple-50/20 dark:hover:bg-purple-950/10 transition-colors">
-                        <td className="px-6 py-4">
+                        <td className="px-6 py-4 text-sm">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-900/40 text-[#942392] font-black text-xs flex items-center justify-center shrink-0">
+                            <div className="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-900/40 text-[#942392] font-bold text-xs flex items-center justify-center shrink-0">
                               {initials}
                             </div>
                             <div>
-                              <div className="font-bold text-foreground uppercase text-xs sm:text-sm">
+                              <div className="font-semibold text-foreground uppercase text-xs sm:text-sm">
                                 {staff.name}
                               </div>
-                              <span className="inline-block mt-0.5 bg-purple-100 dark:bg-purple-900/40 text-[#942392] text-[9px] font-black uppercase px-1.5 py-0.5 rounded tracking-wider">
+                              <span className="inline-block mt-0.5 bg-purple-100 dark:bg-purple-900/40 text-[#942392] text-xs font-semibold uppercase px-1.5 py-0.5 rounded tracking-wider">
                                 TEMP
                               </span>
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                        <td className="px-6 py-4 text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase">
                           {staff.primary_branch || 'HQ'}
                         </td>
-                        <td className="px-6 py-4 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                        <td className="px-6 py-4 text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase">
                           {formatAssignmentPeriod(staff.start_date, staff.end_date)}
                         </td>
                       </tr>
@@ -437,7 +437,7 @@ export default function DepartmentDetails() {
                   })}
                   {activeTempStaff.length === 0 && !loading && (
                     <tr>
-                      <td colSpan={3} className="px-6 py-8 text-center text-xs text-foreground font-medium">
+                      <td colSpan={3} className="px-6 py-8 text-center text-sm text-foreground font-medium">
                         No active temporary staff currently assigned on duty to this department.
                       </td>
                     </tr>
@@ -451,7 +451,7 @@ export default function DepartmentDetails() {
 
       {/* 3. History of Temporary Staff */}
       <div className="space-y-2">
-        <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
           HISTORY OF TEMPORARY STAFF
         </h2>
         <Card className="rounded-[25px] border-border/50 shadow-sm bg-card/50 backdrop-blur-sm overflow-hidden">
@@ -472,25 +472,25 @@ export default function DepartmentDetails() {
                     const isDuty = staff.computedStatus === 'Active';
                     return (
                       <tr key={staff.id} className="hover:bg-muted/10 transition-colors">
-                        <td className="px-6 py-4">
+                        <td className="px-6 py-4 text-sm">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-black text-xs flex items-center justify-center shrink-0">
+                            <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs flex items-center justify-center shrink-0">
                               {initials}
                             </div>
                             <div>
-                              <div className="font-bold text-foreground uppercase text-xs sm:text-sm">
+                              <div className="font-semibold text-foreground uppercase text-xs sm:text-sm">
                                 {staff.name}
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                        <td className="px-6 py-4 text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase">
                           {staff.primary_branch || 'HQ'}
                         </td>
-                        <td className="px-6 py-4 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                        <td className="px-6 py-4 text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase">
                           {formatAssignmentPeriod(staff.start_date, staff.end_date)}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-6 py-4 text-sm">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
                             isDuty 
                               ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' 
@@ -508,7 +508,7 @@ export default function DepartmentDetails() {
                   })}
                   {filteredTempAssignments.length === 0 && !loading && (
                     <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-xs text-foreground font-medium">
+                      <td colSpan={4} className="px-6 py-8 text-center text-sm text-foreground font-medium">
                         No temporary staff assignment history found for this department.
                       </td>
                     </tr>

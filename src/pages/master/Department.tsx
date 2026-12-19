@@ -139,7 +139,7 @@ export default function Department() {
             onClick={() => navigate("/master")}
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="text-[10px] font-black uppercase tracking-widest">
+            <span className="text-[10px] font-bold uppercase tracking-widest">
               Back to Employee Management
             </span>
           </Button>
@@ -228,7 +228,7 @@ export default function Department() {
 
           <Card className="border-border shadow-sm overflow-hidden bg-card/60 backdrop-blur-md">
             <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border/50 bg-muted/20 pb-4">
-              <CardTitle className="text-lg font-bold">Department Statistics</CardTitle>
+              <CardTitle>Department Statistics</CardTitle>
               <div className="relative w-full sm:w-64">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-foreground" />
                 <Input
@@ -288,7 +288,7 @@ export default function Department() {
                             {req.hods.length > 0 ? (
                               <div className="flex flex-wrap gap-1">
                                 {req.hods.map((hod: any) => (
-                                  <span key={hod.user_id} className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-[#942392]/5 text-[#942392] border-[#942392]/20 dark:bg-[#942392]/10 dark:border-[#942392]/20">
+                                  <span key={hod.user_id} className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-bold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-[#942392]/5 text-[#942392] border-[#942392]/20 dark:bg-[#942392]/10 dark:border-[#942392]/20">
                                     {hod.full_name || "Unknown HOD"}
                                   </span>
                                 ))}
@@ -297,11 +297,11 @@ export default function Department() {
                               <span className="text-sm italic text-foreground">Not assigned</span>
                             )}
                           </TableCell>
-                          <TableCell className="text-center font-bold">
+                          <TableCell className="text-center font-semibold">
                             {req.headcount}
                           </TableCell>
                           <TableCell className="text-center">
-                            <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20">
+                            <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-bold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20">
                               {req.active} Active
                             </span>
                           </TableCell>

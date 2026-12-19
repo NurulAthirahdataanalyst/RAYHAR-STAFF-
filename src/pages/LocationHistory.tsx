@@ -118,7 +118,7 @@ export default function LocationHistory() {
                           <TableCell className="py-4 font-medium text-foreground whitespace-nowrap">
                             {new Date(h.timestamp).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase()}
                           </TableCell>
-                          <TableCell className="py-4 font-mono text-xs">
+                          <TableCell className="py-4 font-mono text-sm">
                             {h.lat && h.lng ? `${Number(h.lat).toFixed(6)}, ${Number(h.lng).toFixed(6)}` : 'N/A'}
                           </TableCell>
                           <TableCell className="py-4 text-sm font-medium">{branchName}</TableCell>

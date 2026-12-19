@@ -256,28 +256,28 @@ const CompanyLeaveCalendar = () => {
 
                     return (
                       <tr key={leave.id} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
-                        <td className="px-4 py-3 font-medium uppercase">{leave.leave_name}</td>
-                        <td className="px-4 py-3 text-foreground whitespace-nowrap">
+                        <td className="px-4 py-3 font-medium uppercase text-sm">{leave.leave_name}</td>
+                        <td className="px-4 py-3 text-foreground whitespace-nowrap text-sm">
                           <div className="flex items-center gap-1.5">
                             <CalendarIcon className="w-3.5 h-3.5" />
                             {new Date(leave.start_date).toLocaleDateString()} 
                             {leave.start_date !== leave.end_date && ` - ${new Date(leave.end_date).toLocaleDateString()}`}
                           </div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 text-sm">
                           {leave.applies_to === 'all' && <span className="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded text-xs">All Staff</span>}
                           {leave.applies_to === 'branch' && <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 px-2 py-1 rounded text-xs">Branch: {leave.branch_id}</span>}
                           {leave.applies_to === 'department' && <span className="bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 px-2 py-1 rounded text-xs">Dept: {leave.department_id}</span>}
                         </td>
-                        <td className="px-4 py-3">{leave.leave_type}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 text-sm">{leave.leave_type}</td>
+                        <td className="px-4 py-3 text-sm">
                           {leave.is_paid ? (
                             <span className="text-green-600 dark:text-green-400 font-medium">Yes</span>
                           ) : (
                             <span className="text-red-600 dark:text-red-400 font-medium">No</span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 text-sm">
                           <span className={`inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap ${
                             isCompleted
                               ? 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20'
@@ -289,7 +289,7 @@ const CompanyLeaveCalendar = () => {
                           </span>
                         </td>
                         {isHR && (
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-4 py-3 text-right text-sm">
                             <div className="flex items-center justify-end gap-2">
                               <Button 
                                 variant="ghost" 
@@ -338,7 +338,7 @@ const CompanyLeaveCalendar = () => {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="w-[calc(100vw-2.5rem)] max-w-[360px] sm:max-w-lg p-0 overflow-hidden border-none shadow-2xl bg-card rounded-2xl sm:rounded-[24px] [&>button]:text-white [&>button]:top-4 [&>button]:right-4 sm:[&>button]:top-5 sm:[&>button]:right-5">
           <DialogHeader className="bg-[#942392] px-5 py-4 pr-11 sm:px-6 sm:py-5 text-left flex flex-row items-center justify-between">
-            <DialogTitle className="text-white font-black text-base sm:text-xl">{editingId ? "Edit Company Leave" : "Add Company Leave"}</DialogTitle>
+            <DialogTitle className="text-white font-bold text-base sm:text-xl">{editingId ? "Edit Company Leave" : "Add Company Leave"}</DialogTitle>
           </DialogHeader>
           <div className="p-4 sm:p-6 pt-4 space-y-4 sm:space-y-5 max-h-[72vh] overflow-y-auto">
             <div className="grid gap-2">

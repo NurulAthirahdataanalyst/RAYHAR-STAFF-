@@ -721,7 +721,7 @@ export default function GPSLocationTracker() {
           <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="shrink-0">
-                <h3 className="text-sm font-black">Employee List</h3>
+                <h3 className="text-sm font-bold">Employee List</h3>
                 <p className="text-xs text-foreground">Showing {filtered.length} clocked-in {filtered.length === 1 ? 'employee' : 'employees'}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
@@ -784,7 +784,7 @@ export default function GPSLocationTracker() {
               <TableBody>
                 {currentItems.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground text-xs">
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground text-sm">
                       No employees have clocked in yet today.
                     </TableCell>
                   </TableRow>
@@ -793,7 +793,7 @@ export default function GPSLocationTracker() {
                   const loc = locations[e.user_id];
                   return (
                     <TableRow key={e.user_id} className="hover:bg-muted/50">
-                      <TableCell className="font-bold">{e.full_name || e.user_id}</TableCell>
+                      <TableCell className="font-semibold">{e.full_name || e.user_id}</TableCell>
                       <TableCell>{e.branch}</TableCell>
                       <TableCell>
                         {loc?.is_outstation ? (
@@ -838,7 +838,7 @@ export default function GPSLocationTracker() {
           <div className="w-full max-w-5xl bg-card rounded-lg p-6 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between mb-2">
               <div>
-                <h3 className="text-lg font-black uppercase">Location History - {employees.find(e => e.user_id === historyFor)?.full_name || historyFor}</h3>
+                <h3 className="text-lg font-bold uppercase">Location History - {employees.find(e => e.user_id === historyFor)?.full_name || historyFor}</h3>
                 {!historyLoading && historyTotal > 0 && (
                   <p className="text-xs text-muted-foreground mt-0.5">{historyTotal.toLocaleString()} total records</p>
                 )}
@@ -891,15 +891,15 @@ export default function GPSLocationTracker() {
                             <TableCell>{isNoGPS || distance === null ? "-" : `${Math.round(distance)} m`}</TableCell>
                             <TableCell>
                               {isNoGPS ? (
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300 text-[10px] font-black border border-slate-200 dark:border-slate-500/30 uppercase tracking-widest">
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300 text-[10px] font-bold border border-slate-200 dark:border-slate-500/30 uppercase tracking-widest">
                                   <div className="w-1.5 h-1.5 rounded-full bg-slate-500" />No GPS
                                 </span>
                               ) : isOffSite ? (
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300 text-[10px] font-black border border-orange-200 dark:border-orange-500/30 uppercase tracking-widest">
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300 text-[10px] font-bold border border-orange-200 dark:border-orange-500/30 uppercase tracking-widest">
                                   <div className="w-1.5 h-1.5 rounded-full bg-orange-500" />Off-Site {h.is_update ? "- UPDATED" : ""}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 text-[10px] font-black border border-emerald-200 dark:border-emerald-500/30 uppercase tracking-widest">
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-500/30 uppercase tracking-widest">
                                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />On-Site {h.is_update ? "- UPDATED" : ""}
                                 </span>
                               )}

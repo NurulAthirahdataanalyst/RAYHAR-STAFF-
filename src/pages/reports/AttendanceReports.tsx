@@ -902,8 +902,7 @@ export default function AttendanceReports() {
               <CustomDatePicker
                 value={date}
                 onChange={setDate}
-                displayFormat="DD/MM/YYYY"
-                className="h-9 w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0 px-3 font-black uppercase text-[11px] tracking-widest bg-card border-slate-300 dark:border-slate-700"
+                className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0"
               />
             ) : viewType === "month" ? (
               <MonthPicker
@@ -920,7 +919,7 @@ export default function AttendanceReports() {
                 className="flex items-center justify-between h-9 px-3 text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-slate-100 bg-card border border-slate-300 dark:border-slate-700 rounded-md shadow-sm w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0"
               />
             ) : (
-              <YearPopover year={selectedYear} onSelectYear={setSelectedYear} className="flex items-center justify-between h-9 px-3 text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-slate-100 bg-card border border-slate-300 dark:border-slate-700 rounded-md shadow-sm w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0" />
+              <YearPopover year={selectedYear} onSelectYear={setSelectedYear} className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0" />
             )}
 
             <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -1073,7 +1072,7 @@ export default function AttendanceReports() {
         {/* Table Card */}
         <Card className="border border-gray-200 dark:border-slate-800 rounded-xl shadow-sm">
           <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <CardTitle className="text-lg">
+            <CardTitle>
               {viewType === "day" ? "Daily Attendance Log" : viewType === "month" ? "Monthly Attendance Log" : "Yearly Attendance Log"}
             </CardTitle>
             <div className="relative w-full sm:w-64">
@@ -1168,7 +1167,7 @@ export default function AttendanceReports() {
                               <div className="flex flex-col gap-0.5">
                                 <span className="font-medium text-xs">{req.permanent_branch || req.branch || "-"}</span>
                                 {req.temp_branch && (
-                                  <span className="inline-flex items-center gap-1 text-[9px] font-black text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/70 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 w-fit shadow-xs">
+                                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/70 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 w-fit shadow-xs">
                                     <MapPin className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" /> TEMP ASSIGNMENT : {req.temp_branch}
                                   </span>
                                 )}
@@ -1223,7 +1222,7 @@ export default function AttendanceReports() {
                                       <span>{statusClockIn}</span>
                                     </span>
                                     {req.leave_type && req.leave_type !== statusClockIn && (
-                                      <span className="text-[10px] text-muted-foreground font-semibold pl-1">
+                                      <span className="text-xs text-muted-foreground font-semibold pl-1">
                                         {req.leave_type}
                                       </span>
                                     )}

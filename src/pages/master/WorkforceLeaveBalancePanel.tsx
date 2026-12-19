@@ -440,7 +440,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
                 <Scale className="w-5 h-5 text-white" />
               </div>
               <div>
-                <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">
+                <CardTitle className="tracking-tight text-white">
                   Workforce Leave Balance
                 </CardTitle>
                 <CardDescription className="text-xs text-white/80 font-medium mt-0.5">
@@ -656,7 +656,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
           <MonthPicker
             monthYear={selectedMonthYear}
             onSelectMonthYear={setSelectedMonthYear}
-            className="h-9 text-xs font-black uppercase bg-background/50 border-border/60 w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[135px] shrink-0"
+            className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[135px] shrink-0"
           />
 
           {/* Leave Type filter */}
@@ -733,50 +733,50 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
               <tbody className="divide-y divide-border/30">
                 {paginatedEmployees.map(emp => (
                   <tr key={emp.user_id} className="hover:bg-muted/30 transition-colors">
-                    <td className="p-3 pl-4">
+                    <td className="p-3 pl-4 text-sm">
                       <button
                         onClick={() => setSelectedEmpDetail(emp)}
                         className="group text-left font-bold text-[#942392] hover:text-[#6c166a] flex items-center gap-1.5 transition-colors"
                       >
-                        <span className="font-bold text-[#942392] hover:text-[#6c166a]">{emp.name}</span>
+                        <span className="font-semibold text-[#942392] hover:text-[#6c166a]">{emp.name}</span>
                         <ChevronRight className="w-3.5 h-3.5 opacity-40 group-hover:opacity-100 transition-opacity shrink-0" />
                       </button>
-                      <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{emp.user_id}</p>
+                      <p className="text-xs text-muted-foreground font-mono mt-0.5">{emp.user_id}</p>
                     </td>
 
-                    <td className="p-3 font-semibold">
+                    <td className="p-3 font-semibold text-sm">
                       <Badge variant="outline" className="text-[10px] font-bold border-border/60 bg-muted/30">{emp.branch}</Badge>
                     </td>
 
-                    <td className="p-3 font-medium text-foreground">{emp.department}</td>
+                    <td className="p-3 font-medium text-foreground text-sm">{emp.department}</td>
 
-                    <td className="p-3 text-center">
-                      <span className="font-black text-foreground">{formatLeaveDays(emp.annual.remaining)}</span>
-                      <span className="text-[10px] text-muted-foreground"> / {formatLeaveDays(emp.annual.entitlement)} Days</span>
+                    <td className="p-3 text-center text-sm">
+                      <span className="font-semibold text-foreground">{formatLeaveDays(emp.annual.remaining)}</span>
+                      <span className="text-xs text-muted-foreground"> / {formatLeaveDays(emp.annual.entitlement)} Days</span>
                     </td>
 
-                    <td className="p-3 text-center">
-                      <span className="font-black text-foreground">{formatLeaveDays(emp.medical.remaining)}</span>
-                      <span className="text-[10px] text-muted-foreground"> / {formatLeaveDays(emp.medical.entitlement)} Days</span>
+                    <td className="p-3 text-center text-sm">
+                      <span className="font-semibold text-foreground">{formatLeaveDays(emp.medical.remaining)}</span>
+                      <span className="text-xs text-muted-foreground"> / {formatLeaveDays(emp.medical.entitlement)} Days</span>
                     </td>
 
-                    <td className="p-3 text-center">
-                      <span className="font-black text-foreground">{formatLeaveDays(emp.unpaid.taken)}</span>
-                      <span className="text-[10px] text-muted-foreground"> Days taken</span>
+                    <td className="p-3 text-center text-sm">
+                      <span className="font-semibold text-foreground">{formatLeaveDays(emp.unpaid.taken)}</span>
+                      <span className="text-xs text-muted-foreground"> Days taken</span>
                     </td>
 
-                    <td className="p-3 text-center">
-                      <span className="font-black text-foreground">{formatLeaveDays(emp.replacement.remaining)}</span>
-                      <span className="text-[10px] text-muted-foreground"> / {formatLeaveDays(emp.replacement.entitlement)} Days</span>
+                    <td className="p-3 text-center text-sm">
+                      <span className="font-semibold text-foreground">{formatLeaveDays(emp.replacement.remaining)}</span>
+                      <span className="text-xs text-muted-foreground"> / {formatLeaveDays(emp.replacement.entitlement)} Days</span>
                     </td>
 
-                    <td className="p-3 text-center font-black">
-                      <span className="px-2.5 py-1 rounded-full bg-[#942392]/10 text-[#942392] text-xs font-black">
+                    <td className="p-3 text-center font-semibold text-sm">
+                      <span className="px-2.5 py-1 rounded-full bg-[#942392]/10 text-[#942392] text-xs font-bold">
                         {formatLeaveBalance(emp.totalBalance)}
                       </span>
                     </td>
 
-                    <td className="p-3 text-center pr-4">
+                    <td className="p-3 text-center pr-4 text-sm">
                       {getStatusBadge(emp.status)}
                     </td>
                   </tr>
@@ -863,7 +863,7 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
       <Dialog open={!!selectedEmpDetail} onOpenChange={(open) => !open && setSelectedEmpDetail(null)}>
         <DialogContent className="sm:max-w-[550px] p-0 overflow-hidden rounded-2xl border-border/60 shadow-2xl">
           <DialogHeader className="p-5 bg-[#942392] text-white">
-            <DialogTitle className="text-lg font-black text-white flex items-center gap-2">
+            <DialogTitle className="text-lg font-bold text-white flex items-center gap-2">
               <User className="w-5 h-5" />
               {selectedEmpDetail?.name}
             </DialogTitle>
@@ -887,46 +887,46 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
               </thead>
               <tbody className="divide-y divide-border/30">
                 <tr>
-                  <td className="p-2.5 pl-3 font-bold">Annual &amp; Emergency Leave</td>
-                  <td className="p-2.5 text-center font-semibold">{formatLeaveDays(selectedEmpDetail?.annual.entitlement)}</td>
-                  <td className="p-2.5 text-center text-rose-600 font-semibold">{formatLeaveDays(selectedEmpDetail?.annual.taken)}</td>
-                  <td className="p-2.5 text-center text-amber-600 font-semibold">{formatLeaveDays(selectedEmpDetail?.annual.pending)}</td>
-                  <td className="p-2.5 text-center font-black text-emerald-600 pr-3">{formatLeaveBalance(selectedEmpDetail?.annual.remaining)}</td>
+                  <td className="p-2.5 pl-3 font-semibold text-sm">Annual &amp; Emergency Leave</td>
+                  <td className="p-2.5 text-center font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.annual.entitlement)}</td>
+                  <td className="p-2.5 text-center text-rose-600 font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.annual.taken)}</td>
+                  <td className="p-2.5 text-center text-amber-600 font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.annual.pending)}</td>
+                  <td className="p-2.5 text-center font-semibold text-emerald-600 pr-3 text-sm">{formatLeaveBalance(selectedEmpDetail?.annual.remaining)}</td>
                 </tr>
 
                 <tr>
-                  <td className="p-2.5 pl-3 font-bold">Sick Leave</td>
-                  <td className="p-2.5 text-center font-semibold">{formatLeaveDays(selectedEmpDetail?.medical.entitlement)}</td>
-                  <td className="p-2.5 text-center text-rose-600 font-semibold">{formatLeaveDays(selectedEmpDetail?.medical.taken)}</td>
-                  <td className="p-2.5 text-center text-amber-600 font-semibold">{formatLeaveDays(selectedEmpDetail?.medical.pending)}</td>
-                  <td className="p-2.5 text-center font-black text-emerald-600 pr-3">{formatLeaveBalance(selectedEmpDetail?.medical.remaining)}</td>
+                  <td className="p-2.5 pl-3 font-semibold text-sm">Sick Leave</td>
+                  <td className="p-2.5 text-center font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.medical.entitlement)}</td>
+                  <td className="p-2.5 text-center text-rose-600 font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.medical.taken)}</td>
+                  <td className="p-2.5 text-center text-amber-600 font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.medical.pending)}</td>
+                  <td className="p-2.5 text-center font-semibold text-emerald-600 pr-3 text-sm">{formatLeaveBalance(selectedEmpDetail?.medical.remaining)}</td>
                 </tr>
 
                 <tr>
-                  <td className="p-2.5 pl-3 font-bold">Unpaid Leave (Cuti Tanpa Gaji)</td>
-                  <td className="p-2.5 text-center font-semibold">—</td>
-                  <td className="p-2.5 text-center text-rose-600 font-semibold">{formatLeaveDays(selectedEmpDetail?.unpaid.taken)}</td>
-                  <td className="p-2.5 text-center text-amber-600 font-semibold">{formatLeaveDays(selectedEmpDetail?.unpaid.pending)}</td>
-                  <td className="p-2.5 text-center font-black text-muted-foreground pr-3">—</td>
+                  <td className="p-2.5 pl-3 font-semibold text-sm">Unpaid Leave (Cuti Tanpa Gaji)</td>
+                  <td className="p-2.5 text-center font-semibold text-sm">—</td>
+                  <td className="p-2.5 text-center text-rose-600 font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.unpaid.taken)}</td>
+                  <td className="p-2.5 text-center text-amber-600 font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.unpaid.pending)}</td>
+                  <td className="p-2.5 text-center font-semibold text-muted-foreground pr-3 text-sm">—</td>
                 </tr>
 
                 <tr>
-                  <td className="p-2.5 pl-3 font-bold flex items-center gap-1">
+                  <td className="p-2.5 pl-3 font-semibold flex items-center gap-1 text-sm">
                     Replacement Leave
-                    <span className="text-[9px] text-muted-foreground font-normal">(Earned)</span>
+                    <span className="text-xs text-muted-foreground font-normal">(Earned)</span>
                   </td>
-                  <td className="p-2.5 text-center font-semibold">{formatLeaveDays(selectedEmpDetail?.replacement.entitlement)}</td>
-                  <td className="p-2.5 text-center text-rose-600 font-semibold">{formatLeaveDays(selectedEmpDetail?.replacement.taken)}</td>
-                  <td className="p-2.5 text-center text-amber-600 font-semibold">{formatLeaveDays(selectedEmpDetail?.replacement.pending)}</td>
-                  <td className="p-2.5 text-center font-black text-emerald-600 pr-3">{formatLeaveBalance(selectedEmpDetail?.replacement.remaining)}</td>
+                  <td className="p-2.5 text-center font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.replacement.entitlement)}</td>
+                  <td className="p-2.5 text-center text-rose-600 font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.replacement.taken)}</td>
+                  <td className="p-2.5 text-center text-amber-600 font-semibold text-sm">{formatLeaveDays(selectedEmpDetail?.replacement.pending)}</td>
+                  <td className="p-2.5 text-center font-semibold text-emerald-600 pr-3 text-sm">{formatLeaveBalance(selectedEmpDetail?.replacement.remaining)}</td>
                 </tr>
               </tbody>
               <tfoot className="border-t-2 border-border/60 bg-muted/20 font-black">
                 <tr>
-                  <td className="p-2.5 pl-3">Total Balance</td>
-                  <td className="p-2.5 text-center">{formatLeaveDays(selectedEmpDetail?.totalEntitlement)}</td>
-                  <td className="p-2.5 text-center text-rose-600">{formatLeaveDays(selectedEmpDetail?.totalTaken)}</td>
-                  <td className="p-2.5 text-center text-amber-600">
+                  <td className="p-2.5 pl-3 text-sm">Total Balance</td>
+                  <td className="p-2.5 text-center text-sm">{formatLeaveDays(selectedEmpDetail?.totalEntitlement)}</td>
+                  <td className="p-2.5 text-center text-rose-600 text-sm">{formatLeaveDays(selectedEmpDetail?.totalTaken)}</td>
+                  <td className="p-2.5 text-center text-amber-600 text-sm">
                     {formatLeaveDays((selectedEmpDetail?.annual.pending || 0) + (selectedEmpDetail?.medical.pending || 0) + (selectedEmpDetail?.unpaid.pending || 0) + (selectedEmpDetail?.replacement.pending || 0))}
                   </td>
                   <td className="p-2.5 text-center text-[#942392] text-sm pr-3">{formatLeaveBalance(selectedEmpDetail?.totalBalance)}</td>

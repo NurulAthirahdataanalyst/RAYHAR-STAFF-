@@ -441,7 +441,7 @@ export default function LeaveFormView() {
             <MonthPicker
               monthYear={monthYear}
               onSelectMonthYear={setMonthYear}
-              className="h-9 sm:h-10 w-full sm:w-auto"
+              className="w-full sm:w-auto"
             />
             <Button
               variant="outline"

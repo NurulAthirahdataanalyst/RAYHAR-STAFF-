@@ -1094,7 +1094,7 @@ export default function Branches() {
                 onClick={handleBackToBranches}
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span className="text-[10px] print:text-[13px] font-black uppercase tracking-widest">
+                <span className="text-[10px] print:text-[13px] font-bold uppercase tracking-widest">
                   Back to branches
                 </span>
               </Button>
@@ -1224,9 +1224,9 @@ export default function Branches() {
                               setIsStatsOpen(true);
                             }}
                           >
-                            <td className="py-4 px-6">
+                            <td className="py-4 px-6 text-sm">
                               <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-[#942392]/10 flex items-center justify-center text-[9px] print:text-[13px] font-black text-[#942392] group-hover:scale-110 transition-transform">
+                                <div className="w-9 h-9 rounded-xl bg-[#942392]/10 flex items-center justify-center text-[9px] print:text-[13px] font-bold text-[#942392] group-hover:scale-110 transition-transform">
                                   {employee.full_name
                                     .split(" ")
                                     .map((n) => n[0])
@@ -1235,25 +1235,25 @@ export default function Branches() {
                                     .toUpperCase()}
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="font-bold text-foreground group-hover:text-[#942392] transition-colors">
+                                  <p className="font-semibold text-foreground group-hover:text-[#942392] transition-colors">
                                     {employee.full_name}
                                   </p>
-                                  <p className="text-[8px] print:text-[13px] text-foreground truncate font-medium uppercase tracking-widest">
+                                  <p className="text-xs print:text-[13px] text-foreground truncate font-medium uppercase tracking-widest">
                                     {employee.user_id}
                                   </p>
                                 </div>
                               </div>
                             </td>
-                            <td className="py-4 px-6 font-bold text-foreground text-xs capitalize">
+                            <td className="py-4 px-6 font-semibold text-foreground text-sm capitalize">
                               {(employee.role === "operation_manager" || employee.role === "finance_manager") ? "Operation Manager" : employee.role === "hr_admin" ? "HR Admin" : employee.role ? String(employee.role).split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : "Employee"}
                             </td>
-                            <td className="py-4 px-6 font-bold text-foreground text-xs uppercase">
+                            <td className="py-4 px-6 font-semibold text-foreground text-sm uppercase">
                               {Number(employee.annual_leave_balance || 0).toFixed(1)} DAYS
                             </td>
-                            <td className="py-4 px-6 font-bold text-foreground text-xs">
+                            <td className="py-4 px-6 font-semibold text-foreground text-sm">
                               {employee.attendance_rate || 0}%
                             </td>
-                            <td className="py-4 px-6">
+                            <td className="py-4 px-6 text-sm">
                               {renderTodayStatusBadge(employee.today_status)}
                             </td>
                           </tr>
@@ -1262,7 +1262,7 @@ export default function Branches() {
                         <tr>
                           <td
                             colSpan={4}
-                            className="py-12 text-center text-foreground italic font-medium"
+                            className="py-12 text-center text-foreground italic font-medium text-sm"
                           >
                             No personnel found in this branch.
                           </td>
@@ -1283,7 +1283,7 @@ export default function Branches() {
                           setIsStatsOpen(true);
                         }}
                       >
-                        <div className="w-12 h-12 rounded-2xl bg-[#942392]/10 flex items-center justify-center text-sm font-black text-[#942392] shrink-0">
+                        <div className="w-12 h-12 rounded-2xl bg-[#942392]/10 flex items-center justify-center text-sm font-semibold text-[#942392] shrink-0">
                           {employee.full_name
                             .split(" ")
                             .map((n) => n[0])
@@ -1293,7 +1293,7 @@ export default function Branches() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <p className="font-black text-sm text-foreground truncate">
+                            <p className="font-semibold text-sm text-foreground truncate">
                               {employee.full_name}
                             </p>
                             {renderTodayStatusBadge(employee.today_status)}
@@ -1348,7 +1348,7 @@ export default function Branches() {
                     {/* On Duty Section */}
                     {onDutyStaff.length > 0 && (
                       <div>
-                        <h3 className="text-sm font-black uppercase tracking-wider text-foreground mb-4">Temporary Staff On Duty</h3>
+                        <h3 className="text-sm font-bold uppercase tracking-wider text-foreground mb-4">Temporary Staff On Duty</h3>
                         <Card className="border-none shadow-sm overflow-hidden bg-card/60 backdrop-blur-md rounded-[24px]">
                           <CardContent className="p-0">
                             <div className="overflow-x-auto">
@@ -1367,14 +1367,14 @@ export default function Branches() {
                                 <tbody className="divide-y divide-border/50">
                                   {onDutyStaff.map((assignment: any) => (
                                     <tr key={`duty-${assignment.id}`} className="hover:bg-purple-500/5 transition-colors">
-                                      <td className="py-4 px-6">
+                                      <td className="py-4 px-6 text-sm">
                                         <div className="flex items-center gap-3">
-                                          <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center text-[9px] print:text-[13px] font-black text-purple-700 dark:text-purple-300">
+                                          <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center text-[9px] print:text-[13px] font-bold text-purple-700 dark:text-purple-300">
                                             {assignment.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
                                           </div>
                                           <div className="min-w-0">
-                                            <p className="font-bold text-foreground text-sm">{assignment.name}</p>
-                                            <p className="text-[8px] print:text-[13px] text-foreground truncate font-medium uppercase tracking-widest flex items-center gap-1">
+                                            <p className="font-semibold text-foreground text-sm">{assignment.name}</p>
+                                            <p className="text-xs print:text-[13px] text-foreground truncate font-medium uppercase tracking-widest flex items-center gap-1">
                                               <span className="px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">TEMP</span>
                                               {assignment.employee}
                                             </p>
@@ -1392,7 +1392,7 @@ export default function Branches() {
                                       <td className="py-4 px-6 text-sm font-semibold text-foreground uppercase">
                                         {new Date(assignment.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()} - {new Date(assignment.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()}
                                       </td>
-                                      <td className="py-4 px-6">
+                                      <td className="py-4 px-6 text-sm">
                                         {renderTodayStatusBadge(assignment.today_status || "Absent")}
                                       </td>
                                     </tr>
@@ -1407,7 +1407,7 @@ export default function Branches() {
 
                     {/* History Section */}
                     <div>
-                      <h3 className="text-sm font-black uppercase tracking-wider text-foreground mb-4">History of Temporary Staff</h3>
+                      <h3 className="text-sm font-bold uppercase tracking-wider text-foreground mb-4">History of Temporary Staff</h3>
                       <Card className="border-none shadow-sm overflow-hidden bg-card rounded-[24px]">
                         <CardContent className="p-0">
                           <div className="overflow-x-auto">
@@ -1428,14 +1428,14 @@ export default function Branches() {
                                   const isActive = onDutyStaff.some((a: any) => a.id === assignment.id);
                                   return (
                                     <tr key={`hist-${assignment.id}`} className="hover:bg-purple-500/5 transition-colors">
-                                      <td className="py-4 px-6">
+                                      <td className="py-4 px-6 text-sm">
                                         <div className="flex items-center gap-3">
-                                          <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center text-[9px] print:text-[13px] font-black text-purple-700 dark:text-purple-300">
+                                          <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center text-[9px] print:text-[13px] font-bold text-purple-700 dark:text-purple-300">
                                             {assignment.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
                                           </div>
                                           <div className="min-w-0">
-                                            <p className="font-bold text-foreground text-sm">{assignment.name}</p>
-                                            <p className="text-[8px] print:text-[13px] text-foreground truncate font-medium uppercase tracking-widest flex items-center gap-1">
+                                            <p className="font-semibold text-foreground text-sm">{assignment.name}</p>
+                                            <p className="text-xs print:text-[13px] text-foreground truncate font-medium uppercase tracking-widest flex items-center gap-1">
                                               {assignment.employee}
                                             </p>
                                           </div>
@@ -1452,7 +1452,7 @@ export default function Branches() {
                                       <td className="py-4 px-6 text-sm font-semibold text-foreground uppercase">
                                         {new Date(assignment.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()} - {new Date(assignment.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()}
                                       </td>
-                                      <td className="py-4 px-6 text-xs font-semibold">
+                                      <td className="py-4 px-6 text-sm font-semibold">
                                         {(() => {
                                           const start = new Date(assignment.start_date);
                                           const end = assignment.end_date ? new Date(assignment.end_date) : new Date('2099-12-31');
@@ -1512,7 +1512,7 @@ export default function Branches() {
                     <User className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <DialogTitle className="text-lg font-black uppercase tracking-tight m-0 text-white">STAFF PROFILE</DialogTitle>
+                    <DialogTitle className="text-lg font-bold uppercase tracking-tight m-0 text-white">STAFF PROFILE</DialogTitle>
                     <DialogDescription className="text-xs print:text-[11px] font-bold uppercase tracking-wider text-white/80 m-0 mt-1">VIEW AND ANALYZE STAFF METRICS</DialogDescription>
                   </div>
                 </div>
@@ -1526,7 +1526,7 @@ export default function Branches() {
                         <div className="w-24 h-24 rounded-2xl bg-[#942392] flex items-center justify-center text-white text-2xl print:text-4xl font-black shadow-xl mb-4">
                           {selectedEmployee.full_name.charAt(0)}
                         </div>
-                        <h2 className="text-xl font-black text-foreground leading-tight">
+                        <h2 className="text-xl font-bold text-foreground leading-tight">
                           {selectedEmployee.full_name}
                         </h2>
                         <p className="text-sm font-bold text-[#942392] mt-1">
@@ -1544,7 +1544,7 @@ export default function Branches() {
                             <span className="font-bold text-slate-900 dark:text-slate-100 uppercase tracking-widest">
                               User ID
                             </span>
-                            <span className="font-black text-foreground">
+                            <span className="font-semibold text-foreground">
                               {selectedEmployee.user_id}
                             </span>
                           </div>
@@ -1552,7 +1552,7 @@ export default function Branches() {
                             <span className="font-bold text-slate-900 dark:text-slate-100 uppercase tracking-widest">
                               Branch
                             </span>
-                            <span className="font-black text-foreground">
+                            <span className="font-semibold text-foreground">
                               {toProperCase(selectedBranch?.name) || "Branch"}
                             </span>
                           </div>
@@ -1560,7 +1560,7 @@ export default function Branches() {
                             <span className="font-bold text-slate-900 dark:text-slate-100 uppercase tracking-widest">
                               Department
                             </span>
-                            <span className="font-black text-foreground">
+                            <span className="font-semibold text-foreground">
                               {selectedEmployee.department || "Not Assigned"}
                             </span>
                           </div>
@@ -1579,7 +1579,7 @@ export default function Branches() {
 
                       {/* Right Column: Stats */}
                       <div className="space-y-4">
-                        <p className="text-xs font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest px-1">
+                        <p className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-widest px-1">
                           Performance & Leave
                         </p>
                         <div className="grid grid-cols-2 gap-3">
@@ -1588,7 +1588,7 @@ export default function Branches() {
                             <p className="text-2xl font-black text-foreground">
                               {Number(selectedEmployee.annual_leave_balance || 0).toFixed(1)}
                             </p>
-                            <p className="text-[10px] print:text-[13px] font-black uppercase tracking-wider text-foreground">
+                            <p className="text-[10px] print:text-[13px] font-bold uppercase tracking-wider text-foreground">
                               Annual Days Left
                             </p>
                           </div>
@@ -1597,7 +1597,7 @@ export default function Branches() {
                             <p className="text-2xl font-black text-foreground">
                               {selectedEmployee.attendance_rate || 0}%
                             </p>
-                            <p className="text-[10px] print:text-[13px] font-black uppercase tracking-wider text-foreground">
+                            <p className="text-[10px] print:text-[13px] font-bold uppercase tracking-wider text-foreground">
                               Attendance
                             </p>
                           </div>
@@ -1606,7 +1606,7 @@ export default function Branches() {
                             <p className="text-2xl font-black text-foreground">
                               {selectedEmployee.pending_leaves}
                             </p>
-                            <p className="text-[10px] print:text-[13px] font-black uppercase tracking-wider text-foreground">
+                            <p className="text-[10px] print:text-[13px] font-bold uppercase tracking-wider text-foreground">
                               Pending
                             </p>
                           </div>
@@ -1615,14 +1615,14 @@ export default function Branches() {
                             <p className="text-2xl font-black text-foreground">
                               {selectedEmployee.mc_leaves || 0}
                             </p>
-                            <p className="text-[10px] print:text-[13px] font-black uppercase tracking-wider text-foreground">
+                            <p className="text-[10px] print:text-[13px] font-bold uppercase tracking-wider text-foreground">
                               Total MC
                             </p>
                           </div>
                         </div>
 
                         <div className="space-y-2 mt-4">
-                          <p className="text-xs font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest px-1">
+                          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-widest px-1">
                             Quick Links
                           </p>
                           <div className="grid grid-cols-1 gap-2">
@@ -1630,7 +1630,7 @@ export default function Branches() {
                               className="flex items-center justify-between w-full rounded-[14px] bg-emerald-500/10 px-4 py-3 hover:bg-emerald-500/20 transition-all border border-emerald-500/20 group touch-target"
                               onClick={() => setViewLeaveStatus("Approved")}
                             >
-                              <span className="text-xs font-black text-emerald-700">
+                              <span className="text-xs font-semibold text-emerald-700">
                                 Approved Leaves
                               </span>
                               <Badge className="bg-[#228b22] text-white font-black h-5 text-[8px] print:text-[13px] group-hover:scale-110 transition-transform">
@@ -1641,7 +1641,7 @@ export default function Branches() {
                               className="flex items-center justify-between w-full rounded-[14px] bg-amber-500/10 px-4 py-3 hover:bg-amber-500/20 transition-all border border-amber-500/20 group touch-target"
                               onClick={() => setViewLeaveStatus("Pending")}
                             >
-                              <span className="text-xs font-black text-amber-700">
+                              <span className="text-xs font-semibold text-amber-700">
                                 Pending Approvals
                               </span>
                               <Badge className="bg-amber-500 text-white font-black h-5 text-[8px] print:text-[13px] group-hover:scale-110 transition-transform">
@@ -1656,7 +1656,7 @@ export default function Branches() {
                 ) : (
                   <div className="flex flex-col items-center justify-center py-20 text-foreground opacity-40">
                     <Users className="w-16 h-16 mb-4" />
-                    <p className="text-xs font-black uppercase tracking-widest">
+                    <p className="text-xs font-bold uppercase tracking-widest">
                       Select staff to view
                     </p>
                   </div>
@@ -1864,7 +1864,7 @@ export default function Branches() {
 
                     {/* Top Right Badges */}
                     <div className="absolute top-4 right-4 flex items-center gap-1.5 z-10">
-                      <div className="font-extrabold text-[9px] print:text-[13px] h-7 px-2.5 bg-white/95 dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-sm rounded-xl flex items-center justify-center">
+                      <div className="font-semibold text-[9px] print:text-[13px] h-7 px-2.5 bg-white/95 dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-sm rounded-xl flex items-center justify-center">
                         {branch.code}
                       </div>
                       <Button
@@ -1885,7 +1885,7 @@ export default function Branches() {
                         </h3>
                         <div className="flex items-center justify-center gap-1.5 mt-2 px-2 max-w-full">
                           <MapPin className="w-3.5 h-3.5 text-[#942392] shrink-0" />
-                          <span className="text-[8px] print:text-[13px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-tight text-center line-clamp-1">
+                          <span className="text-[8px] print:text-[13px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-tight text-center line-clamp-1">
                             {location}
                           </span>
                         </div>
@@ -1896,26 +1896,26 @@ export default function Branches() {
                         {/* Present */}
                         <div className="flex-1 flex flex-col items-center border-r border-slate-100 dark:border-slate-800 last:border-0">
                           <UserCheck className="w-5 h-5 text-[#942392] mb-1.5" strokeWidth={2.2} />
-                          <p className="text-xl font-black text-[#942392] leading-none">{presentToday}</p>
-                          <p className="text-[9px] print:text-[13px] font-black text-[#942392] uppercase mt-1 tracking-widest">Present</p>
+                          <p className="text-xl font-semibold text-[#942392] leading-none">{presentToday}</p>
+                          <p className="text-[9px] print:text-[13px] font-bold text-[#942392] uppercase mt-1 tracking-widest">Present</p>
                         </div>
                         {/* Leave */}
                         <div className="flex-1 flex flex-col items-center border-r border-slate-100 dark:border-slate-800 last:border-0">
                           <Leaf className="w-5 h-5 text-amber-500 mb-1.5" strokeWidth={2.2} />
-                          <p className="text-xl font-black text-amber-500 leading-none">{onLeave}</p>
-                          <p className="text-[9px] print:text-[13px] font-black text-amber-500 uppercase mt-1 tracking-widest">Leave</p>
+                          <p className="text-xl font-semibold text-amber-500 leading-none">{onLeave}</p>
+                          <p className="text-[9px] print:text-[13px] font-bold text-amber-500 uppercase mt-1 tracking-widest">Leave</p>
                         </div>
                         {/* Outstation */}
                         <div className="flex-1 flex flex-col items-center border-r border-slate-100 dark:border-slate-800 last:border-0">
                           <Briefcase className="w-5 h-5 text-[#942392] mb-1.5" strokeWidth={2.2} />
-                          <p className="text-xl font-black text-[#942392] leading-none">{outstation}</p>
-                          <p className="text-[9px] print:text-[13px] font-black text-[#942392] uppercase mt-1 tracking-widest">Outstation</p>
+                          <p className="text-xl font-semibold text-[#942392] leading-none">{outstation}</p>
+                          <p className="text-[9px] print:text-[13px] font-bold text-[#942392] uppercase mt-1 tracking-widest">Outstation</p>
                         </div>
                         {/* Absent */}
                         <div className="flex-1 flex flex-col items-center">
                           <UserX className="w-5 h-5 text-amber-500 mb-1.5" strokeWidth={2.2} />
-                          <p className="text-xl font-black text-amber-500 leading-none">{absent}</p>
-                          <p className="text-[9px] print:text-[13px] font-black text-amber-500 uppercase mt-1 tracking-widest">Absent</p>
+                          <p className="text-xl font-semibold text-amber-500 leading-none">{absent}</p>
+                          <p className="text-[9px] print:text-[13px] font-bold text-amber-500 uppercase mt-1 tracking-widest">Absent</p>
                         </div>
                       </div>
 
@@ -1924,20 +1924,20 @@ export default function Branches() {
                         <div className="flex items-center gap-3 shrink-0">
                           <div className="flex items-center gap-1.5">
                             <Users className="w-4 h-4 text-[#942392]" strokeWidth={2.2} />
-                            <span className="text-sm font-black text-slate-800 dark:text-slate-200">{totalEmployees}</span>
+                            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{totalEmployees}</span>
                           </div>
                           <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
                           <div className="flex items-center gap-1.5">
                             <TrendingUp className="w-4 h-4 text-amber-500" strokeWidth={2.2} />
-                            <span className="text-sm font-black text-slate-800 dark:text-slate-200">{attendanceRate}%</span>
+                            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{attendanceRate}%</span>
                           </div>
                         </div>
                         <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
                         <div className="text-right min-w-0 flex-1 max-w-[185px]">
-                          <p className="text-[9px] print:text-[13px] font-black text-black dark:text-white uppercase tracking-widest leading-none">
+                          <p className="text-[9px] print:text-[13px] font-bold text-black dark:text-white uppercase tracking-widest leading-none">
                             {leaderInfo.roleLabel}
                           </p>
-                          <p className="text-[10px] print:text-[13px] font-black text-black dark:text-white mt-0.5 uppercase line-clamp-2 leading-tight break-words" title={leader}>
+                          <p className="text-[10px] print:text-[13px] font-bold text-black dark:text-white mt-0.5 uppercase line-clamp-2 leading-tight break-words" title={leader}>
                             {leader}
                           </p>
                         </div>
@@ -2020,7 +2020,7 @@ export default function Branches() {
                                 </div>
                                 <div className="min-w-0">
                                   <p className="text-foreground flex items-center gap-2">
-                                    <span className="font-black text-slate-900 dark:text-white text-sm tracking-tight">
+                                    <span className="font-semibold text-slate-900 dark:text-white text-sm tracking-tight">
                                     {toProperCase(branch.name)}
                                   </span>
                                     <Badge
@@ -2030,13 +2030,13 @@ export default function Branches() {
                                       {branch.code}
                                     </Badge>
                                   </p>
-                                  <p className="text-[8px] print:text-[13px] text-foreground truncate uppercase tracking-widest">
+                                  <p className="text-xs print:text-[13px] text-foreground truncate uppercase tracking-widest">
                                     {location}
                                   </p>
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell className="text-center font-bold">
+                            <TableCell className="text-center font-semibold">
                               {presentToday > 0 ? (
                                 <Badge
                                   variant="outline"
@@ -2050,7 +2050,7 @@ export default function Branches() {
                                 </span>
                               )}
                             </TableCell>
-                            <TableCell className="text-center font-bold">
+                            <TableCell className="text-center font-semibold">
                               {onLeave > 0 ? (
                                 <Badge
                                   variant="outline"
@@ -2064,7 +2064,7 @@ export default function Branches() {
                                 </span>
                               )}
                             </TableCell>
-                            <TableCell className="text-center font-bold">
+                            <TableCell className="text-center font-semibold">
                               {outstation > 0 ? (
                                 <Badge
                                   variant="outline"
@@ -2078,7 +2078,7 @@ export default function Branches() {
                                 </span>
                               )}
                             </TableCell>
-                            <TableCell className="text-center font-bold">
+                            <TableCell className="text-center font-semibold">
                               {absent > 0 ? (
                                 <Badge
                                   variant="outline"
@@ -2092,10 +2092,10 @@ export default function Branches() {
                                 </span>
                               )}
                             </TableCell>
-                            <TableCell className="text-center font-bold">
+                            <TableCell className="text-center font-semibold">
                               {totalEmployees}
                             </TableCell>
-                            <TableCell className="text-center font-bold">
+                            <TableCell className="text-center font-semibold">
                               <Badge
                                 variant="outline"
                                 className="bg-primary/5 text-primary border-primary/20"
@@ -2105,7 +2105,7 @@ export default function Branches() {
                             </TableCell>
                             <TableCell>
                               <div className="flex flex-col">
-                                <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                                   {leaderInfo.tableRoleLabel}
                                 </span>
                                 <span className="text-sm font-semibold text-foreground block max-w-[220px] line-clamp-2 leading-tight" title={leader}>
@@ -2162,7 +2162,7 @@ export default function Branches() {
         <DialogContent className="max-w-2xl max-h-[90vh] border-none shadow-2xl rounded-[32px] p-0 overflow-hidden flex flex-col safe-area-bottom">
           <div className="p-6 bg-gradient-to-r from-[#942392] to-purple-500 text-white">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-3 text-white text-xl font-black tracking-tight">
+              <DialogTitle className="flex items-center gap-3 text-white text-xl font-bold tracking-tight">
                 <FileText className="h-6 w-6" />
                 {viewLeaveStatus} Records
               </DialogTitle>
@@ -2199,7 +2199,7 @@ export default function Branches() {
                 }).length === 0 ? (
                   <div className="py-20 text-center flex flex-col items-center gap-3 opacity-30">
                     <FileText className="w-12 h-12" />
-                    <p className="text-sm font-black uppercase tracking-widest">
+                    <p className="text-sm font-bold uppercase tracking-widest">
                       No matching records found
                     </p>
                   </div>
@@ -2265,7 +2265,7 @@ export default function Branches() {
       <Dialog open={isAddBranchModalOpen} onOpenChange={setIsAddBranchModalOpen}>
         <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-xl md:max-w-2xl max-h-[90vh] flex flex-col overflow-hidden [&>button]:text-white [&>button]:hover:text-white/80 border-none shadow-2xl rounded-3xl p-0 gap-0 my-auto">
           <DialogHeader className="bg-[#942392] p-5 sm:p-6 m-0 border-b border-white/20 text-left shrink-0">
-            <DialogTitle className="text-white font-black uppercase tracking-tight m-0 text-lg">Add New Branch</DialogTitle>
+            <DialogTitle className="text-white font-bold uppercase tracking-tight m-0 text-lg">Add New Branch</DialogTitle>
             <DialogDescription className="text-xs font-bold uppercase tracking-wider text-white/80 m-0 mt-1">
               Insert a new regional branch office into the database
             </DialogDescription>
@@ -2277,7 +2277,7 @@ export default function Branches() {
               {/* Target Entity Selector */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[9px] font-black text-foreground uppercase tracking-widest flex items-center gap-1.5">
+                  <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-[#942392]" />
                     Target Entity
                   </label>
@@ -2320,7 +2320,7 @@ export default function Branches() {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5 col-span-1">
-                  <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Branch Code</label>
+                  <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Branch Code</label>
                   <Input
                     placeholder="e.g. AOR"
                     value={addBranchData.code}
@@ -2330,7 +2330,7 @@ export default function Branches() {
                   />
                 </div>
                 <div className="space-y-1.5 col-span-1 md:col-span-2">
-                  <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Branch Name</label>
+                  <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Branch Name</label>
                   <Input
                     placeholder="e.g. ALOR SETAR"
                     value={addBranchData.name}
@@ -2343,7 +2343,7 @@ export default function Branches() {
 
               <div className="space-y-1.5 relative">
                 <div className="flex items-center justify-between">
-                  <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Branch Location / District</label>
+                  <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Branch Location / District</label>
                   <button
                     type="button"
                     onClick={openMapForAddBranch}
@@ -2403,7 +2403,7 @@ export default function Branches() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Operating Zone (From Work Schedule)</label>
+                  <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Operating Zone (From Work Schedule)</label>
                   <span className="text-[9px] font-bold text-[#942392]">Auto-Assigns to Target Scope</span>
                 </div>
                 {(() => {
@@ -2431,7 +2431,7 @@ export default function Branches() {
                       {selectedOpt && (
                         <div className="p-2.5 rounded-xl bg-muted/40 border border-border/60 space-y-1.5 text-[10px]">
                           <div className="flex flex-wrap items-center justify-between gap-1">
-                            <span className="font-black text-foreground uppercase tracking-wider">
+                            <span className="font-bold text-foreground uppercase tracking-wider">
                               Schedule: {selectedOpt.scheduleName}
                             </span>
                             <span className="font-mono font-bold text-[#942392]">
@@ -2463,7 +2463,7 @@ export default function Branches() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-[9px] font-black text-foreground uppercase tracking-widest flex items-center gap-1">
+                    <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-[#942392]" />
                       GPS Coordinates
                     </label>
@@ -2498,8 +2498,8 @@ export default function Branches() {
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center">
-                    <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Normal Radius</label>
-                    <span className="text-[9px] font-black text-[#942392]">{addBranchData.radius || 50}m</span>
+                    <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Normal Radius</label>
+                    <span className="text-[9px] font-semibold text-[#942392]">{addBranchData.radius || 50}m</span>
                   </div>
                   <div className="flex items-center gap-4 h-11 px-3 bg-muted/20 border border-border/50 rounded-xl">
                     <input
@@ -2514,7 +2514,7 @@ export default function Branches() {
                         background: `linear-gradient(to right, #942392 0%, #942392 ${(((parseFloat(addBranchData.radius || "50") - 0) / 500) * 100)}%, #e5e7eb ${(((parseFloat(addBranchData.radius || "50") - 0) / 500) * 100)}%, #e5e7eb 100%)`
                       }}
                     />
-                    <div className="text-[10px] font-black w-12 text-right bg-[#942392]/10 text-[#942392] py-1 px-1.5 rounded-md font-mono">
+                    <div className="text-[10px] font-semibold w-12 text-right bg-[#942392]/10 text-[#942392] py-1 px-1.5 rounded-md font-mono">
                       {addBranchData.radius}m
                     </div>
                   </div>
@@ -2542,7 +2542,7 @@ export default function Branches() {
                 <Building2 className="w-6 h-6 text-white" />
               </div>
               <div>
-                <DialogTitle className="text-lg font-black uppercase tracking-tight m-0 text-white">BRANCH REGISTRATION</DialogTitle>
+                <DialogTitle className="text-lg font-bold uppercase tracking-tight m-0 text-white">BRANCH REGISTRATION</DialogTitle>
                 <DialogDescription className="text-xs print:text-[11px] font-bold uppercase tracking-wider text-white/80 m-0 mt-1">UPDATE REGIONAL BRANCH OFFICE IN THE DATABASE</DialogDescription>
               </div>
             </div>
@@ -2552,7 +2552,7 @@ export default function Branches() {
               {/* Target Entity Selector */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] print:text-[13px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest flex items-center gap-1.5">
+                  <label className="text-[10px] print:text-[13px] font-semibold text-slate-900 dark:text-slate-100 uppercase tracking-widest flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-[#942392]" />
                     TARGET ENTITY (COMPANY)
                   </label>
@@ -2595,7 +2595,7 @@ export default function Branches() {
 
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] print:text-[13px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest">BRANCH CODE</label>
+                  <label className="text-[10px] print:text-[13px] font-semibold text-slate-900 dark:text-slate-100 uppercase tracking-widest">BRANCH CODE</label>
                   <Input 
                     value={editBranchData.code || ""} 
                     onChange={(e) => setEditBranchData({...editBranchData, code: e.target.value.toUpperCase()})} 
@@ -2605,7 +2605,7 @@ export default function Branches() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[10px] print:text-[13px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest">BRANCH NAME</label>
+                  <label className="text-[10px] print:text-[13px] font-semibold text-slate-900 dark:text-slate-100 uppercase tracking-widest">BRANCH NAME</label>
                   <Input 
                     value={editBranchData.name || ""} 
                     onChange={(e) => setEditBranchData({...editBranchData, name: e.target.value})} 
@@ -2615,7 +2615,7 @@ export default function Branches() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] print:text-[13px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest">BRANCH LOCATION / DISTRICT</label>
+                <label className="text-[10px] print:text-[13px] font-semibold text-slate-900 dark:text-slate-100 uppercase tracking-widest">BRANCH LOCATION / DISTRICT</label>
                 <div className="flex gap-2">
                   <Input 
                     value={editBranchData.location || ""} 
@@ -2666,7 +2666,7 @@ export default function Branches() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] print:text-[13px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest">OPERATING ZONE (WORK SCHEDULE)</label>
+                <label className="text-[10px] print:text-[13px] font-semibold text-slate-900 dark:text-slate-100 uppercase tracking-widest">OPERATING ZONE (WORK SCHEDULE)</label>
                 {(() => {
                   const currentEditZone = editZoneOptions.find((o) => o.value === editBranchData.operating_zone || o.value === normalizeZoneCode(editBranchData.operating_zone))?.value || editZoneOptions[0]?.value || 'STANDARD';
                   return (
@@ -2701,7 +2701,7 @@ export default function Branches() {
                 return (
                   <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-1.5 text-[10px]">
                     <div className="flex flex-wrap items-center justify-between gap-1">
-                      <span className="font-black text-foreground uppercase tracking-wider">
+                      <span className="font-bold text-foreground uppercase tracking-wider">
                         Schedule: {selectedOpt.scheduleName}
                       </span>
                       <span className="font-mono font-bold text-[#942392]">
@@ -2731,7 +2731,7 @@ export default function Branches() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-[9px] font-black text-foreground uppercase tracking-widest flex items-center gap-1">
+                    <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-[#942392]" />
                       GPS Coordinates
                     </label>
@@ -2768,8 +2768,8 @@ export default function Branches() {
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center">
-                    <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Normal Radius</label>
-                    <span className="text-[9px] font-black text-[#942392]">{editBranchData.radius || 50}m</span>
+                    <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Normal Radius</label>
+                    <span className="text-[9px] font-semibold text-[#942392]">{editBranchData.radius || 50}m</span>
                   </div>
                   <div className="flex items-center gap-4 h-11 px-3 bg-muted/20 border border-border/50 rounded-xl">
                     <input
@@ -2784,7 +2784,7 @@ export default function Branches() {
                         background: `linear-gradient(to right, #942392 0%, #942392 ${(((parseFloat(String(editBranchData.radius || 50)) - 0) / 500) * 100)}%, #e5e7eb ${(((parseFloat(String(editBranchData.radius || 50)) - 0) / 500) * 100)}%, #e5e7eb 100%)`
                       }}
                     />
-                    <div className="text-[10px] font-black w-12 text-right bg-[#942392]/10 text-[#942392] py-1 px-1.5 rounded-md font-mono">
+                    <div className="text-[10px] font-semibold w-12 text-right bg-[#942392]/10 text-[#942392] py-1 px-1.5 rounded-md font-mono">
                       {editBranchData.radius || 50}m
                     </div>
                   </div>
@@ -2816,7 +2816,7 @@ export default function Branches() {
                 <MapPin className="w-6 h-6 text-white" />
               </div>
               <div>
-                <DialogTitle className="text-lg font-black uppercase tracking-tight m-0 text-white">UPDATE BRANCH LOCATION</DialogTitle>
+                <DialogTitle className="text-lg font-bold uppercase tracking-tight m-0 text-white">UPDATE BRANCH LOCATION</DialogTitle>
                 <DialogDescription className="text-xs print:text-[11px] font-bold uppercase tracking-wider text-white/80 m-0 mt-1">UPDATE GPS COORDINATES AND ADDRESS</DialogDescription>
               </div>
             </div>
@@ -2861,7 +2861,7 @@ export default function Branches() {
               <div className="space-y-4">
                 {/* Google Maps Quick Paste */}
                 <div className="space-y-1.5 p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800">
-                  <label className="text-[10px] print:text-[13px] font-black uppercase tracking-wider text-[#942392]">
+                  <label className="text-[10px] print:text-[13px] font-semibold uppercase tracking-wider text-[#942392]">
                     PASTE COORDINATES (GOOGLE MAPS)
                   </label>
                   <Input 
@@ -2874,7 +2874,7 @@ export default function Branches() {
 
                 {/* Manual Coordinates */}
                 <div className="space-y-2">
-                  <label className="text-[10px] print:text-[13px] font-black uppercase tracking-widest text-foreground">MANUAL COORDINATES</label>
+                  <label className="text-[10px] print:text-[13px] font-semibold uppercase tracking-widest text-foreground">MANUAL COORDINATES</label>
                   <div className="grid grid-cols-2 gap-2">
                     <Input 
                       value={editBranchData.latitude || ""} 
@@ -2909,7 +2909,7 @@ export default function Branches() {
                 
                 {/* Address lookup display */}
                 <div className="space-y-2 pt-2">
-                  <label className="text-[10px] print:text-[13px] font-black uppercase tracking-widest text-foreground">Address / Display Name</label>
+                  <label className="text-[10px] print:text-[13px] font-semibold uppercase tracking-widest text-foreground">Address / Display Name</label>
                   <div className={`p-3 bg-card border rounded-xl shadow-xs text-xs leading-relaxed max-h-24 overflow-y-auto ${editBranchData.location ? 'text-foreground font-medium' : 'text-slate-400 dark:text-slate-500'}`}>
                     {editBranchData.location || "Click map or click Apply Location to locate address"}
                   </div>
@@ -2929,7 +2929,7 @@ export default function Branches() {
       <Dialog open={deleteModalOpen} onOpenChange={(open) => !open && setDeleteModalOpen(false)}>
         <DialogContent className="sm:max-w-[425px] overflow-hidden p-0 gap-0 border-0 border-none shadow-2xl rounded-2xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
           <DialogHeader className="bg-[#ff0000] p-5 border-b border-red-700/30 text-left">
-            <DialogTitle className="text-xl font-black text-white">
+            <DialogTitle className="text-xl font-bold text-white">
               Delete Branch Permanently
             </DialogTitle>
           </DialogHeader>

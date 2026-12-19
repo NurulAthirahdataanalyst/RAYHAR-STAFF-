@@ -1,5 +1,7 @@
 /* Google Fonts are loaded via <link> in index.html to keep app CSS purely same-origin */
 
+@import "./styles/design-system.css";
+
 /* Tailwind directives */
 @tailwind base;
 @tailwind components;

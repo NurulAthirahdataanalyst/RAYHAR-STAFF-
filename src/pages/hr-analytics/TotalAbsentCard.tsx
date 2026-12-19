@@ -35,7 +35,7 @@ export function TotalAbsentCard({ employees }: TotalAbsentCardProps) {
       <DialogTrigger asChild>
         <Card className="kpi-interactive-card p-5 shadow-sm border border-red-200 dark:border-red-900/30 bg-red-50/50 dark:bg-red-900/10 cursor-pointer">
           <div className="flex justify-between items-center mb-4 border-b border-red-100 dark:border-red-900/20 pb-3">
-            <CardTitle className="text-base font-bold text-slate-800 dark:text-slate-200">Total Absent</CardTitle>
+            <CardTitle className="text-slate-800 dark:text-slate-200">Total Absent</CardTitle>
           </div>
           
           <div className="flex flex-col gap-1">
@@ -73,7 +73,7 @@ export function TotalAbsentCard({ employees }: TotalAbsentCardProps) {
               <AlertCircle className="w-4 h-4 text-white" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-base sm:text-lg font-black text-white leading-tight">
+              <DialogTitle className="text-base sm:text-lg font-bold text-white leading-tight">
                 Absenteeism Details
               </DialogTitle>
               <p className="text-xs text-white/90 mt-1 leading-snug">

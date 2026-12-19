@@ -1127,8 +1127,8 @@ export default function Employees() {
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2.5">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#942392]/10 dark:bg-purple-950/40 border border-[#942392]/20 text-xs font-bold text-foreground">
             <Building2 className="w-3.5 h-3.5 text-[#942392] dark:text-purple-300 shrink-0" />
-            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Active Company:</span>
-            <span className="font-black text-[#942392] dark:text-purple-200 uppercase tracking-wide">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Active Company:</span>
+            <span className="font-bold text-[#942392] dark:text-purple-200 uppercase tracking-wide">
               {activeCompany?.company_name || "Rayhar Travels"}
             </span>
           </div>
@@ -1452,23 +1452,23 @@ export default function Employees() {
                         >
                           <TableCell className="py-4 px-6">
                             <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-xl bg-[#942392]/10 flex items-center justify-center text-xs font-black text-[#942392] group-hover:scale-110 transition-transform">
+                              <div className="w-10 h-10 rounded-xl bg-[#942392]/10 flex items-center justify-center text-xs font-bold text-[#942392] group-hover:scale-110 transition-transform">
                                 {String(emp.name).split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
                               </div>
                               <div className="min-w-0">
-                                <p className="font-bold text-foreground group-hover:text-[#942392] transition-colors">{emp.name}</p>
-                                <p className="text-[8px] print:text-[13px] text-foreground truncate font-medium">
+                                <p className="font-semibold text-foreground group-hover:text-[#942392] transition-colors">{emp.name}</p>
+                                <p className="text-xs print:text-[13px] text-foreground truncate font-medium">
                                   {[emp.user_id || emp.id, emp.email].filter(Boolean).join(" • ")}
                                 </p>
                               </div>
                             </div>
                           </TableCell>
                           <TableCell className="py-4 px-6">
-                            <span className="text-xs print:text-[11px] font-bold text-foreground capitalize">
+                            <span className="text-sm print:text-[11px] font-semibold text-foreground capitalize">
                               {emp.position === "Finance Manager" || emp.position === "finance_manager" ? "Operation Manager" : emp.position.replace(/_/g, ' ')}
                             </span>
                           </TableCell>
-                          <TableCell className="py-4 px-6 text-xs print:text-[11px] font-bold text-foreground">
+                          <TableCell className="py-4 px-6 text-sm print:text-[11px] font-semibold text-foreground">
                             <div className="flex flex-col gap-1 items-start">
                               <span>{toProperCase(branchMap[emp.branch] || emp.branch)}</span>
                               {emp.tempBranch && (
@@ -1479,7 +1479,7 @@ export default function Employees() {
                               {emp.assigned_companies && emp.assigned_companies.length > 1 && (
                                 <div className="flex flex-wrap gap-1 mt-0.5">
                                   {emp.assigned_companies.map((c: any) => (
-                                    <Badge key={c.company_id} variant="outline" className="text-[8px] font-extrabold px-1.5 py-0 h-4 bg-purple-50 text-[#942392] border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
+                                    <Badge key={c.company_id} variant="outline" className="text-[8px] font-bold px-1.5 py-0 h-4 bg-purple-50 text-[#942392] border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
                                       {c.company_name}
                                     </Badge>
                                   ))}
@@ -1488,7 +1488,7 @@ export default function Employees() {
                             </div>
                           </TableCell>
                           <TableCell className="py-4 px-6 whitespace-nowrap">
-                            <span className="text-xs print:text-[11px] font-bold text-foreground">
+                            <span className="text-sm print:text-[11px] font-semibold text-foreground">
                               {formatJoiningDate(emp.join_date)}
                             </span>
                           </TableCell>
@@ -1550,12 +1550,12 @@ export default function Employees() {
                       className="p-4 active:bg-[#942392]/5 transition-colors flex items-center gap-4 cursor-pointer"
                       onClick={() => handleEmployeeClick(emp)}
                     >
-                      <div className="w-12 h-12 rounded-2xl bg-[#942392]/10 flex items-center justify-center text-sm font-black text-[#942392] shrink-0">
+                      <div className="w-12 h-12 rounded-2xl bg-[#942392]/10 flex items-center justify-center text-sm font-semibold text-[#942392] shrink-0">
                         {String(emp.name).split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2 mb-0.5">
-                          <p className="font-black text-sm text-foreground truncate">{emp.name}</p>
+                          <p className="font-semibold text-sm text-foreground truncate">{emp.name}</p>
                            <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                             <span className={`inline-flex items-center justify-center px-3 py-1 text-[10px] print:text-[13px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap ${emp.status === 'Active' ? 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20' : emp.status === 'Inactive' ? 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/20' : 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-500/10 dark:border-rose-500/20'}`}>
                                 {emp.status === 'Deleted' ? 'Deleted Staff' : `${emp.status} Staff`}
@@ -1686,7 +1686,7 @@ export default function Employees() {
           {/* On Duty Section */}
           {onDutyTempStaff.length > 0 && (
             <div>
-              <h3 className="text-sm font-black uppercase tracking-wider text-foreground mb-4">Temporary Staff On Duty</h3>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-foreground mb-4">Temporary Staff On Duty</h3>
               <Card className="no-card-anim border-none shadow-sm overflow-hidden bg-card/60 backdrop-blur-md rounded-[24px]">
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
@@ -1701,14 +1701,14 @@ export default function Employees() {
                       <tbody className="divide-y divide-border/50">
                         {onDutyTempStaff.map((assignment: any) => (
                           <tr key={`duty-${assignment.id}`} className="hover:bg-purple-500/5 transition-colors">
-                            <td className="py-4 px-6">
+                            <td className="py-4 px-6 text-sm">
                               <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center text-[9px] print:text-[13px] font-black text-purple-700 dark:text-purple-300">
+                                <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center text-[9px] print:text-[13px] font-bold text-purple-700 dark:text-purple-300">
                                   {assignment.name ? assignment.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase() : "NA"}
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="font-bold text-foreground text-sm">{assignment.name}</p>
-                                  <p className="text-[8px] print:text-[13px] text-foreground truncate font-medium uppercase tracking-widest flex items-center gap-1">
+                                  <p className="font-semibold text-foreground text-sm">{assignment.name}</p>
+                                  <p className="text-xs print:text-[13px] text-foreground truncate font-medium uppercase tracking-widest flex items-center gap-1">
                                     <span className="px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">TEMP</span>
                                     {assignment.employee || assignment.user_id}
                                   </p>
@@ -1733,7 +1733,7 @@ export default function Employees() {
 
           {/* History Section */}
           <div>
-            <h3 className="text-sm font-black uppercase tracking-wider text-foreground mb-4">History of Temporary Staff</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-foreground mb-4">History of Temporary Staff</h3>
             <Card className="no-card-anim border-none shadow-sm overflow-hidden bg-card rounded-[24px]">
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
@@ -1777,14 +1777,14 @@ export default function Employees() {
 
                         return (
                           <tr key={`hist-${assignment.id}`} className="hover:bg-purple-500/5 transition-colors">
-                            <td className="py-4 px-6">
+                            <td className="py-4 px-6 text-sm">
                               <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center text-[9px] print:text-[13px] font-black text-purple-700 dark:text-purple-300">
+                                <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center text-[9px] print:text-[13px] font-bold text-purple-700 dark:text-purple-300">
                                   {assignment.name ? assignment.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase() : "NA"}
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="font-bold text-foreground text-sm">{assignment.name}</p>
-                                  <p className="text-[8px] print:text-[13px] text-foreground truncate font-medium uppercase tracking-widest flex items-center gap-1">
+                                  <p className="font-semibold text-foreground text-sm">{assignment.name}</p>
+                                  <p className="text-xs print:text-[13px] text-foreground truncate font-medium uppercase tracking-widest flex items-center gap-1">
                                     {assignment.employee || assignment.user_id}
                                   </p>
                                 </div>
@@ -1796,7 +1796,7 @@ export default function Employees() {
                             <td className="py-4 px-6 text-sm font-semibold text-foreground uppercase">
                               {new Date(assignment.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()} - {assignment.end_date ? new Date(assignment.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase() : 'ONGOING'}
                             </td>
-                            <td className="py-4 px-6 text-xs font-semibold">
+                            <td className="py-4 px-6 text-sm font-semibold">
                               <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[10px] print:text-[12px] uppercase tracking-wider font-bold border ${badgeClass}`}>
                                 {statusText}
                               </span>
@@ -1817,7 +1817,7 @@ export default function Employees() {
       <Dialog open={workspaceModalOpen} onOpenChange={setWorkspaceModalOpen}>
         <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl border-none shadow-2xl">
           <DialogHeader className="bg-[#942392] p-5 text-white">
-            <DialogTitle className="text-base font-black uppercase tracking-tight text-white flex items-center gap-2">
+            <DialogTitle className="text-base font-bold uppercase tracking-tight text-white flex items-center gap-2">
               <Building2 className="w-5 h-5" />
               <span>Workspace Access Assignment</span>
             </DialogTitle>
@@ -1860,11 +1860,11 @@ export default function Employees() {
                       className="flex items-center justify-between p-3.5 rounded-xl border border-border/70 hover:border-[#942392]/50 bg-background transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-[#942392]/10 text-[#942392] font-black flex items-center justify-center text-xs">
+                        <div className="w-9 h-9 rounded-lg bg-[#942392]/10 text-[#942392] font-semibold flex items-center justify-center text-xs">
                           {c.company_name.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <p className="text-xs font-black text-foreground">{c.company_name}</p>
+                          <p className="text-xs font-semibold text-foreground">{c.company_name}</p>
                           <p className="text-[10px] text-muted-foreground font-medium">
                             {c.company_type === 'main' ? 'Main Company' : 'Subsidiary Entity'}
                           </p>
@@ -1984,10 +1984,10 @@ export default function Employees() {
                           const toStr = new Date(req.end_date).toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' });
                           return (
                             <TableRow key={req.leave_id} className="cursor-pointer hover:bg-muted/30 transition-colors" onClick={() => setSelectedLeaveFormDetail(req)}>
-                              <TableCell className="font-bold text-xs">{req.leave_type}</TableCell>
-                              <TableCell className="text-xs">{fromStr}</TableCell>
-                              <TableCell className="text-xs">{toStr}</TableCell>
-                              <TableCell className="text-xs print:text-[11px] font-bold">{Number(req.days || 0).toFixed(1)} Days</TableCell>
+                              <TableCell className="font-semibold text-sm">{req.leave_type}</TableCell>
+                              <TableCell className="text-sm">{fromStr}</TableCell>
+                              <TableCell className="text-sm">{toStr}</TableCell>
+                              <TableCell className="text-sm print:text-[11px] font-semibold">{Number(req.days || 0).toFixed(1)} Days</TableCell>
                               <TableCell className="text-right">
                                 <Button
                                   variant="outline"
@@ -2026,7 +2026,7 @@ export default function Employees() {
               <>
                 <div className="px-4 py-3.5 pr-11 sm:p-6 bg-gradient-to-br from-[#942392] to-[#a855f7] text-white print:hidden">
                   <DialogHeader className="text-left space-y-1">
-                    <DialogTitle className="flex items-center gap-2.5 sm:gap-3 text-white text-base sm:text-xl font-black tracking-tight">
+                    <DialogTitle className="flex items-center gap-2.5 sm:gap-3 text-white text-base sm:text-xl font-bold tracking-tight">
                       <FileText className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
                       Leave Application Detail
                     </DialogTitle>
@@ -2296,7 +2296,7 @@ export default function Employees() {
       <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
         <DialogContent className="sm:max-w-4xl md:max-w-5xl lg:max-w-6xl w-full max-h-[90vh] flex flex-col gap-0 overflow-hidden p-0 border-0 border-none shadow-2xl rounded-3xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
           <DialogHeader className="bg-[#942392] px-6 py-5 text-white border-b border-white/20 shrink-0 text-left">
-            <DialogTitle className="text-white font-black uppercase tracking-tight text-lg m-0">Add New Staff</DialogTitle>
+            <DialogTitle className="text-white font-bold uppercase tracking-tight text-lg m-0">Add New Staff</DialogTitle>
             <DialogDescription className="text-white/80 text-xs font-bold uppercase tracking-wider m-0 mt-1">
               Create a new user account for an employee with designated company, branch, and role.
             </DialogDescription>
@@ -2306,11 +2306,11 @@ export default function Employees() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Locked Target Company Badge */}
               <div className="space-y-1.5 col-span-1 sm:col-span-2 lg:col-span-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-foreground flex items-center gap-1.5">
+                <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-[#942392]" />
                   Target Company
                 </Label>
-                <div className="h-11 px-4 rounded-xl border border-[#942392]/25 bg-[#942392]/[0.06] dark:bg-purple-950/30 flex items-center justify-between gap-2 text-xs font-black text-foreground select-none">
+                <div className="h-11 px-4 rounded-xl border border-[#942392]/25 bg-[#942392]/[0.06] dark:bg-purple-950/30 flex items-center justify-between gap-2 text-xs font-semibold text-foreground select-none">
                   <span className="truncate uppercase text-[#942392] dark:text-purple-200">
                     {activeCompany?.company_name || "Rayhar Travels"}
                   </span>
@@ -2322,7 +2322,7 @@ export default function Employees() {
 
               {/* Full Name */}
               <div className="space-y-1.5 col-span-1 sm:col-span-2 lg:col-span-2">
-                <Label htmlFor="signup-name" className="text-[10px] font-black uppercase tracking-widest text-foreground">
+                <Label htmlFor="signup-name" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   Full Name <span className="text-rose-500">*</span>
                 </Label>
                 <Input
@@ -2338,7 +2338,7 @@ export default function Employees() {
 
               {/* IC Number */}
               <div className="space-y-1.5 col-span-1 sm:col-span-1 lg:col-span-2">
-                <Label htmlFor="signup-ic" className="text-[10px] font-black uppercase tracking-widest text-foreground">
+                <Label htmlFor="signup-ic" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   ID Card (IC) Number
                 </Label>
                 <Input
@@ -2354,7 +2354,7 @@ export default function Employees() {
 
               {/* Phone Number */}
               <div className="space-y-1.5 col-span-1 sm:col-span-1 lg:col-span-2">
-                <Label htmlFor="signup-phone" className="text-[10px] font-black uppercase tracking-widest text-foreground">
+                <Label htmlFor="signup-phone" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   Phone Number
                 </Label>
                 <Input
@@ -2372,15 +2372,15 @@ export default function Employees() {
               {signupIc && (
                 <div className="col-span-1 sm:col-span-2 lg:col-span-4 p-3 bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/60 rounded-xl flex items-center justify-between flex-wrap gap-2 animate-in fade-in slide-in-from-top-1 text-xs">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Date of Birth:</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#942392]">Date of Birth:</span>
                     <span className="font-bold text-slate-800 dark:text-slate-200">{parsedSignupIc.formattedDob || "Calculating..."}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Age:</span>
-                    <span className="font-black text-[#942392]">{parsedSignupIc.age !== null ? `${parsedSignupIc.age} years old` : "—"}</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#942392]">Age:</span>
+                    <span className="font-semibold text-[#942392]">{parsedSignupIc.age !== null ? `${parsedSignupIc.age} years old` : "—"}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Gender:</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#942392]">Gender:</span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-white dark:bg-purple-900 border border-purple-200 text-[#942392] dark:text-purple-200">
                       {parsedSignupIc.gender || "—"}
                     </span>
@@ -2390,7 +2390,7 @@ export default function Employees() {
 
               {/* Date of Join (Day Picker Popover) */}
               <div className="space-y-1.5 col-span-1">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-foreground">
+                <Label className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   Date of Join
                 </Label>
                 <Popover>
@@ -2435,7 +2435,7 @@ export default function Employees() {
 
               {/* Branch Assignment */}
               <div className="space-y-1.5 col-span-1">
-                <Label htmlFor="signup-branch" className="text-[10px] font-black uppercase tracking-widest text-foreground">
+                <Label htmlFor="signup-branch" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   Branch Assignment <span className="text-rose-500">*</span>
                 </Label>
                 <Select value={signupBranch} onValueChange={setSignupBranch} disabled={loadingModalData}>
@@ -2457,7 +2457,7 @@ export default function Employees() {
 
               {/* Department */}
               <div className="space-y-1.5 col-span-1">
-                <Label htmlFor="signup-department" className="text-[10px] font-black uppercase tracking-widest text-foreground">
+                <Label htmlFor="signup-department" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   Department {modalDepartments.length > 0 && <span className="text-slate-400 font-normal normal-case">(Optional)</span>}
                 </Label>
                 {modalDepartments.length > 0 ? (
@@ -2489,7 +2489,7 @@ export default function Employees() {
 
               {/* Role */}
               <div className="space-y-1.5 col-span-1">
-                <Label htmlFor="signup-role" className="text-[10px] font-black uppercase tracking-widest text-foreground">
+                <Label htmlFor="signup-role" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   Role <span className="text-rose-500">*</span>
                 </Label>
                 <Select value={signupRole} onValueChange={setSignupRole} disabled={loadingModalData}>
@@ -2515,14 +2515,14 @@ export default function Employees() {
               {signupJoinDate && signupWorkExperience.isValid && (
                 <div className="col-span-1 sm:col-span-2 lg:col-span-4 p-3 bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/60 rounded-xl flex items-center justify-between flex-wrap gap-2 animate-in fade-in slide-in-from-top-1 text-xs">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Work Experience</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#942392]">Work Experience</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Total Days:</span>
-                    <span className="font-black text-[#942392]">{signupWorkExperience.totalDaysLabel}</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#942392]">Total Days:</span>
+                    <span className="font-semibold text-[#942392]">{signupWorkExperience.totalDaysLabel}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#942392]">Duration:</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#942392]">Duration:</span>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-purple-900 border border-purple-200 text-[#942392] dark:text-purple-200">
                       {signupWorkExperience.durationLabel}
                     </span>
@@ -2533,13 +2533,13 @@ export default function Employees() {
               {/* Manual Leave Allocation Section */}
               <div className="col-span-1 sm:col-span-2 lg:col-span-4 p-3.5 rounded-xl border border-border/80 bg-muted/20 dark:bg-slate-900/40 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-[#942392]">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#942392]">
                     Leave Allocation
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
                   <div className="flex flex-col justify-between gap-1.5">
-                    <Label htmlFor="signup-annual-leave" className="text-[10px] font-black uppercase tracking-wider leading-tight text-foreground">
+                    <Label htmlFor="signup-annual-leave" className="text-[10px] font-semibold uppercase tracking-wider leading-tight text-foreground">
                       Annual &amp; Emergency Leave
                     </Label>
                     <div className="relative">
@@ -2560,7 +2560,7 @@ export default function Employees() {
                   </div>
 
                   <div className="flex flex-col justify-between gap-1.5">
-                    <Label htmlFor="signup-medical-leave" className="text-[10px] font-black uppercase tracking-wider leading-tight text-foreground">
+                    <Label htmlFor="signup-medical-leave" className="text-[10px] font-semibold uppercase tracking-wider leading-tight text-foreground">
                       Sick Leave
                     </Label>
                     <div className="relative">
@@ -2581,7 +2581,7 @@ export default function Employees() {
                   </div>
 
                   <div className="flex flex-col justify-between gap-1.5">
-                    <Label htmlFor="signup-replacement-leave" className="text-[10px] font-black uppercase tracking-wider leading-tight text-foreground">
+                    <Label htmlFor="signup-replacement-leave" className="text-[10px] font-semibold uppercase tracking-wider leading-tight text-foreground">
                       Replacement Leave
                     </Label>
                     <div className="relative">
@@ -2602,7 +2602,7 @@ export default function Employees() {
                   </div>
 
                   <div className="flex flex-col justify-between gap-1.5">
-                    <Label htmlFor="signup-unpaid-leave" className="text-[10px] font-black uppercase tracking-wider leading-tight text-foreground">
+                    <Label htmlFor="signup-unpaid-leave" className="text-[10px] font-semibold uppercase tracking-wider leading-tight text-foreground">
                       Unpaid Leave
                     </Label>
                     <div className="relative">
@@ -2626,7 +2626,7 @@ export default function Employees() {
 
               {/* Email Address */}
               <div className="space-y-1.5 col-span-1 sm:col-span-2 lg:col-span-2">
-                <Label htmlFor="signup-email" className="text-[10px] font-black uppercase tracking-widest text-foreground">
+                <Label htmlFor="signup-email" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   Official Email Address <span className="text-rose-500">*</span>
                 </Label>
                 <Input
@@ -2642,7 +2642,7 @@ export default function Employees() {
 
               {/* Password */}
               <div className="space-y-1.5 col-span-1 sm:col-span-2 lg:col-span-2">
-                <Label htmlFor="signup-password" className="text-[10px] font-black uppercase tracking-widest text-foreground">
+                <Label htmlFor="signup-password" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   Initial Password <span className="text-rose-500">*</span>
                 </Label>
                 <div className="relative">

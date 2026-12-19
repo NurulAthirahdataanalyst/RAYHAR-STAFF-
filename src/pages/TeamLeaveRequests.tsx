@@ -345,7 +345,7 @@ export default function TeamLeaveRequests() {
         {/* Table */}
         <Card className="no-card-anim border-border shadow-sm">
           <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <CardTitle className="text-lg">Team Leave Requests Log</CardTitle>
+            <CardTitle>Team Leave Requests Log</CardTitle>
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-foreground" />
               <Input
@@ -401,9 +401,9 @@ export default function TeamLeaveRequests() {
                         <TableCell>{req.to}</TableCell>
                         <TableCell>
                           <div className="inline-flex flex-col items-start gap-0.5">
-                            <span className="font-bold">{formatLeaveBalance(req.days)}</span>
+                            <span className="font-semibold">{formatLeaveBalance(req.days)}</span>
                             {getCompactSessionBadge(req) && (
-                              <span className="px-1.5 py-0 rounded bg-[#942392]/10 text-[#942392] text-[8px] font-black uppercase tracking-wider">
+                              <span className="px-1.5 py-0 rounded bg-[#942392]/10 text-[#942392] text-xs font-semibold uppercase tracking-wider">
                                 {getCompactSessionBadge(req)}
                               </span>
                             )}
@@ -427,7 +427,7 @@ export default function TeamLeaveRequests() {
                               {getDisplayStatus(req.status, req.branch, req.company_name)}
                             </Badge>
                             {(req.unreadDiscussionCount ?? 0) > 0 ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#942392] text-white">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#942392] text-white">
                                 <MessageSquare className="w-3 h-3" />
                                 {req.unreadDiscussionCount} New
                               </span>
@@ -474,7 +474,7 @@ export default function TeamLeaveRequests() {
             <>
               <div className="px-4 py-3.5 pr-11 sm:p-6 bg-gradient-to-br from-[#942392] to-[#a855f7] text-white print:hidden">
                 <DialogHeader className="text-left space-y-1">
-                  <DialogTitle className="flex items-center gap-2.5 sm:gap-3 text-white text-base sm:text-xl font-black tracking-tight">
+                  <DialogTitle className="flex items-center gap-2.5 sm:gap-3 text-white text-base sm:text-xl font-bold tracking-tight">
                     <FileText className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
                     Leave Application Detail
                   </DialogTitle>

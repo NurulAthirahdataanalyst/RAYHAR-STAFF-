@@ -39,11 +39,11 @@ function daysRemaining(end: string) {
 
 function statusBadge(status: string) {
   switch (status) {
-    case "Active":    return <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-[#fdf4ff] text-[#942392] border-[#942392]/20 dark:bg-[#942392]/20 dark:text-purple-300 dark:border-[#942392]/40">Active</span>;
-    case "Upcoming":  return <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40">Upcoming</span>;
-    case "Completed": return <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/40">Completed</span>;
-    case "Cancelled": return <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">Cancelled</span>;
-    default:          return <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">{status}</span>;
+    case "Active":    return <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-bold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-[#fdf4ff] text-[#942392] border-[#942392]/20 dark:bg-[#942392]/20 dark:text-purple-300 dark:border-[#942392]/40">Active</span>;
+    case "Upcoming":  return <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-bold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40">Upcoming</span>;
+    case "Completed": return <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-bold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/40">Completed</span>;
+    case "Cancelled": return <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-bold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">Cancelled</span>;
+    default:          return <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-bold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">{status}</span>;
   }
 }
 
@@ -177,8 +177,8 @@ export default function MyOutstation() {
                   <Plane className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                   <p className="text-[10px] font-black uppercase tracking-widest text-pink-400 mb-0.5">Currently On Outstation</p>
-                  <h3 className="text-lg font-black text-foreground dark:text-gray-100 flex items-center gap-2">
+                   <p className="text-[10px] font-bold uppercase tracking-widest text-pink-400 mb-0.5">Currently On Outstation</p>
+                  <h3 className="text-lg font-bold text-foreground dark:text-gray-100 flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-pink-500 shrink-0" />
                     {active.purpose
                       ? <>{active.purpose} <span className="text-pink-400 font-bold">·</span> {active.destination}</>
@@ -189,22 +189,22 @@ export default function MyOutstation() {
               </div>
               <div className="text-right shrink-0">
                 {statusBadge(active.status)}
-                <p className="text-xs text-pink-500 font-black mt-1.5">
+                <p className="text-xs text-pink-500 font-semibold mt-1.5">
                   {daysRemaining(active.end_date) >= 0 ? `${daysRemaining(active.end_date)} day(s) remaining` : "Overdue"}
                 </p>
               </div>
             </div>
             <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-pink-100 dark:border-pink-900/30">
               <div>
-                <p className="text-[9px] font-black uppercase tracking-widest text-foreground">Start</p>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-foreground">Start</p>
                 <p className="text-[11px] font-bold text-foreground dark:text-gray-200 mt-0.5">{fmtDate(active.start_date)}</p>
               </div>
               <div>
-                <p className="text-[9px] font-black uppercase tracking-widest text-foreground">End</p>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-foreground">End</p>
                 <p className="text-[11px] font-bold text-foreground dark:text-gray-200 mt-0.5">{fmtDate(active.end_date)}</p>
               </div>
               <div>
-                <p className="text-[9px] font-black uppercase tracking-widest text-foreground">Assigned By</p>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-foreground">Assigned By</p>
                 <p className="text-[11px] font-bold text-foreground dark:text-gray-200 mt-0.5">{active.assigned_by_name || "—"}</p>
               </div>
             </div>
@@ -220,8 +220,8 @@ export default function MyOutstation() {
               <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400" />
             </div>
             <div className="flex-1">
-              <p className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">Upcoming Trip</p>
-              <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5 flex items-center gap-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">Upcoming Trip</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" /> {nextUpcoming.destination}
               </p>
               <p className="text-[11px] text-amber-700 dark:text-amber-300 font-bold mt-0.5">{fmtDate(nextUpcoming.start_date)} → {fmtDate(nextUpcoming.end_date)}</p>
@@ -288,7 +288,7 @@ export default function MyOutstation() {
                   className="flex items-center justify-between h-9 px-3 text-[10px] font-black uppercase tracking-widest text-foreground dark:text-slate-100 bg-card border border-slate-200 dark:border-slate-700 rounded-md shadow-sm w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0"
                 />
               ) : (
-                <YearPopover year={selectedYear} onSelectYear={setSelectedYear} className="flex items-center justify-between h-9 px-3 text-[10px] font-black uppercase tracking-widest text-foreground dark:text-slate-100 bg-card border border-slate-200 dark:border-slate-700 rounded-md shadow-sm w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0" />
+                <YearPopover year={selectedYear} onSelectYear={setSelectedYear} className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0" />
               )}
             </div>
           </div>
@@ -356,7 +356,7 @@ export default function MyOutstation() {
                   <Plane className="h-10 w-10 text-foreground/30 group-hover:text-[#942392]/30 transition-colors" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs font-black text-muted-foreground uppercase tracking-widest">
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
                     No {tab} Outstations
                   </p>
                   <p className="text-[10px] font-medium text-muted-foreground italic">
@@ -372,14 +372,14 @@ export default function MyOutstation() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-black text-foreground dark:text-gray-100 text-[13px] uppercase">
+                        <span className="font-bold text-foreground dark:text-gray-100 text-[13px] uppercase">
                           {a.project || a.purpose || a.meeting_title ? `${a.project || a.purpose || a.meeting_title} - ` : ""}{a.destination}
                         </span>
                         {a.client_company && <span className="text-[10px] font-bold text-foreground">&bull; {a.client_company}</span>}
                       </div>
                       <div className="flex flex-wrap gap-3 items-center">
                         <span className="text-[11px] text-foreground dark:text-foreground font-bold">{fmtDate(a.start_date)} &mdash; {fmtDate(a.end_date)}</span>
-                        <span className="text-[11px] font-black text-pink-600 sm:ml-2">{diffDays(a.start_date, a.end_date)} day(s)</span>
+                        <span className="text-[11px] font-semibold text-pink-600 sm:ml-2">{diffDays(a.start_date, a.end_date)} day(s)</span>
                       </div>
                     </div>
                     <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
@@ -406,8 +406,8 @@ export default function MyOutstation() {
                     <Plane className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-white/70 mb-1">Outstation Assignment</p>
-                    <DialogTitle className="text-lg font-black text-white leading-tight">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-white/70 mb-1">Outstation Assignment</p>
+                    <DialogTitle className="text-lg font-bold text-white leading-tight">
                       {viewFormAssignment.project || viewFormAssignment.purpose || "Outstation Trip"}
                     </DialogTitle>
                     <p className="text-[11px] text-white/80 mt-1">The outstation details below.</p>
@@ -419,17 +419,17 @@ export default function MyOutstation() {
               <div className="px-6 py-5 space-y-5 overflow-y-auto flex-1">
                 {/* Trip Information */}
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5" /> Trip Information
                   </p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="col-span-2 bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
                       <p className="text-[10px] text-black dark:text-white font-bold uppercase">Destination</p>
-                      <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{viewFormAssignment.destination}</p>
+                      <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{viewFormAssignment.destination}</p>
                     </div>
                     <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
                       <p className="text-[10px] text-black dark:text-white font-bold uppercase">Event Name</p>
-                      <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{viewFormAssignment.project || "-"}</p>
+                      <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{viewFormAssignment.project || "-"}</p>
                     </div>
                     <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
                       <p className="text-[10px] text-black dark:text-white font-bold uppercase">Status</p>
@@ -440,21 +440,21 @@ export default function MyOutstation() {
 
                 {/* Duration */}
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5" /> Duration
                   </p>
                   <div className="grid grid-cols-3 gap-3">
                     <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
                       <p className="text-[10px] text-black dark:text-white font-bold uppercase">Start Date</p>
-                      <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(viewFormAssignment.start_date)}</p>
+                      <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(viewFormAssignment.start_date)}</p>
                     </div>
                     <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
                       <p className="text-[10px] text-black dark:text-white font-bold uppercase">End Date</p>
-                      <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(viewFormAssignment.end_date)}</p>
+                      <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(viewFormAssignment.end_date)}</p>
                     </div>
                     <div className="bg-[#942392]/5 rounded-xl p-3 border border-[#942392]/20">
                       <p className="text-[10px] text-[#942392] font-bold uppercase">Total Days</p>
-                      <p className="text-lg font-black text-[#942392] mt-0.5">
+                      <p className="text-lg font-semibold text-[#942392] mt-0.5">
                         {viewFormAssignment.total_days || 0} {viewFormAssignment.total_days === 1 ? 'Day' : 'Days'}
                       </p>
                     </div>
@@ -463,12 +463,12 @@ export default function MyOutstation() {
 
                 {/* Employees Assigned */}
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5" /> Employees Assigned (1)
                   </p>
                   <div className="space-y-2">
                     <div className="flex items-center gap-3 bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#942392]/20 to-pink-200 flex items-center justify-center text-[10px] font-black text-[#942392] shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#942392]/20 to-pink-200 flex items-center justify-center text-[10px] font-semibold text-[#942392] shrink-0">
                         {(viewFormAssignment.full_name || "?").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">

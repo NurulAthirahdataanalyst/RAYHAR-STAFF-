@@ -1074,7 +1074,7 @@ export default function Attendance() {
         <tr>
           <td>${dateStr}</td>
           ${sessionTds}
-          <td><span class="badge badge-${statusClass}">${displayStatus}</span></td>
+          <td className="text-sm text-foreground"><span class="badge badge-${statusClass}">${displayStatus}</span></td>
           <td style="${lateText === "0 Min" ? "color: #008000; font-weight: 600;" : ""}">${lateText}</td>
           <td>${restText}</td>
           <td class="duration">${workingHrsText}</td>
@@ -2050,7 +2050,7 @@ export default function Attendance() {
                   return (
                     <div className="w-full mb-4 px-3.5 py-2.5 bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/70 rounded-xl text-left space-y-1.5 shadow-2xs">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#942392] dark:text-purple-300">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#942392] dark:text-purple-300">
                           🏖️ {attendanceStatus.name || (isHalfPm ? "Half Day • Afternoon (PM)" : "Half Day • Morning (AM)")}
                         </span>
                         <span
@@ -2129,19 +2129,19 @@ export default function Attendance() {
                       ) : activeSession ? (
                         <>
                           <Clock className="w-6 h-6 sm:w-8 sm:h-8 text-emerald-500 dark:text-emerald-400 mb-0.5" />
-                          <span className="font-black tracking-widest text-xs sm:text-sm md:text-base">END SHIFT</span>
+                          <span className="font-semibold tracking-widest text-xs sm:text-sm md:text-base">END SHIFT</span>
                         </>
                       ) : attendanceStatus && !attendanceStatus.clockInAllowed ? (
                         <>
                           <Sparkles className="w-6 h-6 sm:w-8 sm:h-8 text-purple-500 mb-0.5 animate-pulse" />
-                          <span className="font-black tracking-widest text-[9px] sm:text-xs text-purple-700 dark:text-purple-400 text-center uppercase max-w-[85%] leading-tight break-words">
+                          <span className="font-bold tracking-widest text-[9px] sm:text-xs text-purple-700 dark:text-purple-400 text-center uppercase max-w-[85%] leading-tight break-words">
                             {attendanceStatus.name || "Company Leave"}
                           </span>
                         </>
                       ) : (
                         <>
                           <Hand className="w-6 h-6 sm:w-8 sm:h-8 text-white/90 drop-shadow-md mb-0.5 animate-bounce" style={{ animationDuration: '2s' }} />
-                          <span className="font-black tracking-widest text-sm sm:text-base md:text-lg drop-shadow-md">CLOCK IN</span>
+                          <span className="font-semibold tracking-widest text-sm sm:text-base md:text-lg drop-shadow-md">CLOCK IN</span>
                         </>
                       )}
                     </button>
@@ -2170,7 +2170,7 @@ export default function Attendance() {
                           <span className="text-[10px] font-bold text-purple-700 dark:text-purple-400 uppercase tracking-wider">Working Location</span>
                         </div>
                         {isTemporaryAssignmentPeriod && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-purple-100 text-[#942392] dark:bg-purple-900/50 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-xs">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-purple-100 text-[#942392] dark:bg-purple-900/50 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-xs">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#942392] dark:bg-purple-400 animate-pulse" />
                             (TEMPORARY BRANCH)
                           </span>
@@ -2186,7 +2186,7 @@ export default function Attendance() {
                               <div className="flex items-center gap-2">
                                 <span>{(branchMap[loc] || BRANCH_NAMES[loc]) ? `${loc} - ${toProperCase(branchMap[loc] || BRANCH_NAMES[loc])}` : loc}</span>
                                 {activeTempAssignment && (activeTempAssignment.location === loc || activeTempAssignment.temp_branch === loc) && (
-                                  <span className="text-[9px] font-extrabold text-[#942392] dark:text-purple-400">(TEMPORARY BRANCH)</span>
+                                  <span className="text-[9px] font-semibold text-[#942392] dark:text-purple-400">(TEMPORARY BRANCH)</span>
                                 )}
                               </div>
                             </SelectItem>
@@ -2207,7 +2207,7 @@ export default function Attendance() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-bold text-foreground">{selectedLocation}</span>
                             {isTemporaryAssignmentPeriod && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-purple-100 text-[#942392] dark:bg-purple-900/50 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-xs">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-purple-100 text-[#942392] dark:bg-purple-900/50 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-xs">
                                 <span className="w-1.5 h-1.5 rounded-full bg-[#942392] dark:bg-purple-400 animate-pulse" />
                                 (TEMPORARY BRANCH)
                               </span>
@@ -2228,7 +2228,7 @@ export default function Attendance() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-bold text-foreground">{activeSession.location || selectedLocation}</span>
                             {isTemporaryAssignmentPeriod && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-purple-100 text-[#942392] dark:bg-purple-900/50 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-xs">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-purple-100 text-[#942392] dark:bg-purple-900/50 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-xs">
                                 <span className="w-1.5 h-1.5 rounded-full bg-[#942392] dark:bg-purple-400 animate-pulse" />
                                 (TEMPORARY BRANCH)
                               </span>
@@ -2263,7 +2263,7 @@ export default function Attendance() {
               </div>
               <div className="w-full mt-4 rounded-xl border border-border bg-muted/20 p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[9px] font-black uppercase tracking-[0.18em] text-foreground">Location Status</span>
+                  <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-foreground">Location Status</span>
                   {initialFetch ? (
                     <Skeleton className="h-4 w-14 rounded-full" />
                   ) : (
@@ -2466,7 +2466,7 @@ export default function Attendance() {
 
           {/* Timeline Bar Card */}
           <div className="border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] hover:shadow-lg transition-shadow duration-300 p-5 sm:p-6 flex flex-col relative overflow-hidden min-h-[220px]">
-            <h3 className="text-xs font-black text-foreground uppercase tracking-widest mb-6">
+            <h3 className="text-xs font-bold text-foreground uppercase tracking-widest mb-6">
               Monthly Attendance Breakdown
             </h3>
 
@@ -2479,7 +2479,7 @@ export default function Attendance() {
                 {isStatsLoading ? (
                   <Skeleton className="h-5 w-20 mt-0.5" />
                 ) : (
-                  <span className="text-sm font-black font-mono">{stats.totalHoursMonth} hrs</span>
+                  <span className="text-sm font-semibold font-mono">{stats.totalHoursMonth} hrs</span>
                 )}
               </div>
               <div className="flex flex-col gap-1">
@@ -2489,7 +2489,7 @@ export default function Attendance() {
                 {isStatsLoading ? (
                   <Skeleton className="h-5 w-20 mt-0.5" />
                 ) : (
-                  <span className="text-sm font-black font-mono">{stats.productiveHours} hrs</span>
+                  <span className="text-sm font-semibold font-mono">{stats.productiveHours} hrs</span>
                 )}
               </div>
               <div className="flex flex-col gap-1">
@@ -2499,7 +2499,7 @@ export default function Attendance() {
                 {isStatsLoading ? (
                   <Skeleton className="h-5 w-20 mt-0.5" />
                 ) : (
-                  <span className="text-sm font-black font-mono">{stats.breakHours} hrs</span>
+                  <span className="text-sm font-semibold font-mono">{stats.breakHours} hrs</span>
                 )}
               </div>
               <div className="flex flex-col gap-1">
@@ -2509,7 +2509,7 @@ export default function Attendance() {
                 {isStatsLoading ? (
                   <Skeleton className="h-5 w-20 mt-0.5" />
                 ) : (
-                  <span className="text-sm font-black font-mono">{stats.overtimeMonth} hrs</span>
+                  <span className="text-sm font-semibold font-mono">{stats.overtimeMonth} hrs</span>
                 )}
               </div>
             </div>
@@ -2603,7 +2603,7 @@ export default function Attendance() {
                         {/* Active Temporary Assignment Card */}
             <div className="border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] hover:shadow-lg transition-shadow duration-300 p-5 sm:p-6 flex flex-col relative overflow-hidden">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-black text-foreground uppercase tracking-widest">
+                <h3 className="text-xs font-bold text-foreground uppercase tracking-widest">
                   Active Temporary Assignment
                 </h3>
               </div>
@@ -2673,19 +2673,19 @@ export default function Attendance() {
                           </thead>
                           <tbody className="divide-y divide-border/50">
                             <tr className="bg-emerald-500/5">
-                              <td className="px-3 py-2 font-medium">
+                              <td className="px-3 py-2 font-medium text-sm">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span>{activeAssignment.temp_branch || activeAssignment.location || 'N/A'}</span>
-                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-purple-100 text-[#942392] dark:bg-purple-900/50 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-xs">
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-wider bg-purple-100 text-[#942392] dark:bg-purple-900/50 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-xs">
                                     (TEMPORARY BRANCH)
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-3 py-2 font-medium">-</td>
-                              <td className="px-3 py-2 font-medium text-slate-600 dark:text-slate-300">{fmtDate(activeAssignment.start_date)}</td>
-                              <td className="px-3 py-2 font-medium text-slate-600 dark:text-slate-300">{activeAssignment.end_date ? fmtDate(activeAssignment.end_date) : '-'}</td>
-                              <td className="px-3 py-2 font-medium">
-                                <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500"/>ACTIVE</span>
+                              <td className="px-3 py-2 font-medium text-sm">-</td>
+                              <td className="px-3 py-2 font-medium text-slate-600 dark:text-slate-300 text-sm">{fmtDate(activeAssignment.start_date)}</td>
+                              <td className="px-3 py-2 font-medium text-slate-600 dark:text-slate-300 text-sm">{activeAssignment.end_date ? fmtDate(activeAssignment.end_date) : '-'}</td>
+                              <td className="px-3 py-2 font-medium text-sm">
+                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500"/>ACTIVE</span>
                               </td>
                             </tr>
                           </tbody>
@@ -2710,7 +2710,7 @@ export default function Attendance() {
           {/* Header Row */}
           <CardHeader className="space-y-0 flex flex-col items-start gap-4 border-b border-border/50 bg-muted/20 pb-4">
             <div className="shrink-0">
-              <CardTitle className="text-lg font-bold">Employee Attendance</CardTitle>
+              <CardTitle>Employee Attendance</CardTitle>
               <p className="text-xs font-bold text-foreground uppercase tracking-widest mt-1">Detailed Log Records</p>
             </div>
             
@@ -2921,7 +2921,7 @@ export default function Attendance() {
                               <span>{displayStatus}</span>
                             </span>
                             {log.half_day_leave_session && (
-                              <span className="inline-flex items-center px-2 py-0.5 text-[9px] tracking-wider font-black uppercase rounded-full border bg-purple-50 text-[#942392] border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
+                              <span className="inline-flex items-center px-2 py-0.5 text-[9px] tracking-wider font-bold uppercase rounded-full border bg-purple-50 text-[#942392] border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
                                 {log.half_day_leave_session === "HALF_PM" ? "HALF • PM" : "HALF • AM"}
                               </span>
                             )}
@@ -2974,11 +2974,11 @@ export default function Attendance() {
                               }`}>
                                 {log.clock_in_location}
                                 {log.attendance_type === 'Multi-Location' && log.clock_in_location !== allowedLocations[0] && (
-                                  <span className="text-[8px] font-extrabold text-cyan-600 dark:text-cyan-400 uppercase">• Alt</span>
+                                  <span className="text-xs font-semibold text-cyan-600 dark:text-cyan-400 uppercase">• Alt</span>
                                 )}
                               </span>
                             ) : (
-                              <span className="text-foreground text-[10px]">--</span>
+                              <span className="text-foreground text-xs">--</span>
                             )}
                           </TableCell>
                         )}
@@ -3040,7 +3040,7 @@ export default function Attendance() {
         <Card className="no-card-anim border border-slate-100 dark:border-slate-700 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] overflow-hidden backdrop-blur-md">
           <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/50 bg-muted/20 pb-4">
             <div>
-              <CardTitle className="text-lg font-bold">Temporary History</CardTitle>
+              <CardTitle>Temporary History</CardTitle>
               <p className="text-xs font-bold text-foreground uppercase tracking-widest mt-1">View your temporary branch assignment history</p>
             </div>
           </CardHeader>
@@ -3059,9 +3059,9 @@ export default function Attendance() {
                     <tbody className="divide-y divide-border/50">
                       {Array.from({ length: 3 }).map((_, i) => (
                         <tr key={i}>
-                          <td className="px-4 py-3"><Skeleton className="h-4 w-36" /></td>
-                          <td className="px-4 py-3"><Skeleton className="h-4 w-44" /></td>
-                          <td className="px-4 py-3"><Skeleton className="h-5 w-20 rounded-md" /></td>
+                          <td className="px-4 py-3 text-sm"><Skeleton className="h-4 w-36" /></td>
+                          <td className="px-4 py-3 text-sm"><Skeleton className="h-4 w-44" /></td>
+                          <td className="px-4 py-3 text-sm"><Skeleton className="h-5 w-20 rounded-md" /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -3104,21 +3104,21 @@ export default function Attendance() {
                           <tbody className="divide-y divide-border/50">
                             {processed.map(a => (
                               <tr key={a.id} className={a.computedStatus === 'Active' ? 'bg-emerald-500/5' : 'hover:bg-muted/10'}>
-                                <td className="px-4 py-3 font-medium text-foreground">{getBranchFullName(a.temp_branch || a.location || '')}</td>
-                                <td className="px-4 py-3 font-medium text-foreground">
+                                <td className="px-4 py-3 font-medium text-foreground text-sm">{getBranchFullName(a.temp_branch || a.location || '')}</td>
+                                <td className="px-4 py-3 font-medium text-foreground text-sm">
                                   {fmtDate(a.start_date)}{a.end_date ? ' – ' + fmtDate(a.end_date) : ''}
                                 </td>
-                                <td className="px-4 py-3 font-bold">
+                                <td className="px-4 py-3 font-semibold text-sm">
                                   {a.computedStatus === 'Active' ? (
-                                    <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-[10px] tracking-wider font-black uppercase rounded-md border bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-400">
+                                    <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs tracking-wider font-semibold uppercase rounded-md border bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-400">
                                       ACTIVE
                                     </span>
                                   ) : a.computedStatus === 'Upcoming' ? (
-                                    <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-[10px] tracking-wider font-black uppercase rounded-md border bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-400">
+                                    <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs tracking-wider font-semibold uppercase rounded-md border bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-400">
                                       UPCOMING
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-[10px] tracking-wider font-black uppercase rounded-md border bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-500/10 dark:border-slate-500/20 dark:text-slate-300">
+                                    <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs tracking-wider font-semibold uppercase rounded-md border bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-500/10 dark:border-slate-500/20 dark:text-slate-300">
                                       COMPLETED
                                     </span>
                                   )}

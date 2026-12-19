@@ -338,7 +338,7 @@ export default function DepartmentReports() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="border border-gray-200 dark:border-slate-800 rounded-xl shadow-sm">
             <CardHeader>
-              <CardTitle className="text-lg">
+              <CardTitle>
                 {isSubsidiary ? "Department Statistics" : "Department Statistics (HQ)"}
               </CardTitle>
             </CardHeader>
@@ -373,7 +373,7 @@ export default function DepartmentReports() {
                       ) : (
                         deptStatsList.map((req, idx) => (
                           <TableRow key={idx}>
-                            <TableCell className="font-medium text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">{req.department}</TableCell>
+                            <TableCell className="font-medium text-sm font-semibold text-slate-800 dark:text-slate-200 uppercase">{req.department}</TableCell>
                             <TableCell>{req.headcount}</TableCell>
                             <TableCell>{req.active}</TableCell>
                           </TableRow>
@@ -388,7 +388,7 @@ export default function DepartmentReports() {
 
           <Card className="border border-gray-200 dark:border-slate-800 rounded-xl shadow-sm">
             <CardHeader>
-              <CardTitle className="text-lg">Branch Statistics</CardTitle>
+              <CardTitle>Branch Statistics</CardTitle>
             </CardHeader>
             <CardContent>
               {loading ? (
@@ -421,7 +421,7 @@ export default function DepartmentReports() {
                       ) : (
                         branchList.map((req, idx) => (
                           <TableRow key={idx}>
-                            <TableCell className="font-medium text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">{req.branch}</TableCell>
+                            <TableCell className="font-medium text-sm font-semibold text-slate-800 dark:text-slate-200 uppercase">{req.branch}</TableCell>
                             <TableCell>{req.headcount}</TableCell>
                             <TableCell>{req.active}</TableCell>
                           </TableRow>

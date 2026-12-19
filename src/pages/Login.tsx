@@ -291,7 +291,7 @@ export default function Login() {
           <img src={rayharLogo} alt="Rayhar Logo" className="w-12 h-12 sm:w-14 sm:h-14 object-contain mix-blend-multiply" />
           <div className="text-center">
             <h1 className="font-heading font-black text-slate-900 text-xl sm:text-2xl tracking-tight">Rayhar Group</h1>
-            <p className="text-[10px] sm:text-xs font-extrabold text-[#942392] uppercase tracking-widest">Workforce Portal</p>
+            <p className="text-[10px] sm:text-xs font-bold text-[#942392] uppercase tracking-widest">Workforce Portal</p>
           </div>
         </div>
 
@@ -303,7 +303,7 @@ export default function Login() {
               <form onSubmit={handleLogin}>
                 <CardContent className="space-y-4 pt-4">
                   <div className="space-y-2">
-                    <Label htmlFor="login-email" className="text-slate-800 font-bold text-xs">Email</Label>
+                    <Label htmlFor="login-email" className="text-slate-800 font-semibold text-xs">Email</Label>
                     <Input 
                       id="login-email" 
                       type="email" 
@@ -315,7 +315,7 @@ export default function Login() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="login-password" className="text-slate-800 font-bold text-xs">Password</Label>
+                    <Label htmlFor="login-password" className="text-slate-800 font-semibold text-xs">Password</Label>
                     <PasswordInput 
                       id="login-password" 
                       placeholder="••••••••" 
@@ -392,7 +392,7 @@ export default function Login() {
 
 
                     {/* Secure Footer */}
-                    <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-500 font-extrabold uppercase tracking-wider pt-2 border-t border-slate-100">
+                    <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-500 font-bold uppercase tracking-wider pt-2 border-t border-slate-100">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
                       <span>Secure Password Login</span>
                     </div>
@@ -405,7 +405,7 @@ export default function Login() {
               <form onSubmit={handleSignup}>
                 <CardContent className="space-y-4 pt-4">
                   <div className="space-y-2">
-                    <Label htmlFor="signup-name" className="text-slate-800 font-bold text-xs">Full Name</Label>
+                    <Label htmlFor="signup-name" className="text-slate-800 font-semibold text-xs">Full Name</Label>
                     <Input 
                       id="signup-name" 
                       type="text" 
@@ -417,7 +417,7 @@ export default function Login() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email" className="text-slate-800 font-bold text-xs">Email</Label>
+                    <Label htmlFor="signup-email" className="text-slate-800 font-semibold text-xs">Email</Label>
                     <Input 
                       id="signup-email" 
                       type="email" 
@@ -429,7 +429,7 @@ export default function Login() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-branch" className="text-slate-800 font-bold text-xs">Branch</Label>
+                    <Label htmlFor="signup-branch" className="text-slate-800 font-semibold text-xs">Branch</Label>
                     <Select value={signupBranch} onValueChange={setSignupBranch}>
                       <SelectTrigger className="rounded-md !bg-white !text-slate-900 !border-slate-200 shadow-sm">
                         <SelectValue placeholder="Select Branch" />
@@ -446,7 +446,7 @@ export default function Login() {
 
                   {signupBranch === "HQ" && (
                     <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
-                      <Label htmlFor="signup-department" className="text-slate-800 font-bold text-xs">Department</Label>
+                      <Label htmlFor="signup-department" className="text-slate-800 font-semibold text-xs">Department</Label>
                       <Select value={signupDepartment} onValueChange={setSignupDepartment} required>
                         <SelectTrigger className="rounded-md !bg-white !text-slate-900 !border-slate-200 shadow-sm">
                           <SelectValue placeholder="Select Department" />
@@ -464,7 +464,7 @@ export default function Login() {
                   )}
 
                   <div className="space-y-2">
-                    <Label htmlFor="signup-password" className="text-slate-800 font-bold text-xs">Password</Label>
+                    <Label htmlFor="signup-password" className="text-slate-800 font-semibold text-xs">Password</Label>
                     <PasswordInput 
                       id="signup-password" 
                       placeholder="Min. 6 characters" 
@@ -475,7 +475,7 @@ export default function Login() {
                     />
                   </div>
                   <div className="space-y-2 animate-in fade-in duration-300">
-                    <Label htmlFor="signup-confirm-password" className="text-slate-800 font-bold text-xs">Confirm Password</Label>
+                    <Label htmlFor="signup-confirm-password" className="text-slate-800 font-semibold text-xs">Confirm Password</Label>
                     <PasswordInput 
                       id="signup-confirm-password" 
                       placeholder="Confirm your password" 
@@ -488,12 +488,12 @@ export default function Login() {
                       <div className={`text-[10px] sm:text-xs font-bold flex items-center gap-1 mt-1.5 transition-all ${signupPassword === signupConfirmPassword ? 'text-emerald-600' : 'text-rose-500'}`}>
                         {signupPassword === signupConfirmPassword ? (
                           <>
-                            <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-black">✓</span>
+                            <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-semibold">✓</span>
                             <span>Passwords match</span>
                           </>
                         ) : (
                           <>
-                            <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-rose-100 text-rose-800 text-[9px] font-black">✗</span>
+                            <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-rose-100 text-rose-800 text-[9px] font-semibold">✗</span>
                             <span>Passwords do not match</span>
                           </>
                         )}

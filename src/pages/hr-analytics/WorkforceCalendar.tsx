@@ -468,7 +468,7 @@ export default function WorkforceCalendar() {
             <CardContent className="p-4 flex items-center gap-3">
               <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${kpi.dot}`} />
               <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white leading-tight">{kpi.label}</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-black dark:text-white leading-tight">{kpi.label}</p>
                 <p className="text-2xl font-black text-gray-800 dark:text-gray-100 leading-tight">{kpi.value}</p>
               </div>
             </CardContent>
@@ -484,7 +484,7 @@ export default function WorkforceCalendar() {
           <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto shrink-0">
             <div className="flex items-center gap-1">
               <button onClick={prevMonth} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"><ChevronLeft className="w-4 h-4" /></button>
-              <h2 className="text-sm font-black text-gray-800 dark:text-gray-100 min-w-[140px] sm:min-w-[160px] text-center">{MONTHS[viewMonth]} {viewYear}</h2>
+              <h2 className="text-sm font-bold text-gray-800 dark:text-gray-100 min-w-[140px] sm:min-w-[160px] text-center">{MONTHS[viewMonth]} {viewYear}</h2>
               <button onClick={nextMonth} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"><ChevronRight className="w-4 h-4" /></button>
             </div>
             <Button variant="outline" size="sm" className="h-8 text-xs shrink-0" onClick={() => { setViewMonth(today.getMonth()); setViewYear(today.getFullYear()); }}>Today</Button>
@@ -831,7 +831,7 @@ export default function WorkforceCalendar() {
                 {/* Header */}
                 <div className="flex items-center justify-between bg-[#a01497] text-white p-4">
                   <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2 opacity-80 text-xs font-black uppercase tracking-wider">
+                    <div className="flex items-center gap-2 opacity-80 text-xs font-bold uppercase tracking-wider">
                       <div className="w-1.5 h-1.5 rounded-full bg-white" />
                       Daily Summary
                     </div>
@@ -896,18 +896,18 @@ export default function WorkforceCalendar() {
                                   <span className="text-xs font-bold uppercase truncate">{a.full_name} {a.branch ? `(${a.branch})` : ''}</span>
                                   <div className="flex items-center gap-1.5 mt-1">
                                     <div className="w-1.5 h-1.5 rounded-full bg-pink-500" />
-                                    <span className="text-[10px] font-black uppercase text-pink-600 dark:text-pink-400">
+                                    <span className="text-[10px] font-bold uppercase text-pink-600 dark:text-pink-400">
                                       Outstation{coordsStr ? ` • ${coordsStr}` : (a.destination ? ` • ${a.destination}` : '')}
                                     </span>
                                   </div>
                                 </div>
                                 <div className="flex gap-4 text-right">
                                   <div className="flex flex-col items-center">
-                                    <span className="text-[9px] font-black uppercase text-black dark:text-white">Clock In</span>
+                                    <span className="text-[9px] font-bold uppercase text-black dark:text-white">Clock In</span>
                                     <span className="text-xs font-mono mt-0.5">{a.time_in || "-"}</span>
                                   </div>
                                   <div className="flex flex-col items-center">
-                                    <span className="text-[9px] font-black uppercase text-black dark:text-white">Clock Out</span>
+                                    <span className="text-[9px] font-bold uppercase text-black dark:text-white">Clock Out</span>
                                     <span className="text-xs font-mono mt-0.5">{a.time_out || "-"}</span>
                                   </div>
                                 </div>
@@ -936,19 +936,19 @@ export default function WorkforceCalendar() {
                     ) : (
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
                         <div className="border border-emerald-200 bg-emerald-50 rounded-xl p-3 flex flex-col items-start dark:bg-emerald-950/30">
-                          <span className="text-[9px] sm:text-[10px] font-black uppercase text-emerald-700">Present (On Time)</span>
+                          <span className="text-[9px] sm:text-[10px] font-bold uppercase text-emerald-700">Present (On Time)</span>
                           <span className="text-xl sm:text-2xl font-black text-emerald-600 mt-1">{presentOnTime.length + temporary.filter(a => a.time_in && a.time_in !== "-" && !a.is_late).length + outstation.filter(a => a.time_in && a.time_in !== "-" && !a.is_late).length}</span>
                         </div>
                         <div className="border border-amber-200 bg-amber-50 rounded-xl p-3 flex flex-col items-start dark:bg-amber-950/30">
-                          <span className="text-[9px] sm:text-[10px] font-black uppercase text-amber-700">Present (Late)</span>
+                          <span className="text-[9px] sm:text-[10px] font-bold uppercase text-amber-700">Present (Late)</span>
                           <span className="text-xl sm:text-2xl font-black text-amber-600 mt-1">{presentLate.length + temporary.filter(a => a.time_in && a.time_in !== "-" && a.is_late).length + outstation.filter(a => a.time_in && a.time_in !== "-" && a.is_late).length}</span>
                         </div>
                         <div className="border border-red-200 bg-red-50 rounded-xl p-3 flex flex-col items-start dark:bg-red-950/30">
-                          <span className="text-[9px] sm:text-[10px] font-black uppercase text-red-700">Absent</span>
+                          <span className="text-[9px] sm:text-[10px] font-bold uppercase text-red-700">Absent</span>
                           <span className="text-xl sm:text-2xl font-black text-red-600 mt-1">{absent.length + temporary.filter(a => (!a.time_in || a.time_in === "-") && a.status === "Absent").length}</span>
                         </div>
                         <div className="border border-slate-200 bg-slate-50 rounded-xl p-3 flex flex-col items-start dark:bg-slate-950/30">
-                          <span className="text-[9px] sm:text-[10px] font-black uppercase text-slate-700">Rest Day</span>
+                          <span className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-700">Rest Day</span>
                           <span className="text-xl sm:text-2xl font-black text-slate-600 mt-1">{restDays.length}</span>
                         </div>
                       </div>
@@ -960,7 +960,7 @@ export default function WorkforceCalendar() {
                     <div className="space-y-6">
                       {presentOnTime.length > 0 && (
                         <div>
-                          <div className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-2 border-b pb-1">
+                          <div className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-2 border-b pb-1">
                             Total Present (On Time) ({presentOnTime.length})
                           </div>
                           <div className="space-y-2">
@@ -971,16 +971,16 @@ export default function WorkforceCalendar() {
                                     <span className="text-xs font-bold uppercase truncate">{a.full_name} {a.branch ? `(${a.branch})` : ''}</span>
                                     <div className="flex items-center gap-1.5 mt-1">
                                       <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                      <span className="text-[10px] font-black uppercase text-emerald-600">Present {a.latitude && a.longitude ? ` • ${Number(a.latitude).toFixed(6)}, ${Number(a.longitude).toFixed(6)}` : ''}</span>
+                                      <span className="text-[10px] font-bold uppercase text-emerald-600">Present {a.latitude && a.longitude ? ` • ${Number(a.latitude).toFixed(6)}, ${Number(a.longitude).toFixed(6)}` : ''}</span>
                                     </div>
                                   </div>
                                   <div className="flex gap-4 text-right">
                                     <div className="flex flex-col items-center">
-                                      <span className="text-[9px] font-black uppercase text-black dark:text-white">Clock In</span>
+                                      <span className="text-[9px] font-bold uppercase text-black dark:text-white">Clock In</span>
                                       <span className="text-xs font-mono mt-0.5">{a.time_in || "-"}</span>
                                     </div>
                                     <div className="flex flex-col items-center">
-                                      <span className="text-[9px] font-black uppercase text-black dark:text-white">Clock Out</span>
+                                      <span className="text-[9px] font-bold uppercase text-black dark:text-white">Clock Out</span>
                                       <span className="text-xs font-mono mt-0.5">{a.time_out || "-"}</span>
                                     </div>
                                   </div>
@@ -993,7 +993,7 @@ export default function WorkforceCalendar() {
 
                       {presentLate.length > 0 && (
                         <div>
-                          <div className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-2 border-b pb-1">
+                          <div className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-2 border-b pb-1">
                             Total Present (Late) ({presentLate.length})
                           </div>
                           <div className="space-y-2">
@@ -1004,16 +1004,16 @@ export default function WorkforceCalendar() {
                                     <span className="text-xs font-bold uppercase truncate">{a.full_name} {a.branch ? `(${a.branch})` : ''}</span>
                                     <div className="flex items-center gap-1.5 mt-1">
                                       <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                      <span className="text-[10px] font-black uppercase text-amber-600">Late {a.latitude && a.longitude ? ` • ${Number(a.latitude).toFixed(6)}, ${Number(a.longitude).toFixed(6)}` : ''}</span>
+                                      <span className="text-[10px] font-bold uppercase text-amber-600">Late {a.latitude && a.longitude ? ` • ${Number(a.latitude).toFixed(6)}, ${Number(a.longitude).toFixed(6)}` : ''}</span>
                                     </div>
                                   </div>
                                   <div className="flex gap-4 text-right">
                                     <div className="flex flex-col items-center">
-                                      <span className="text-[9px] font-black uppercase text-black dark:text-white">Clock In</span>
+                                      <span className="text-[9px] font-bold uppercase text-black dark:text-white">Clock In</span>
                                       <span className="text-xs font-mono mt-0.5">{a.time_in || "-"}</span>
                                     </div>
                                     <div className="flex flex-col items-center">
-                                      <span className="text-[9px] font-black uppercase text-black dark:text-white">Clock Out</span>
+                                      <span className="text-[9px] font-bold uppercase text-black dark:text-white">Clock Out</span>
                                       <span className="text-xs font-mono mt-0.5">{a.time_out || "-"}</span>
                                     </div>
                                   </div>
@@ -1026,7 +1026,7 @@ export default function WorkforceCalendar() {
 
                       {temporary.length > 0 && (
                         <div>
-                          <div className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-2 border-b pb-1">
+                          <div className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-2 border-b pb-1">
                             Total Temporary ({temporary.length})
                           </div>
                           <div className="space-y-2">
@@ -1037,16 +1037,16 @@ export default function WorkforceCalendar() {
                                     <span className="text-xs font-bold uppercase truncate">{a.full_name} ({a.temp_branch})</span>
                                     <div className="flex items-center gap-1.5 mt-1">
                                       <div className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-                                      <span className="text-[10px] font-black uppercase text-indigo-600">Temporary {a.latitude && a.longitude ? ` • ${Number(a.latitude).toFixed(6)}, ${Number(a.longitude).toFixed(6)}` : ''}</span>
+                                      <span className="text-[10px] font-bold uppercase text-indigo-600">Temporary {a.latitude && a.longitude ? ` • ${Number(a.latitude).toFixed(6)}, ${Number(a.longitude).toFixed(6)}` : ''}</span>
                                     </div>
                                   </div>
                                   <div className="flex gap-4 text-right">
                                     <div className="flex flex-col items-center">
-                                      <span className="text-[9px] font-black uppercase text-black dark:text-white opacity-50">Clock In</span>
+                                      <span className="text-[9px] font-bold uppercase text-black dark:text-white opacity-50">Clock In</span>
                                       <span className="text-xs font-bold font-mono mt-0.5">{a.time_in || '-'}</span>
                                     </div>
                                     <div className="flex flex-col items-center">
-                                      <span className="text-[9px] font-black uppercase text-black dark:text-white opacity-50">Clock Out</span>
+                                      <span className="text-[9px] font-bold uppercase text-black dark:text-white opacity-50">Clock Out</span>
                                       <span className="text-xs font-bold font-mono mt-0.5">{a.time_out || '-'}</span>
                                     </div>
                                   </div>
@@ -1061,7 +1061,7 @@ export default function WorkforceCalendar() {
 
                       {absent.length > 0 && (
                         <div>
-                          <div className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-2 border-b pb-1">
+                          <div className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-2 border-b pb-1">
                             Total Absent ({absent.length})
                           </div>
                           <div className="space-y-2">
@@ -1072,16 +1072,16 @@ export default function WorkforceCalendar() {
                                     <span className="text-xs font-bold uppercase truncate">{a.full_name} {a.branch ? `(${a.branch})` : ''}</span>
                                     <div className="flex items-center gap-1.5 mt-1">
                                       <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                                      <span className="text-[10px] font-black uppercase text-red-600">Absent</span>
+                                      <span className="text-[10px] font-bold uppercase text-red-600">Absent</span>
                                     </div>
                                   </div>
                                   <div className="flex gap-4 text-right">
                                     <div className="flex flex-col items-center opacity-50">
-                                      <span className="text-[9px] font-black uppercase text-black dark:text-white">Clock In</span>
+                                      <span className="text-[9px] font-bold uppercase text-black dark:text-white">Clock In</span>
                                       <span className="text-xs font-mono mt-0.5">-</span>
                                     </div>
                                     <div className="flex flex-col items-center opacity-50">
-                                      <span className="text-[9px] font-black uppercase text-black dark:text-white">Clock Out</span>
+                                      <span className="text-[9px] font-bold uppercase text-black dark:text-white">Clock Out</span>
                                       <span className="text-xs font-mono mt-0.5">-</span>
                                     </div>
                                   </div>
@@ -1094,7 +1094,7 @@ export default function WorkforceCalendar() {
 
                       {restDays.length > 0 && (
                         <div>
-                          <div className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-2 border-b pb-1">
+                          <div className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-2 border-b pb-1">
                             Total Rest Day / Weekend ({restDays.length})
                           </div>
                           <div className="space-y-2">
@@ -1105,16 +1105,16 @@ export default function WorkforceCalendar() {
                                     <span className="text-xs font-bold uppercase truncate">{a.full_name} {a.branch ? `(${a.branch})` : ''}</span>
                                     <div className="flex items-center gap-1.5 mt-1">
                                       <div className="w-1.5 h-1.5 rounded-full bg-slate-500" />
-                                      <span className="text-[10px] font-black uppercase text-slate-600">Rest Day</span>
+                                      <span className="text-[10px] font-bold uppercase text-slate-600">Rest Day</span>
                                     </div>
                                   </div>
                                   <div className="flex gap-4 text-right">
                                     <div className="flex flex-col items-center opacity-50">
-                                      <span className="text-[9px] font-black uppercase text-black dark:text-white">Clock In</span>
+                                      <span className="text-[9px] font-bold uppercase text-black dark:text-white">Clock In</span>
                                       <span className="text-xs font-mono mt-0.5">-</span>
                                     </div>
                                     <div className="flex flex-col items-center opacity-50">
-                                      <span className="text-[9px] font-black uppercase text-black dark:text-white">Clock Out</span>
+                                      <span className="text-[9px] font-bold uppercase text-black dark:text-white">Clock Out</span>
                                       <span className="text-xs font-mono mt-0.5">-</span>
                                     </div>
                                   </div>
@@ -1167,7 +1167,7 @@ export default function WorkforceCalendar() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-white/80 mb-0.5">{title}</p>
-                    <h3 className="font-black text-white truncate">
+                    <h3 className="font-bold text-white truncate">
                       {selectedEvent.source !== "company_leave" && selectedEvent.employee ? selectedEvent.employee : (selectedEvent.name || selectedEvent.type)}
                     </h3>
                   </div>
@@ -1184,7 +1184,7 @@ export default function WorkforceCalendar() {
                     <div className="flex items-center gap-2.5">
                       <User className="w-3.5 h-3.5 text-[#942392] shrink-0" />
                       <div>
-                        <p className="text-[9px] font-black uppercase text-foreground">Employee</p>
+                        <p className="text-[9px] font-bold uppercase text-foreground">Employee</p>
                         <p className="text-[12px] font-bold text-gray-800 dark:text-gray-100">{selectedEvent.employee}</p>
                         {selectedEvent.branch && <p className="text-[10px] text-foreground">{selectedEvent.branch}{selectedEvent.department ? ` · ${selectedEvent.department}` : ''}</p>}
                       </div>
@@ -1194,7 +1194,7 @@ export default function WorkforceCalendar() {
                     <div className="flex items-center gap-2.5">
                       <MapPin className="w-3.5 h-3.5 text-[#942392] shrink-0" />
                       <div>
-                        <p className="text-[9px] font-black uppercase text-foreground">Destination</p>
+                        <p className="text-[9px] font-bold uppercase text-foreground">Destination</p>
                         <p className="text-[12px] font-bold text-gray-800 dark:text-gray-100">
                           {selectedEvent.destination}
                           {selectedEvent.source === "outstation" && selectedEvent.name && selectedEvent.name !== selectedEvent.destination && (
@@ -1209,7 +1209,7 @@ export default function WorkforceCalendar() {
                   <div className="flex items-center gap-2.5">
                     <Calendar className="w-3.5 h-3.5 text-[#942392] shrink-0" />
                     <div>
-                      <p className="text-[9px] font-black uppercase text-foreground">
+                      <p className="text-[9px] font-bold uppercase text-foreground">
                         Duration{selectedEvent.days ? ` (${selectedEvent.days} ${Number(selectedEvent.days) === 1 ? 'Day' : 'Days'})` : ''}
                       </p>
                       <p className="text-[12px] font-bold text-gray-800 dark:text-gray-100">{fmtDate(selectedEvent.start_date)} → {fmtDate(selectedEvent.end_date)}</p>
@@ -1227,7 +1227,7 @@ export default function WorkforceCalendar() {
                 {/* Others on leave same period */}
                 {dayEvts.length > 1 && (
                   <div className="pt-4 border-t border-gray-100 dark:border-slate-800">
-                    <p className="text-[10px] font-black uppercase text-foreground mb-3 flex items-center gap-2">
+                    <p className="text-[10px] font-bold uppercase text-foreground mb-3 flex items-center gap-2">
                       <Users className="w-3.5 h-3.5" />
                       All on {fmtDate(dateStr)} ({dayEvts.length})
                     </p>

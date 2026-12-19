@@ -270,7 +270,7 @@ function DayCardHeader({
     <div className={wrapperClassName}>
       <div className="flex items-center justify-between gap-2 px-4 py-3.5 mb-3.5 rounded-lg border border-slate-200/90 dark:border-slate-800 border-l-[3px] border-l-[#942392] bg-white dark:bg-slate-900/40">
         <div className="flex items-center gap-2 min-w-0">
-          <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+          <CardTitle className="text-slate-900 dark:text-white tracking-tight">
             {title}
           </CardTitle>
           {leftExtra}
@@ -1215,7 +1215,7 @@ export default function WorkforceInsights() {
                   <div className="w-8 h-8 rounded-lg border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
                     <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   </div>
-                  <p className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider truncate">Present Today</p>
+                  <p className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider truncate">Present Today</p>
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-2.5">
                   <h3 className="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white leading-none tracking-tight">{feedConnected && clockInOut.length > 0 ? clockInOut.length : data.teamAvailability.present}</h3>
@@ -1262,7 +1262,7 @@ export default function WorkforceInsights() {
                   <div className="w-8 h-8 rounded-lg border border-orange-100 dark:border-orange-800/60 bg-orange-50/50 dark:bg-orange-950/40 flex items-center justify-center shrink-0">
                     <Clock className="w-4 h-4 text-orange-500 dark:text-orange-400" />
                   </div>
-                  <p className="text-[10px] font-extrabold text-orange-600 dark:text-orange-400 uppercase tracking-wider truncate">Late Arrival</p>
+                  <p className="text-[10px] font-bold text-orange-600 dark:text-orange-400 uppercase tracking-wider truncate">Late Arrival</p>
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-2.5">
                   <h3 className="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white leading-none">{feedConnected && lateList.length > 0 ? lateList.length : data.teamAvailability.late}</h3>
@@ -1284,7 +1284,7 @@ export default function WorkforceInsights() {
                   <div className="w-8 h-8 rounded-lg border border-purple-100 dark:border-purple-800/60 bg-purple-50/50 dark:bg-purple-950/40 flex items-center justify-center shrink-0">
                     <CalendarDays className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                   </div>
-                  <p className="text-[10px] font-extrabold text-purple-600 dark:text-purple-400 uppercase tracking-wider truncate">On Leave Today</p>
+                  <p className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider truncate">On Leave Today</p>
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-2.5">
                   <h3 className="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white leading-none">{data.topKpi.onLeaveToday}</h3>
@@ -1308,7 +1308,7 @@ export default function WorkforceInsights() {
                   <div className="w-8 h-8 rounded-lg border border-red-100 dark:border-red-800/60 bg-red-50/50 dark:bg-red-950/40 flex items-center justify-center shrink-0">
                     <XCircle className="w-4 h-4 text-red-500 dark:text-red-400" />
                   </div>
-                  <p className="text-[10px] font-extrabold text-red-500 dark:text-red-400 uppercase tracking-wider truncate">Absent Today</p>
+                  <p className="text-[10px] font-bold text-red-500 dark:text-red-400 uppercase tracking-wider truncate">Absent Today</p>
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-2.5">
                   <h3 className="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white leading-none">{feedConnected && absentList.length > 0 ? absentList.filter(a => (a as any).status === 'absent').length : data.teamAvailability.absent}</h3>
@@ -1333,7 +1333,7 @@ export default function WorkforceInsights() {
                     <div className="w-8 h-8 rounded-lg border border-amber-100 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/40 flex items-center justify-center shrink-0">
                       <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                     </div>
-                    <p className="text-[10px] font-extrabold text-amber-500 dark:text-amber-400 uppercase tracking-wider truncate">Missing Punch</p>
+                    <p className="text-[10px] font-bold text-amber-500 dark:text-amber-400 uppercase tracking-wider truncate">Missing Punch</p>
                   </div>
                   {feedConnected && <span className="text-amber-500 dark:text-amber-400 text-[10px] font-bold flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full shrink-0"><span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />Live</span>}
                 </div>
@@ -1365,7 +1365,7 @@ export default function WorkforceInsights() {
                   <div className="w-8 h-8 rounded-lg border border-blue-100 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/40 flex items-center justify-center shrink-0">
                     <Plane className="w-4 h-4 text-blue-500 dark:text-blue-400" />
                   </div>
-                  <p className="text-[10px] font-extrabold text-blue-500 dark:text-blue-400 uppercase tracking-wider truncate">Outstation</p>
+                  <p className="text-[10px] font-bold text-blue-500 dark:text-blue-400 uppercase tracking-wider truncate">Outstation</p>
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-2.5">
                   <h3 className="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white leading-none">{activeOutstationList.length > 0 ? activeOutstationList.length : (data.topKpi.outstationToday || 0)}</h3>
@@ -1392,7 +1392,7 @@ export default function WorkforceInsights() {
                     <div className="w-8 h-8 rounded-lg border border-emerald-100 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
                       <Users className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                     </div>
-                    <p className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">Active Workforce</p>
+                    <p className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">Active Workforce</p>
                   </div>
                   <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0">Active</span>
                 </div>
@@ -1456,14 +1456,14 @@ export default function WorkforceInsights() {
                          <div className="w-2 h-2 rounded-full bg-[#f59e0b] shrink-0" />
                          <span className="text-[10px] font-bold text-foreground truncate">HQ ({hqPct.toFixed(1)}%)</span>
                       </div>
-                      <span className="text-xl font-black text-slate-800 dark:text-slate-200 leading-none">{hqCount}</span>
+                      <span className="text-xl font-semibold text-slate-800 dark:text-slate-200 leading-none">{hqCount}</span>
                     </div>
                     <div className="flex flex-col pl-1">
                       <div className="flex items-center gap-1.5 mb-1">
                          <div className="w-2 h-2 rounded-full bg-[#0f766e] shrink-0" />
                          <span className="text-[10px] font-bold text-foreground truncate">Branch ({branchPct.toFixed(1)}%)</span>
                       </div>
-                      <span className="text-xl font-black text-slate-800 dark:text-slate-200 leading-none">{branchCount}</span>
+                      <span className="text-xl font-semibold text-slate-800 dark:text-slate-200 leading-none">{branchCount}</span>
                     </div>
                   </div>
 
@@ -1581,7 +1581,7 @@ export default function WorkforceInsights() {
                                 <span className="text-[9px] text-foreground">{branch.count} Employees</span>
                               </div>
                               {branch.isUpcoming ? (
-                                <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Upcoming</span>
+                                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Upcoming</span>
                               ) : (
                                 <span className={`text-[10px] font-black ${branch.realRate >= 95 ? 'text-emerald-500' : 'text-rose-500'}`}>{branch.realRate}%</span>
                               )}
@@ -1624,7 +1624,7 @@ export default function WorkforceInsights() {
                                       <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Permanent Staff:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.permanentStaffCount}</span></p>
                                       <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary In:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryIn}</span></p>
                                       <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary Out:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryOut}</span></p>
-                                      <p className="flex justify-between items-center gap-4 font-black mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.count}</span></p>
+                                      <p className="flex justify-between items-center gap-4 font-semibold mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.count}</span></p>
                                     </div>
                                     <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300">
                                       <p className="flex justify-between items-center gap-4"><span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><div className="w-1.5 h-1.5 rounded-full bg-[#10b981]"></div>Present (On Time):</span> <span className="font-bold text-emerald-600 dark:text-emerald-400">{branch.presentOnTime}</span></p>
@@ -1790,14 +1790,14 @@ export default function WorkforceInsights() {
 
                               return (
                                 <tr key={i} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                                  <td className="py-3 pr-4">
-                                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100">{empName}</div>
-                                    {empRoleBranch && <div className="text-[10px] text-foreground font-medium mt-0.5">{empRoleBranch}</div>}
+                                  <td className="py-3 pr-4 text-sm">
+                                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">{empName}</div>
+                                    {empRoleBranch && <div className="text-xs text-foreground font-medium mt-0.5">{empRoleBranch}</div>}
                                   </td>
-                                  <td className="py-3 pr-4 text-xs text-foreground font-medium">{origBranchName}</td>
-                                  <td className="py-3 pr-4 text-xs font-semibold text-slate-800 dark:text-slate-200">{tempBranchName}</td>
-                                  <td className="py-3 pr-4 text-xs text-foreground font-medium">{durationText}</td>
-                                  <td className="py-3">
+                                  <td className="py-3 pr-4 text-sm text-foreground font-medium">{origBranchName}</td>
+                                  <td className="py-3 pr-4 text-sm font-semibold text-slate-800 dark:text-slate-200">{tempBranchName}</td>
+                                  <td className="py-3 pr-4 text-sm text-foreground font-medium">{durationText}</td>
+                                  <td className="py-3 text-sm">
                                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wide ${sColor}`}>
                                       <span className={`w-1.5 h-1.5 rounded-full ${sDot}`}></span>
                                       {sLabel}
@@ -1808,7 +1808,7 @@ export default function WorkforceInsights() {
                             })}
                             {activeAndUpcomingAssignments.length === 0 && (
                               <tr>
-                                <td colSpan={5} className="py-8 text-center text-xs text-foreground">
+                                <td colSpan={5} className="py-8 text-center text-sm text-foreground">
                                   No temporary assignments found.
                                 </td>
                               </tr>
@@ -2152,7 +2152,7 @@ export default function WorkforceInsights() {
                       leftExtra={
                         <>
                           {feedConnected
-                            ? <span className="flex items-center gap-1 bg-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest"><span className="w-1 h-1 rounded-full bg-white animate-pulse" />LIVE</span>
+                            ? <span className="flex items-center gap-1 bg-red-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded uppercase tracking-widest"><span className="w-1 h-1 rounded-full bg-white animate-pulse" />LIVE</span>
                             : <span className="text-[8px] text-foreground font-bold uppercase">Connecting…</span>}
                           {scopeLabel && <span className="text-[9px] font-bold text-foreground bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded truncate max-w-[100px]">{scopeLabel}</span>}
                         </>
@@ -2225,7 +2225,7 @@ export default function WorkforceInsights() {
                       title="Absent / Leave / Outstation"
                       leftExtra={
                         feedConnected
-                          ? <span className="flex items-center gap-1 bg-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest"><span className="w-1 h-1 rounded-full bg-white animate-pulse" />LIVE</span>
+                          ? <span className="flex items-center gap-1 bg-red-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded uppercase tracking-widest"><span className="w-1 h-1 rounded-full bg-white animate-pulse" />LIVE</span>
                           : <span className="text-[8px] text-foreground font-bold uppercase">Connecting…</span>
                       }
                     />
@@ -2382,7 +2382,7 @@ export default function WorkforceInsights() {
               title="Absent / Leave / Outstation"
               leftExtra={
                 feedConnected
-                  ? <span className="flex items-center gap-1 bg-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest"><span className="w-1 h-1 rounded-full bg-card animate-pulse" />LIVE</span>
+                  ? <span className="flex items-center gap-1 bg-red-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded uppercase tracking-widest"><span className="w-1 h-1 rounded-full bg-card animate-pulse" />LIVE</span>
                   : <span className="text-[8px] text-foreground font-bold uppercase">Connecting…</span>
               }
             />
@@ -2467,7 +2467,7 @@ export default function WorkforceInsights() {
               title="Clock-In/Out"
               leftExtra={
                 feedConnected
-                  ? <span className="flex items-center gap-1 bg-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest"><span className="w-1 h-1 rounded-full bg-card animate-pulse" />LIVE</span>
+                  ? <span className="flex items-center gap-1 bg-red-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded uppercase tracking-widest"><span className="w-1 h-1 rounded-full bg-card animate-pulse" />LIVE</span>
                   : <span className="text-[8px] text-foreground font-bold uppercase">Connecting…</span>
               }
             />
@@ -2552,7 +2552,7 @@ export default function WorkforceInsights() {
                   title="Active Outstation"
                   leftExtra={
                     feedConnected
-                      ? <span className="flex items-center gap-1 bg-pink-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest"><span className="w-1 h-1 rounded-full bg-card animate-pulse" />LIVE</span>
+                      ? <span className="flex items-center gap-1 bg-pink-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded uppercase tracking-widest"><span className="w-1 h-1 rounded-full bg-card animate-pulse" />LIVE</span>
                       : <span className="text-[8px] text-foreground font-bold uppercase">Connecting…</span>
                   }
                 />
@@ -2655,7 +2655,7 @@ export default function WorkforceInsights() {
               title="Pending Approvals"
               leftExtra={
                 pendingApprovalsList.length > 0 && (
-                  <span className="px-1.5 py-0.5 text-[8px] font-black bg-amber-500 text-white rounded">{pendingApprovalsList.length}</span>
+                  <span className="px-1.5 py-0.5 text-[8px] font-semibold bg-amber-500 text-white rounded">{pendingApprovalsList.length}</span>
                 )
               }
               rightExtra={
@@ -3517,7 +3517,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
             <Card className="kpi-interactive-card p-5 bg-card border border-slate-100 dark:border-slate-700 flex flex-col relative overflow-hidden rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-5 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div className="flex flex-col min-w-0">
-                <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Attendance Trend</CardTitle>
+                <CardTitle className="text-slate-900 dark:text-white tracking-tight">Attendance Trend</CardTitle>
                 <div className="text-xs text-foreground mt-0.5 italic">Track workforce attendance patterns and daily attendance performance over time.</div>
               </div>
                 
@@ -3537,7 +3537,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                         <ChevronLeft className="w-4 h-4 text-foreground" />
                       </Button>
                       <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-slate-50 border border-slate-200 dark:border-slate-700 dark:bg-slate-800/50 rounded-full shadow-sm">
-                        <span className="text-[11px] sm:text-sm font-black text-[#942392] whitespace-nowrap">
+                        <span className="text-[11px] sm:text-sm font-semibold text-[#942392] whitespace-nowrap">
                           {format(trendWeekStart, "dd MMM yyyy")} - {format(endOfWeek(trendWeekStart, { weekStartsOn: 6 }), "dd MMM yyyy")}
                         </span>
                       </div>
@@ -3783,7 +3783,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                                 {dateFormatted}
                               </p>
                               <div className="flex items-baseline gap-1.5 mt-1 mb-2">
-                                <span className="text-[15px] font-black text-white leading-none tabular-nums">
+                                <span className="text-[15px] font-semibold text-white leading-none tabular-nums">
                                   {totalBar}
                                 </span>
                                 <span className="text-xs font-semibold text-slate-400 leading-none">
@@ -3868,7 +3868,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
            <Card className="kpi-interactive-card p-5 border border-slate-200 dark:border-slate-800 bg-card flex flex-col rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <div className="flex items-center mb-6 border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div className="flex flex-col">
-                 <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Leave Utilization Trend vs. Previous Month</CardTitle>
+                 <CardTitle className="text-slate-900 dark:text-white tracking-tight">Leave Utilization Trend vs. Previous Month</CardTitle>
                  <div className="text-xs text-foreground mt-0.5 italic">Analyze leave usage trends and compare monthly leave patterns.</div>
                </div>
               </div>
@@ -3897,7 +3897,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
               <Card className="kpi-interactive-card p-5 border border-slate-100 dark:border-slate-700 bg-card flex flex-col rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <div className="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div className="flex flex-col">
-                 <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Monthly Comparison</CardTitle>
+                 <CardTitle className="text-slate-900 dark:text-white tracking-tight">Monthly Comparison</CardTitle>
                  <div className="text-xs text-foreground mt-0.5 italic">Compare key workforce metrics against previous month performance.</div>
                </div>
               </div>
@@ -3931,11 +3931,11 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                       const diffFormatted = Math.abs(row.diff).toFixed(row.label.includes('Rate') ? 1 : 0);
                       return (
                         <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors">
-                          <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">{row.label}</td>
-                          <td className="px-4 py-3 text-slate-900 dark:text-slate-100 font-bold text-right border-l border-slate-200 dark:border-slate-700">{row.cur}</td>
-                          <td className="px-4 py-3 text-slate-600 dark:text-slate-300 font-medium text-right">{row.prev}</td>
-                          <td className="px-4 py-3 text-right">
-                            {isNeutral ? <span className="text-foreground font-bold inline-block">-</span> : 
+                          <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200 text-sm">{row.label}</td>
+                          <td className="px-4 py-3 text-slate-900 dark:text-slate-100 font-semibold text-right border-l border-slate-200 dark:border-slate-700 text-sm">{row.cur}</td>
+                          <td className="px-4 py-3 text-slate-600 dark:text-slate-300 font-medium text-right text-sm">{row.prev}</td>
+                          <td className="px-4 py-3 text-right text-sm">
+                            {isNeutral ? <span className="text-foreground font-semibold inline-block">-</span> : 
                              <span className={`inline-flex items-center gap-1 font-bold text-[11px] ${isPositive ? 'text-emerald-500' : 'text-red-500'}`}>
                                {row.diff > 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />} {diffFormatted}{row.label.includes('Rate') ? '%' : ''}
                              </span>}
@@ -3980,7 +3980,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
          <TiltKpiCard fillHeight={false} delayMs={340} className="w-full mb-6">
          <Card className="kpi-interactive-card w-full border border-slate-200 dark:border-slate-800 bg-card rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
            <CardHeader className="p-5 border-b border-slate-100 dark:border-slate-800 pb-4">
-             <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Employee Performance &amp; Attendance</CardTitle>
+             <CardTitle className="text-slate-900 dark:text-white tracking-tight">Employee Performance &amp; Attendance</CardTitle>
              <div className="text-xs text-foreground mt-0.5 italic">Monitor attendance trends and identify top and low-performing employees.</div>
            </CardHeader>
            <CardContent className="p-5 grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -4111,7 +4111,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
         <Card className="kpi-interactive-card border border-slate-100 dark:border-slate-800/80 bg-card overflow-hidden flex flex-col h-fit rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
           <CardHeader className="pb-4 pt-5 px-6 border-b border-gray-100 dark:border-slate-800 flex flex-row items-start justify-between">
             <div className="flex flex-col">
-              <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Average Attendance by Branch</CardTitle>
+              <CardTitle className="text-slate-900 dark:text-white tracking-tight">Average Attendance by Branch</CardTitle>
               <div className="text-xs text-foreground mt-0.5 italic">View average attendance performance across all company branches.</div>
             </div>
 
@@ -4142,9 +4142,9 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                           </div>
                         </div>
                         {branch.isUpcoming ? (
-                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Upcoming</span>
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Upcoming</span>
                         ) : branch.isWeekend ? (
-                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700">Weekend</span>
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700">Weekend</span>
                         ) : (
                           <span className={`text-[10px] font-black ${branch.rate >= 90 ? 'text-emerald-500' : branch.rate >= 75 ? 'text-amber-500' : 'text-red-500'}`}>{branch.rate}%</span>
                         )}
@@ -4192,7 +4192,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                                 <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Permanent Staff:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.permanentStaffCount}</span></p>
                                 <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary In:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryIn}</span></p>
                                 <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary Out:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryOut}</span></p>
-                                <p className="flex justify-between items-center gap-4 font-black mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.totalEmployees}</span></p>
+                                <p className="flex justify-between items-center gap-4 font-semibold mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.totalEmployees}</span></p>
                               </div>
                               <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300">
                                 {branch.isWeekend ? (
@@ -4307,7 +4307,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                           </PieChart>
                         </ResponsiveContainer>
                         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                          <span className="text-lg font-black text-slate-800 dark:text-slate-100 leading-none">{totalLeaveCount || 0}</span>
+                          <span className="text-lg font-semibold text-slate-800 dark:text-slate-100 leading-none">{totalLeaveCount || 0}</span>
                           <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total</span>
                         </div>
                       </div>
@@ -4320,7 +4320,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }}></span>
                          <span className="text-[10px] font-semibold text-slate-700 dark:text-slate-200">{entry.name}</span>
                        </div>
-                       <span className="text-[10px] font-black text-slate-800 dark:text-slate-100">{entry.value || 0}</span>
+                       <span className="text-[10px] font-semibold text-slate-800 dark:text-slate-100">{entry.value || 0}</span>
                      </div>
                    ))}
                  </div>
@@ -4341,13 +4341,13 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
            <TiltKpiCard>
            <Card className="kpi-interactive-card h-full p-5 border border-slate-200 dark:border-slate-800 flex flex-col relative bg-card rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
              {feedConnected && (
-               <div className="absolute top-4 right-4 flex items-center gap-1 bg-red-500 text-white text-[9px] font-black px-2 py-1 rounded uppercase tracking-widest z-10 shadow-sm">
+               <div className="absolute top-4 right-4 flex items-center gap-1 bg-red-500 text-white text-[9px] font-bold px-2 py-1 rounded uppercase tracking-widest z-10 shadow-sm">
                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> LIVE
                </div>
              )}
              <div className="flex justify-between items-center mb-8 relative z-10 border-b border-slate-100 dark:border-slate-800 pb-3">
                <div className="flex flex-col">
-                <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Travel & Outstation Summary</CardTitle>
+                <CardTitle className="text-slate-900 dark:text-white tracking-tight">Travel & Outstation Summary</CardTitle>
                 <div className="text-xs text-foreground mt-0.5 italic">Track employee movement, travel status, and outstation activities.</div>
               </div>
              </div>
@@ -4361,15 +4361,15 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                  return (
                    <>
                      <div className="analytics-stat-pill flex flex-col items-center justify-center py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-800/30">
-                       <span className="text-[32px] font-black text-[#1E293B] dark:text-white leading-none mb-2">{completed}</span>
+                       <span className="text-[32px] font-semibold text-[#1E293B] dark:text-white leading-none mb-2">{completed}</span>
                        <span className="text-[10px] font-bold text-foreground uppercase tracking-widest text-center">Completed</span>
                      </div>
                      <div className="analytics-stat-pill flex flex-col items-center justify-center py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-800/30">
-                       <span className="text-[32px] font-black text-[#1E293B] dark:text-white leading-none mb-2">{upcoming}</span>
+                       <span className="text-[32px] font-semibold text-[#1E293B] dark:text-white leading-none mb-2">{upcoming}</span>
                        <span className="text-[10px] font-bold text-foreground uppercase tracking-widest text-center">Upcoming</span>
                      </div>
                      <div className="analytics-stat-pill flex flex-col items-center justify-center py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-800/30">
-                       <span className="text-[32px] font-black text-[#1E293B] dark:text-white leading-none mb-2">{cancelled}</span>
+                       <span className="text-[32px] font-semibold text-[#1E293B] dark:text-white leading-none mb-2">{cancelled}</span>
                        <span className="text-[10px] font-bold text-foreground uppercase tracking-widest text-center">Cancelled</span>
                      </div>
                    </>
@@ -4428,7 +4428,7 @@ function MonthViewDashboard({ data, branches = [], clockInOut, lateList, absentL
                  <p className="text-[8px] font-bold text-rose-600 dark:text-rose-400 mt-0.5">{month === 'all' ? year : new Date(parseInt(year), parseInt(month) - 1).toLocaleString('en-US', {month: 'short', year: 'numeric'})}</p>
                </div>
                <div className="analytics-stat-pill col-span-2 flex flex-col justify-center items-center py-2 bg-[#F8FAFC] dark:bg-slate-800/60 border border-transparent dark:border-slate-700 rounded-[24px] shadow-[0_4px_20px_rgb(0,0,0,0.04)] text-center">
-                 <span className="text-xl font-black text-slate-700 dark:text-slate-200 mb-0.5">{movement.transferred || 0}</span>
+                 <span className="text-xl font-semibold text-slate-700 dark:text-slate-200 mb-0.5">{movement.transferred || 0}</span>
                  <p className="text-[9px] font-bold text-foreground uppercase tracking-wider">Transferred</p>
                </div>
              </div>

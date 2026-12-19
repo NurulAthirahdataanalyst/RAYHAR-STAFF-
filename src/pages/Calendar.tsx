@@ -1058,7 +1058,7 @@ export default function Calendar() {
               {isAddCategoryOpen && (
                 <div className="mt-4 p-5 bg-card rounded-2xl border border-border/70 space-y-5 animate-in fade-in zoom-in-95 duration-200 shadow-md">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-foreground uppercase tracking-wider">Category Name</label>
+                    <label className="text-[10px] font-semibold text-foreground uppercase tracking-wider">Category Name</label>
                     <input
                       type="text"
                       placeholder="e.g. Project Launch"
@@ -1073,7 +1073,7 @@ export default function Calendar() {
                     {/* Preset Colours */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <label className="text-[10px] font-black text-foreground uppercase tracking-wider">Preset Colours</label>
+                        <label className="text-[10px] font-semibold text-foreground uppercase tracking-wider">Preset Colours</label>
                         <span className="text-[10px] font-bold text-foreground">8 Swatches</span>
                       </div>
                       <div className="flex flex-wrap gap-2 items-center">
@@ -1096,7 +1096,7 @@ export default function Calendar() {
 
                     {/* Custom & Random Colour */}
                     <div className="space-y-2 pt-3 border-t border-border/60">
-                      <label className="text-[10px] font-black text-foreground uppercase tracking-wider">Custom & Random Colour</label>
+                      <label className="text-[10px] font-semibold text-foreground uppercase tracking-wider">Custom & Random Colour</label>
                       <div className="flex items-center gap-3">
                         <ColorPickerPopover
                           color={newCategoryColor.startsWith('#') ? newCategoryColor : (undefined || '#942392')}
@@ -1734,7 +1734,7 @@ export default function Calendar() {
             
             <form onSubmit={handleAddEvent} className="p-5 space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground uppercase tracking-wider">Event Name</label>
+                <label className="text-xs font-semibold text-foreground uppercase tracking-wider">Event Name</label>
                 <input
                   type="text"
                   required
@@ -1758,13 +1758,12 @@ export default function Calendar() {
 
               <div className="space-y-3">
                 <div className="flex items-center gap-4">
-                  <label className="w-16 text-xs font-bold text-foreground uppercase tracking-wider">Starts</label>
+                  <label className="w-16 text-xs font-semibold text-foreground uppercase tracking-wider">Starts</label>
                   <div className="flex-1 flex gap-2">
                     <div className="relative flex-1">
                       <CustomDatePicker
                         value={startDate}
                         onChange={setStartDate}
-                        displayFormat="DD/MM/YYYY"
                         className="w-full"
                       />
                     </div>
@@ -1781,13 +1780,12 @@ export default function Calendar() {
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <label className="w-16 text-xs font-bold text-foreground uppercase tracking-wider">Ends</label>
+                  <label className="w-16 text-xs font-semibold text-foreground uppercase tracking-wider">Ends</label>
                   <div className="flex-1 flex gap-2">
                     <div className="relative flex-1">
                       <CustomDatePicker
                         value={endDate}
                         onChange={setEndDate}
-                        displayFormat="DD/MM/YYYY"
                         className="w-full"
                       />
                     </div>
@@ -1805,7 +1803,7 @@ export default function Calendar() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground uppercase tracking-wider">Event Location</label>
+                <label className="text-xs font-semibold text-foreground uppercase tracking-wider">Event Location</label>
                 <div className="relative">
                   <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground" />
                   <input
@@ -1819,7 +1817,7 @@ export default function Calendar() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground uppercase tracking-wider">Descriptions</label>
+                <label className="text-xs font-semibold text-foreground uppercase tracking-wider">Descriptions</label>
                 <textarea
                   className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-[#FFFE00] focus:ring-1 focus:ring-[#FFFE00] transition-all min-h-[100px] resize-none"
                   value={eventDescription}
@@ -2389,16 +2387,16 @@ export default function Calendar() {
                 <div className="flex items-stretch rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 overflow-hidden">
                   <div className="w-1.5 self-stretch bg-emerald-500 flex-shrink-0" />
                   <div className="px-4 py-3 flex-1">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Clock In</p>
-                    <p className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 leading-tight">{formatTime12(selectedAttendance.clock_in)}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Clock In</p>
+                    <p className="text-xl font-semibold text-emerald-600 dark:text-emerald-400 mt-1 leading-tight">{formatTime12(selectedAttendance.clock_in)}</p>
                   </div>
                 </div>
                 {/* Clock Out Card */}
                 <div className="flex items-stretch rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-900/20 overflow-hidden">
                   <div className="w-1.5 self-stretch bg-purple-500 flex-shrink-0" />
                   <div className="px-4 py-3 flex-1">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-purple-600 dark:text-purple-400">Clock Out</p>
-                    <p className="text-xl font-extrabold text-purple-600 dark:text-purple-400 mt-1 leading-tight">{selectedAttendance.clock_out ? formatTime12(selectedAttendance.clock_out) : '—'}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-purple-600 dark:text-purple-400">Clock Out</p>
+                    <p className="text-xl font-semibold text-purple-600 dark:text-purple-400 mt-1 leading-tight">{selectedAttendance.clock_out ? formatTime12(selectedAttendance.clock_out) : '—'}</p>
                   </div>
                 </div>
               </div>
@@ -2408,7 +2406,7 @@ export default function Calendar() {
                   <Clock className="w-4 h-4 text-purple-600" />
                   <span className="text-sm font-semibold text-foreground">Working Hours:</span>
                 </div>
-                <span className="text-sm font-extrabold text-foreground bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 px-3 py-1 rounded-full">
+                <span className="text-sm font-semibold text-foreground bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 px-3 py-1 rounded-full">
                   {getWorkingHours(selectedAttendance.clock_in, selectedAttendance.clock_out) || '-'}
                 </span>
               </div>

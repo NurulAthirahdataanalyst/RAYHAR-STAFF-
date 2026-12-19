@@ -460,7 +460,7 @@ export default function PresenceFeed({ isCollapsed = false }: PresenceFeedProps)
   return (
     <Card className="bg-card/40 backdrop-blur-md rounded-[20px] shadow-[0_2px_12px_rgba(0,0,0,0.06)] border border-white/20 dark:border-white/5 flex flex-col h-full max-h-[500px]">
       <CardHeader className="pb-3 border-b border-border/40">
-        <CardTitle className="text-sm font-black text-foreground flex items-center justify-between">
+        <CardTitle className="section-title text-foreground flex items-center justify-between">
           <span className="flex items-center gap-2">
             Presence Feed
             <span className="relative flex h-2 w-2">

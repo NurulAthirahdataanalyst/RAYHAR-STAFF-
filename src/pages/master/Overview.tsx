@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import PageActions from "@/components/layout/PageActions";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 
 // Convert any string to Proper Case (title case), e.g. "SEPANG" -> "Sepang"
 function toProperCase(str: string): string {
@@ -244,7 +245,7 @@ export default function MasterOverview() {
       <PageActions>
         <div className="flex items-center gap-3">
           {lastSynced && (
-            <span className="text-[10px] font-black text-foreground/60 uppercase tracking-wider bg-muted/40 p-2 rounded-xl border border-border/50">
+            <span className="text-[10px] font-bold text-foreground/60 uppercase tracking-wider bg-muted/40 p-2 rounded-xl border border-border/50">
               Synced: {lastSynced.toLocaleTimeString("en-US")}
             </span>
           )}
@@ -287,10 +288,10 @@ export default function MasterOverview() {
               <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-pink-500" />
               <CardContent className="p-6 flex items-center justify-between gap-4">
                 <div className="space-y-1.5 min-w-0 flex-1">
-                  <span className="text-[10px] font-black text-pink-700 dark:text-pink-400 uppercase tracking-widest block whitespace-normal break-words leading-tight">Branches</span>
+                  <span className="text-[10px] font-bold text-pink-700 dark:text-pink-400 uppercase tracking-widest block whitespace-normal break-words leading-tight">Branches</span>
                   <div className="flex items-baseline gap-2 flex-wrap">
                     <span className="text-3xl font-black text-pink-600 dark:text-pink-400">{totalBranches}</span>
-                    <span className="text-[9px] font-black text-pink-700 dark:text-pink-300 bg-pink-500/10 dark:bg-pink-500/20 border border-pink-500/20 rounded-md px-2 py-0.5 whitespace-nowrap">Active Branches</span>
+                    <span className="text-[9px] font-semibold text-pink-700 dark:text-pink-300 bg-pink-500/10 dark:bg-pink-500/20 border border-pink-500/20 rounded-md px-2 py-0.5 whitespace-nowrap">Active Branches</span>
                   </div>
                   <p className="text-[9px] text-pink-800/60 dark:text-pink-400/60 font-semibold uppercase tracking-wider">Regional Offices & Outlets</p>
                 </div>
@@ -305,10 +306,10 @@ export default function MasterOverview() {
               <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-500" />
               <CardContent className="p-6 flex items-center justify-between gap-4">
                 <div className="space-y-1.5 min-w-0 flex-1">
-                  <span className="text-[10px] font-black text-blue-700 dark:text-blue-400 uppercase tracking-widest block whitespace-normal break-words leading-tight">Departments</span>
+                  <span className="text-[10px] font-bold text-blue-700 dark:text-blue-400 uppercase tracking-widest block whitespace-normal break-words leading-tight">Departments</span>
                   <div className="flex items-baseline gap-2 flex-wrap">
                     <span className="text-3xl font-black text-blue-600 dark:text-blue-400">{totalDepartments}</span>
-                    <span className="text-[9px] font-black text-blue-700 dark:text-blue-300 bg-blue-500/10 dark:bg-blue-500/20 border border-blue-500/20 rounded-md px-2 py-0.5 whitespace-nowrap">Active Units</span>
+                    <span className="text-[9px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-500/10 dark:bg-blue-500/20 border border-blue-500/20 rounded-md px-2 py-0.5 whitespace-nowrap">Active Units</span>
                   </div>
                   <p className="text-[9px] text-blue-800/60 dark:text-blue-400/60 font-semibold uppercase tracking-wider">Organizational Segments</p>
                 </div>
@@ -325,7 +326,7 @@ export default function MasterOverview() {
                 
                 {/* Top: TOTAL STAFF / USERS */}
                 <div>
-                  <span className="text-[10px] font-black text-[#942392] dark:text-purple-400 uppercase tracking-widest block mb-1 leading-tight">Total Staff / Users</span>
+                  <span className="text-[10px] font-bold text-[#942392] dark:text-purple-400 uppercase tracking-widest block mb-1 leading-tight">Total Staff / Users</span>
                   <div className="flex items-baseline gap-2">
                     <span className="text-3xl font-black text-[#942392] dark:text-purple-400">{totalUsers}</span>
                     <span className="text-[10px] font-bold text-[#942392]/70 dark:text-purple-400/70 uppercase">Total Users</span>
@@ -337,14 +338,14 @@ export default function MasterOverview() {
                   <div className="flex-1 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-2 flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                     <div className="flex flex-col leading-none">
-                      <span className="text-sm font-black text-emerald-600 dark:text-emerald-400">{activeUsers}</span>
+                      <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">{activeUsers}</span>
                       <span className="text-[8px] font-bold text-emerald-600/70 dark:text-emerald-400/70 uppercase tracking-wider">Active</span>
                     </div>
                   </div>
                   <div className="flex-1 bg-slate-500/10 border border-slate-500/20 rounded-xl p-2 flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
                     <div className="flex flex-col leading-none">
-                      <span className="text-sm font-black text-slate-600 dark:text-slate-300">{inactiveUsers}</span>
+                      <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">{inactiveUsers}</span>
                       <span className="text-[8px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Inactive</span>
                     </div>
                   </div>
@@ -354,9 +355,9 @@ export default function MasterOverview() {
 
                 {/* Bottom: ACCESS LICENSES */}
                 <div>
-                  <span className="text-[9px] font-black text-[#942392] dark:text-purple-400 uppercase tracking-widest block mb-1">Access Licenses Provisioned</span>
+                  <span className="text-[9px] font-bold text-[#942392] dark:text-purple-400 uppercase tracking-widest block mb-1">Access Licenses Provisioned</span>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-foreground">{totalUsers} / {totalUsers}</span>
+                    <span className="text-xs font-semibold text-foreground">{totalUsers} / {totalUsers}</span>
                     <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                       <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       Fully Provisioned
@@ -372,10 +373,10 @@ export default function MasterOverview() {
               <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-500" />
               <CardContent className="p-6 flex items-center justify-between gap-4">
                 <div className="space-y-1.5 min-w-0 flex-1">
-                  <span className="text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-widest block whitespace-normal break-words leading-tight">Leadership Coverage</span>
+                  <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-widest block whitespace-normal break-words leading-tight">Leadership Coverage</span>
                   <div className="flex items-baseline gap-2 flex-wrap">
                     <span className="text-3xl font-black text-amber-600 dark:text-amber-400">{hodCoveragePct}%</span>
-                    <span className="text-[9px] font-black text-amber-700 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 rounded-md px-2 py-0.5 whitespace-nowrap">{departmentsWithHOD} depts with HOD</span>
+                    <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 rounded-md px-2 py-0.5 whitespace-nowrap">{departmentsWithHOD} depts with HOD</span>
                   </div>
                   <p className="text-[9px] text-amber-800/60 dark:text-amber-400/60 font-semibold uppercase tracking-wider">HOD mapping efficiency</p>
                 </div>
@@ -390,10 +391,10 @@ export default function MasterOverview() {
               <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-emerald-500" />
               <CardContent className="p-6 flex items-center justify-between gap-4">
                 <div className="space-y-1.5 min-w-0 flex-1">
-                  <span className="text-[10px] font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-widest block whitespace-normal break-words leading-tight">Directory Integrity</span>
+                  <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest block whitespace-normal break-words leading-tight">Directory Integrity</span>
                   <div className="flex items-baseline gap-2 flex-wrap">
                     <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400">100%</span>
-                    <span className="text-[9px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20 rounded-md px-2 py-0.5 whitespace-nowrap">Healthy</span>
+                    <span className="text-[9px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20 rounded-md px-2 py-0.5 whitespace-nowrap">Healthy</span>
                   </div>
                   <p className="text-[9px] text-emerald-800/60 dark:text-emerald-400/60 font-semibold uppercase tracking-wider">Zero unresolved references</p>
                 </div>
@@ -416,7 +417,7 @@ export default function MasterOverview() {
                       <Building2 className="w-5 h-5" />
                     </div>
                     <div>
-                      <CardTitle className="text-sm sm:text-base font-black text-blue-900 dark:text-blue-100 uppercase tracking-tight">Departments Directory</CardTitle>
+                      <CardTitle className="text-blue-900 dark:text-blue-100 uppercase tracking-tight">Departments Directory</CardTitle>
                       <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-blue-800/60 dark:text-blue-200/60">Corporate structural nodes and allocation</CardDescription>
                     </div>
                   </div>
@@ -434,8 +435,8 @@ export default function MasterOverview() {
                         return (
                           <div key={d.name} className="space-y-1">
                             <div className="flex justify-between text-xs">
-                              <span className="font-black text-foreground">{d.name}</span>
-                              <span className="font-black text-foreground">{d.count} Staff ({pct}%)</span>
+                              <span className="font-semibold text-foreground">{d.name}</span>
+                              <span className="font-semibold text-foreground">{d.count} Staff ({pct}%)</span>
                             </div>
                             <div className="h-2 w-full rounded-full bg-muted/40 overflow-hidden">
                               <div className="h-full bg-blue-500 rounded-full" style={{ width: `${pct}%` }} />
@@ -467,7 +468,7 @@ export default function MasterOverview() {
                       <Users className="w-5 h-5" />
                     </div>
                     <div>
-                      <CardTitle className="text-sm sm:text-base font-black text-purple-900 dark:text-purple-100 uppercase tracking-tight">System User Directory</CardTitle>
+                      <CardTitle className="text-purple-900 dark:text-purple-100 uppercase tracking-tight">System User Directory</CardTitle>
                       <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-purple-800/60 dark:text-purple-200/60">Credentials & active security profiles</CardDescription>
                     </div>
                   </div>
@@ -488,8 +489,8 @@ export default function MasterOverview() {
                       ].map((item) => (
                         <div key={item.label} className="bg-muted/30 border border-border/40 p-3 rounded-xl flex items-center justify-between">
                           <div>
-                            <p className="text-[8px] font-black text-foreground uppercase tracking-wider">{item.label}</p>
-                            <p className="text-lg font-black text-foreground leading-none mt-1">{item.value}</p>
+                            <p className="text-[8px] font-bold text-foreground uppercase tracking-wider">{item.label}</p>
+                            <p className="text-lg font-semibold text-foreground leading-none mt-1">{item.value}</p>
                           </div>
                           <div className={`w-8 h-8 rounded-lg bg-white dark:bg-black/20 flex items-center justify-center ${item.color}`}>
                             <item.icon className="w-4 h-4" />
@@ -520,7 +521,7 @@ export default function MasterOverview() {
                       <MapPin className="w-5 h-5" />
                     </div>
                     <div>
-                      <CardTitle className="text-sm sm:text-base font-black text-pink-900 dark:text-pink-100 uppercase tracking-tight">Branches Directory</CardTitle>
+                      <CardTitle className="text-pink-900 dark:text-pink-100 uppercase tracking-tight">Branches Directory</CardTitle>
                       <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-pink-800/60 dark:text-pink-200/60">Regional network configuration</CardDescription>
                     </div>
                   </div>
@@ -538,8 +539,8 @@ export default function MasterOverview() {
                         return (
                           <div key={branchName} className="space-y-1">
                             <div className="flex justify-between text-xs">
-                              <span className="font-black text-foreground">{branchName}</span>
-                              <span className="font-black text-foreground">{count} Staff ({pct}%)</span>
+                              <span className="font-semibold text-foreground">{branchName}</span>
+                              <span className="font-semibold text-foreground">{count} Staff ({pct}%)</span>
                             </div>
                             <div className="h-2 w-full rounded-full bg-muted/40 overflow-hidden">
                               <div className="h-full bg-pink-500 rounded-full" style={{ width: `${pct}%` }} />
@@ -569,7 +570,7 @@ export default function MasterOverview() {
             {/* DATABASE HEALTH & DIAGNOSTICS */}
             <Card className="xl:col-span-1 border-none shadow-sm bg-card/60 backdrop-blur-md rounded-[28px] overflow-hidden">
               <CardHeader className="pb-4 border-b border-border/40">
-                <CardTitle className="text-sm sm:text-base font-black flex items-center gap-3 text-foreground uppercase tracking-tight">
+                <CardTitle className="flex items-center gap-3 text-foreground uppercase tracking-tight">
                   <div className="p-2 bg-emerald-500/10 rounded-xl">
                     <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                   </div>
@@ -590,7 +591,7 @@ export default function MasterOverview() {
                       </div>
                       <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 mt-2">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span className="text-[9px] font-black tracking-widest uppercase">{log.status}</span>
+                        <span className="text-[9px] font-bold tracking-widest uppercase">{log.status}</span>
                       </div>
                     </div>
                   ))}
@@ -607,7 +608,7 @@ export default function MasterOverview() {
                       <MapPin className="w-5 h-5" />
                     </div>
                     <div>
-                      <CardTitle className="text-sm sm:text-base font-black text-amber-900 dark:text-amber-100 uppercase tracking-tight">Attendance Assignment</CardTitle>
+                      <CardTitle className="text-amber-900 dark:text-amber-100 uppercase tracking-tight">Attendance Assignment</CardTitle>
                       <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-amber-800/60 dark:text-amber-200/60">Temporary Branch Assignment</CardDescription>
                     </div>
                   </div>
@@ -644,15 +645,15 @@ export default function MasterOverview() {
                             <div className="flex items-start gap-2 flex-1 min-w-0">
                               <Users className="w-3.5 h-3.5 text-foreground shrink-0 mt-0.5" />
                               <div className="flex flex-col gap-0.5 min-w-0">
-                                <span className="text-xs font-black text-foreground break-words leading-tight">{a.name}</span>
+                                <span className="text-xs font-semibold text-foreground break-words leading-tight">{a.name}</span>
                                 {isUpcoming && (
-                                  <span className="self-start text-[8px] font-black tracking-widest uppercase bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-sm dark:bg-amber-500/20 dark:text-amber-300">
+                                  <span className="self-start text-[8px] font-bold tracking-widest uppercase bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-sm dark:bg-amber-500/20 dark:text-amber-300">
                                     Upcoming
                                   </span>
                                 )}
                               </div>
                             </div>
-                            <div className="flex items-center gap-1.5 text-[10px] font-black tracking-widest text-foreground bg-muted/50 px-2 py-1 rounded-md shrink-0">
+                            <div className="flex items-center gap-1.5 text-[10px] font-semibold tracking-widest text-foreground bg-muted/50 px-2 py-1 rounded-md shrink-0">
                               <span>{a.primary_branch}</span>
                               <span>→</span>
                               <span className="text-amber-600 dark:text-[#ffff00]">{a.temp_branch}</span>
@@ -692,7 +693,7 @@ export default function MasterOverview() {
           </DialogHeader>
           <div className="space-y-4 pt-4">
             <div>
-              <Label className="text-xs font-bold uppercase tracking-widest text-foreground">Employee</Label>
+              <Label className="text-xs font-semibold uppercase tracking-widest text-foreground">Employee</Label>
               <Select value={assignForm.user_id} onValueChange={(val) => setAssignForm({...assignForm, user_id: val})}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select Employee" />
@@ -705,7 +706,7 @@ export default function MasterOverview() {
               </Select>
             </div>
             <div>
-              <Label className="text-xs font-bold uppercase tracking-widest text-foreground">Target Branch</Label>
+              <Label className="text-xs font-semibold uppercase tracking-widest text-foreground">Target Branch</Label>
               <Select value={assignForm.location} onValueChange={(val) => setAssignForm({...assignForm, location: val})}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select Branch" />
@@ -719,12 +720,12 @@ export default function MasterOverview() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="text-xs font-bold uppercase tracking-widest text-foreground">Start Date</Label>
-                <Input type="date" value={assignForm.start_date} onChange={e => setAssignForm({...assignForm, start_date: e.target.value})} />
+                <Label className="text-xs font-semibold text-foreground">Start Date</Label>
+                <CustomDatePicker value={assignForm.start_date} onChange={(val) => setAssignForm({...assignForm, start_date: val})} className="w-full" />
               </div>
               <div>
-                <Label className="text-xs font-bold uppercase tracking-widest text-foreground">End Date</Label>
-                <Input type="date" value={assignForm.end_date} onChange={e => setAssignForm({...assignForm, end_date: e.target.value})} />
+                <Label className="text-xs font-semibold text-foreground">End Date</Label>
+                <CustomDatePicker value={assignForm.end_date} onChange={(val) => setAssignForm({...assignForm, end_date: val})} minDate={assignForm.start_date} className="w-full" />
               </div>
             </div>
             <div className="flex gap-3">

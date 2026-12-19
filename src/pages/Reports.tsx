@@ -572,13 +572,13 @@ export default function Reports() {
               {/* Generator Settings Form */}
               <Card className="border-none shadow-sm bg-card/60 backdrop-blur-md rounded-[28px] lg:col-span-2 p-4 space-y-4 hover:-translate-y-1 hover:shadow-lg transition-all duration-300">
                 <div>
-                  <h3 className="text-base sm:text-lg font-black text-foreground uppercase tracking-tight">Configure Analytical Report</h3>
+                  <h3 className="text-base sm:text-lg font-bold text-foreground uppercase tracking-tight">Configure Analytical Report</h3>
                   <p className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider">Generate targeted PDF/CSV datasets compiled directly from live database logs</p>
                 </div>
 
                 {/* 1. Report Type Selection */}
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black text-foreground uppercase tracking-widest">1. Report Type Selection</span>
+                  <span className="text-[10px] font-bold text-foreground uppercase tracking-widest">1. Report Type Selection</span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <button
                       type="button"
@@ -595,7 +595,7 @@ export default function Reports() {
                         }`}>
                           <Clock className="w-5 h-5" />
                         </div>
-                        <span className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">Attendance Trends</span>
+                        <span className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">Attendance Trends</span>
                       </div>
                       <hr className="border-border/50 dark:border-slate-800 my-2.5 w-full" />
                       <span className="text-[10px] font-medium leading-normal text-foreground dark:text-slate-300">Clock-in, late check audits, and raw timelines</span>
@@ -616,7 +616,7 @@ export default function Reports() {
                         }`}>
                           <PieChart className="w-5 h-5" />
                         </div>
-                        <span className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">Leave Utilization</span>
+                        <span className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">Leave Utilization</span>
                       </div>
                       <hr className="border-border/50 dark:border-slate-800 my-2.5 w-full" />
                       <span className="text-[10px] font-medium leading-normal text-foreground dark:text-slate-300">Department utilization rates and absence charts</span>
@@ -637,7 +637,7 @@ export default function Reports() {
                         }`}>
                           <Briefcase className="w-5 h-5" />
                         </div>
-                        <span className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">Outstation Assignment</span>
+                        <span className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">Outstation Assignment</span>
                       </div>
                       <hr className="border-border/50 dark:border-slate-800 my-2.5 w-full" />
                       <span className="text-[10px] font-medium leading-normal text-foreground dark:text-slate-300">Official business travel and assignment activities</span>
@@ -658,7 +658,7 @@ export default function Reports() {
                         }`}>
                           <Building2 className="w-5 h-5" />
                         </div>
-                        <span className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">Company Leave Calendar</span>
+                        <span className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">Company Leave Calendar</span>
                       </div>
                       <hr className="border-border/50 dark:border-slate-800 my-2.5 w-full" />
                       <span className="text-[10px] font-medium leading-normal text-foreground dark:text-slate-300">Corporate holidays and organization-wide leave schedule</span>
@@ -668,7 +668,7 @@ export default function Reports() {
 
                 {/* 2. Scope Select */}
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black text-foreground uppercase tracking-widest">2. Scope Selection</span>
+                  <span className="text-[10px] font-bold text-foreground uppercase tracking-widest">2. Scope Selection</span>
 
                   {/* Informational Scope Badge for Own Data Only */}
                   {isOwnDataOnly && (
@@ -678,7 +678,7 @@ export default function Reports() {
                           <ShieldCheck className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                             <span>Authorization Scope: Own Data Only</span>
                             <Badge variant="outline" className="text-[8px] border-emerald-500/30 text-emerald-600 bg-emerald-100/50 dark:bg-emerald-900/30 font-black uppercase px-1.5 py-0">
                               Self
@@ -698,7 +698,7 @@ export default function Reports() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <Building2 className="w-4 h-4 text-[#942392]" />
-                          <span className="text-[10px] font-black text-foreground uppercase tracking-widest">
+                          <span className="text-[10px] font-bold text-foreground uppercase tracking-widest">
                             Company Scope Filter
                           </span>
                           <span className="text-[9px] text-muted-foreground font-semibold hidden sm:inline">
@@ -742,7 +742,7 @@ export default function Reports() {
                             color="#ffffff"
                             size={16}
                           />
-                          <span className="text-[10px] uppercase tracking-wider font-black">All Companies</span>
+                          <span className="text-[10px] uppercase tracking-wider font-bold">All Companies</span>
                           <span className={`text-[9px] px-1.5 py-0.5 rounded-md font-black ${
                             companies && selectedCompanyIds.length === companies.length
                               ? "bg-white/20 text-white"
@@ -780,7 +780,7 @@ export default function Reports() {
                                 color="#942392"
                                 size={16}
                               />
-                              <span className="text-[10px] uppercase tracking-wider font-black">{comp.company_name}</span>
+                              <span className="text-[10px] uppercase tracking-wider font-bold">{comp.company_name}</span>
                               <Badge 
                                 variant="outline" 
                                 className={`text-[8px] font-black uppercase tracking-wider px-1.5 py-0 h-4 border ${
@@ -802,23 +802,23 @@ export default function Reports() {
                     {/* Branch Selection or Locked Branch */}
                     {isOwnDataOnly ? (
                       <div className="space-y-1.5 min-w-0">
-                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Branch Location</label>
-                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-black uppercase tracking-wider rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 shadow-xs">
+                        <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Branch Location</label>
+                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 shadow-xs">
                           <span className="min-w-0 flex-1 truncate">{userBranch || "Not Assigned"}</span>
                           <Badge variant="outline" className="shrink-0 text-[8px] border-emerald-500/40 text-emerald-600 font-black uppercase tracking-wider">Locked</Badge>
                         </div>
                       </div>
                     ) : (isBranchOnly || isBranchLeader) ? (
                       <div className="space-y-1.5 min-w-0">
-                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Branch Location</label>
-                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-black uppercase tracking-wider rounded-xl border border-[#942392]/30 bg-[#942392]/5 text-[#942392] shadow-xs">
+                        <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Branch Location</label>
+                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider rounded-xl border border-[#942392]/30 bg-[#942392]/5 text-[#942392] shadow-xs">
                           <span className="min-w-0 flex-1 truncate">{userBranch || "Not Assigned"}</span>
                           <Badge variant="outline" className="shrink-0 text-[8px] border-[#942392]/40 text-[#942392] font-black uppercase tracking-wider">Locked</Badge>
                         </div>
                       </div>
                     ) : (
                       <div className="space-y-1.5 min-w-0">
-                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Branch Location</label>
+                        <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Branch Location</label>
                         <Select value={generatorBranch} onValueChange={setGeneratorBranch}>
                           <SelectTrigger className="w-full h-11 text-xs font-black uppercase tracking-widest rounded-xl border-border bg-background/30">
                             <SelectValue placeholder="All Branches" />
@@ -838,23 +838,23 @@ export default function Reports() {
                     {/* Department Selection or Locked Department */}
                     {isOwnDataOnly ? (
                       <div className="space-y-1.5 min-w-0">
-                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Department</label>
-                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-black uppercase tracking-wider rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 shadow-xs">
+                        <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Department</label>
+                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 shadow-xs">
                           <span className="min-w-0 flex-1 truncate">{userDepartment || "Not Assigned"}</span>
                           <Badge variant="outline" className="shrink-0 text-[8px] border-emerald-500/40 text-emerald-600 font-black uppercase tracking-wider">Locked</Badge>
                         </div>
                       </div>
                     ) : isHOD ? (
                       <div className="space-y-1.5 min-w-0">
-                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Department</label>
-                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-black uppercase tracking-wider rounded-xl border border-[#942392]/30 bg-[#942392]/5 text-[#942392] shadow-xs">
+                        <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Department</label>
+                        <div className="w-full h-11 px-3.5 flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider rounded-xl border border-[#942392]/30 bg-[#942392]/5 text-[#942392] shadow-xs">
                           <span className="min-w-0 flex-1 truncate">{userDepartment || "Not Assigned"}</span>
                           <Badge variant="outline" className="shrink-0 text-[8px] border-[#942392]/40 text-[#942392] font-black uppercase tracking-wider">Locked</Badge>
                         </div>
                       </div>
                     ) : (
                       <div className="space-y-1.5 min-w-0">
-                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Department</label>
+                        <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Department</label>
                         <Select value={generatorDept} onValueChange={setGeneratorDept}>
                           <SelectTrigger className="w-full h-11 text-xs font-black uppercase tracking-widest rounded-xl border-border bg-background/30">
                             <SelectValue placeholder="All Departments" />
@@ -873,7 +873,7 @@ export default function Reports() {
 
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center justify-between">
-                        <label className="text-[9px] font-black text-foreground uppercase tracking-widest">Period</label>
+                        <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Period</label>
                         <div className="flex items-center bg-white dark:bg-slate-900 rounded-full p-1 border border-slate-200 dark:border-slate-800 shadow-sm gap-0.5">
                           <button 
                             type="button"
@@ -915,7 +915,7 @@ export default function Reports() {
 
                 {/* 3. Export Format */}
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black text-foreground uppercase tracking-widest">3. Export Format</span>
+                  <span className="text-[10px] font-bold text-foreground uppercase tracking-widest">3. Export Format</span>
                   <div className="grid grid-cols-3 gap-3">
                     <button
                       type="button"
@@ -966,11 +966,11 @@ export default function Reports() {
 
                 {/* Counter Display */}
                 <div className="bg-muted/30 dark:bg-slate-900/60 border border-border/40 dark:border-slate-800 rounded-2xl p-5 text-center flex flex-col gap-1 items-center justify-center select-none shadow-inner">
-                  <span className="text-[9px] font-black text-foreground dark:text-slate-300 uppercase tracking-widest">Live Compiled Dataset</span>
+                  <span className="text-[9px] font-bold text-foreground dark:text-slate-300 uppercase tracking-widest">Live Compiled Dataset</span>
                   <span className="text-3xl font-black text-[#942392] dark:text-fuchsia-300 font-mono mt-1 drop-shadow-sm">
                     {previewCount.toLocaleString()} Records
                   </span>
-                  <span className="text-[8px] font-black text-emerald-500 uppercase tracking-widest mt-1 flex items-center gap-1.5 animate-pulse">
+                  <span className="text-[8px] font-bold text-emerald-500 uppercase tracking-widest mt-1 flex items-center gap-1.5 animate-pulse">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     Synced Live via Database
                   </span>
@@ -978,12 +978,12 @@ export default function Reports() {
 
                 {/* Active Scope Summary */}
                 <div className="space-y-2">
-                  <span className="text-[9px] font-black text-foreground uppercase tracking-widest">Active Scope Preview</span>
+                  <span className="text-[9px] font-bold text-foreground uppercase tracking-widest">Active Scope Preview</span>
                   <div className="bg-background/40 border border-border/40 rounded-xl p-3 space-y-2 text-xs">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-bold text-muted-foreground uppercase text-[9px]">Scope:</span>
                       <span className="inline-flex items-center gap-1">
-                        <span className="font-black text-[11px] text-foreground">{effectiveScope}</span>
+                        <span className="font-semibold text-[11px] text-foreground">{effectiveScope}</span>
                         <Badge variant="outline" className={`text-[8px] font-black uppercase tracking-wider px-1.5 py-0 h-4 border ${
                           isOwnDataOnly ? "border-emerald-500/30 text-emerald-600 bg-emerald-50/50" :
                           isBranchOnly ? "border-amber-500/30 text-amber-700 bg-amber-50/50" :
@@ -997,12 +997,12 @@ export default function Reports() {
                     {isOwnDataOnly && (
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-bold text-muted-foreground uppercase text-[9px]">Staff:</span>
-                        <span className="font-black text-foreground text-right truncate max-w-[150px]">{userName || "Yourself"}</span>
+                        <span className="font-semibold text-foreground text-right truncate max-w-[150px]">{userName || "Yourself"}</span>
                       </div>
                     )}
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-bold text-muted-foreground uppercase text-[9px]">Company:</span>
-                      <span className="font-black text-[#942392] dark:text-fuchsia-300 text-right truncate max-w-[150px]">
+                      <span className="font-semibold text-[#942392] dark:text-fuchsia-300 text-right truncate max-w-[150px]">
                         {isParentGroup
                           ? (companies && selectedCompanyIds.length === companies.length && companies.length > 0
                               ? "ALL COMPANIES (" + companies.length + ")"

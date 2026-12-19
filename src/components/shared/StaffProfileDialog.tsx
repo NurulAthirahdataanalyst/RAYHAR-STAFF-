@@ -2,6 +2,7 @@ import profileSkyBanner from "@/assets/profile-sky-banner.png";
 import { UserAvatar, getSavedAvatar } from "@/utils/avatarUtils";
 import { AvatarPickerModal } from "@/components/profile/AvatarPickerModal";
 import { CustomTimePicker } from "@/components/ui/custom-time-picker";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { sanitizeUrl, safeFileUrl, downloadUploadedFile, getMcAttachmentUrl, preloadImage, isPdfUrl } from '@/utils/security';
 import { formatBranchName } from '@/utils/branchUtils';
 import { MonthPicker } from '@/components/shared/MonthPicker';
@@ -2194,12 +2195,12 @@ export function StaffProfileDialog({
   
                               <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                  <Label className="text-xs print:text-[11px] font-bold text-foreground uppercase">Start Date</Label>
-                                  <Input type="date" value={tempAssignment.start_date} onChange={(e) => setTempAssignment({...tempAssignment, start_date: e.target.value})} />
+                                  <Label className="text-xs print:text-[11px] font-semibold text-foreground">Start Date</Label>
+                                  <CustomDatePicker value={tempAssignment.start_date} onChange={(val) => setTempAssignment({...tempAssignment, start_date: val})} className="w-full" />
                                 </div>
                                 <div>
-                                  <Label className="text-xs print:text-[11px] font-bold text-foreground uppercase">End Date</Label>
-                                  <Input type="date" value={tempAssignment.end_date} onChange={(e) => setTempAssignment({...tempAssignment, end_date: e.target.value})} />
+                                  <Label className="text-xs print:text-[11px] font-semibold text-foreground">End Date</Label>
+                                  <CustomDatePicker value={tempAssignment.end_date} onChange={(val) => setTempAssignment({...tempAssignment, end_date: val})} minDate={tempAssignment.start_date} className="w-full" />
                                 </div>
                               </div>
                               

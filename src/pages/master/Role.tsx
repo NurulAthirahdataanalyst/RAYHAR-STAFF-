@@ -670,7 +670,7 @@ export default function Role() {
             onClick={() => navigate("/master")}
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="text-[10px] font-black uppercase tracking-widest">
+            <span className="text-[10px] font-bold uppercase tracking-widest">
               Back to Employee Management
             </span>
           </Button>
@@ -712,7 +712,7 @@ export default function Role() {
               <YearPopover
                 year={selectedYear}
                 onSelectYear={setSelectedYear}
-                className="w-[calc(50%-0.25rem)] sm:w-[120px] shrink-0 h-9"
+                className="w-[calc(50%-0.25rem)] sm:w-[120px] shrink-0"
               />
 
               {/* Type Filter */}
@@ -788,18 +788,18 @@ export default function Role() {
                 {loading ? (
                   Array.from({ length: 5 }).map((_, idx) => (
                     <tr key={idx}>
-                      <td className="px-6 py-4"><Skeleton className={`h-4 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-3.5 w-44 rounded" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-5 w-24 rounded-full" /></td>
-                      <td className="px-6 py-4 text-center"><Skeleton className="h-4 w-10 rounded mx-auto" /></td>
-                      <td className="px-6 py-4 text-center"><Skeleton className="h-5 w-16 rounded-full mx-auto" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-3.5 w-24 rounded" /></td>
-                      <td className="px-6 py-4 text-right"><Skeleton className="h-7 w-20 rounded-lg ml-auto" /></td>
+                      <td className="px-6 py-4 text-sm"><Skeleton className={`h-4 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} /></td>
+                      <td className="px-6 py-4 text-sm"><Skeleton className="h-3.5 w-44 rounded" /></td>
+                      <td className="px-6 py-4 text-sm"><Skeleton className="h-5 w-24 rounded-full" /></td>
+                      <td className="px-6 py-4 text-center text-sm"><Skeleton className="h-4 w-10 rounded mx-auto" /></td>
+                      <td className="px-6 py-4 text-center text-sm"><Skeleton className="h-5 w-16 rounded-full mx-auto" /></td>
+                      <td className="px-6 py-4 text-sm"><Skeleton className="h-3.5 w-24 rounded" /></td>
+                      <td className="px-6 py-4 text-right text-sm"><Skeleton className="h-7 w-20 rounded-lg ml-auto" /></td>
                     </tr>
                   ))
                 ) : filteredRoles.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                    <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground text-sm">
                       No roles matching your criteria.
                     </td>
                   </tr>
@@ -810,7 +810,7 @@ export default function Role() {
                       className="hover:bg-muted/30 transition-colors bg-card group"
                     >
                       {/* Role Name */}
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4 text-sm">
                         <div className="flex items-center gap-2.5">
                           <div className={`p-2 rounded-xl shrink-0 ${
                             r.is_system_role
@@ -824,11 +824,11 @@ export default function Role() {
                             )}
                           </div>
                           <div>
-                            <span className="font-bold text-gray-900 dark:text-gray-100 block">
+                            <span className="font-semibold text-gray-900 dark:text-gray-100 block">
                               {r.name}
                             </span>
                             {r.is_system_role && (
-                              <span className="text-[10px] text-muted-foreground font-medium flex items-center gap-1">
+                              <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
                                 Default System Role
                               </span>
                             )}
@@ -837,12 +837,12 @@ export default function Role() {
                       </td>
 
                       {/* Description */}
-                      <td className="px-6 py-4 max-w-xs truncate text-xs text-muted-foreground font-medium" title={r.description}>
+                      <td className="px-6 py-4 max-w-xs truncate text-sm text-muted-foreground font-medium" title={r.description}>
                         {r.description || "—"}
                       </td>
 
                       {/* Total Users */}
-                      <td className="px-6 py-4 text-center">
+                      <td className="px-6 py-4 text-center text-sm">
                         <button
                           onClick={() => handleViewRoleUsers(r)}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-[#942392]/10 hover:text-[#942392] transition-colors"
@@ -854,15 +854,15 @@ export default function Role() {
                       </td>
 
                       {/* Role Type & Scope */}
-                      <td className="px-6 py-4 text-center">
+                      <td className="px-6 py-4 text-center text-sm">
                         <div className="flex flex-col items-center gap-1">
                           {r.is_system_role ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] tracking-wider font-extrabold uppercase rounded-full border bg-purple-50 text-[#942392] border-purple-200 dark:bg-purple-950/30 dark:border-purple-800">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] tracking-wider font-bold uppercase rounded-full border bg-purple-50 text-[#942392] border-purple-200 dark:bg-purple-950/30 dark:border-purple-800">
                               <Lock className="w-3 h-3" />
                               System
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] tracking-wider font-extrabold uppercase rounded-full border bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/30 dark:border-blue-800">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] tracking-wider font-bold uppercase rounded-full border bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/30 dark:border-blue-800">
                               Custom
                             </span>
                           )}
@@ -890,20 +890,20 @@ export default function Role() {
                       </td>
 
                       {/* Status */}
-                      <td className="px-6 py-4 text-center">
+                      <td className="px-6 py-4 text-center text-sm">
                         {r.status === "Active" ? (
-                          <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border bg-green-50 text-green-600 border-green-200 dark:bg-green-500/10 dark:border-green-500/20">
+                          <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-bold uppercase rounded-full border bg-green-50 text-green-600 border-green-200 dark:bg-green-500/10 dark:border-green-500/20">
                             Active
                           </span>
                         ) : (
-                          <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-500/10 dark:border-rose-500/20">
+                          <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-bold uppercase rounded-full border bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-500/10 dark:border-rose-500/20">
                             Inactive
                           </span>
                         )}
                       </td>
 
                       {/* Created Date */}
-                      <td className="px-6 py-4 text-xs text-muted-foreground font-medium">
+                      <td className="px-6 py-4 text-sm text-muted-foreground font-medium">
                         {new Date(r.created_at).toLocaleDateString("en-GB", {
                           day: "2-digit",
                           month: "short",
@@ -912,7 +912,7 @@ export default function Role() {
                       </td>
 
                       {/* Actions */}
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-6 py-4 text-right text-sm">
                         {r.is_system_role ? (
                           <Button
                             variant="outline"
@@ -1015,7 +1015,7 @@ export default function Role() {
                   )}
                 </div>
                 <div>
-                  <DialogTitle className="text-lg sm:text-xl font-black uppercase tracking-tight text-white m-0">
+                  <DialogTitle className="text-lg sm:text-xl font-bold uppercase tracking-tight text-white m-0">
                     {formMode === "add" && "Create New Custom Role"}
                     {formMode === "edit" && `Edit Role: ${formName}`}
                     {formMode === "duplicate" && `Duplicate Role: ${formName}`}
@@ -1059,7 +1059,7 @@ export default function Role() {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 p-4 rounded-xl bg-muted/20 border border-border/50">
               {/* Role Name */}
               <div className="space-y-1.5">
-                <Label htmlFor="form-role-name" className="text-xs font-black uppercase tracking-wider text-black dark:text-white">
+                <Label htmlFor="form-role-name" className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white">
                   Role Name <span className="text-rose-500">*</span>
                 </Label>
                 <Input
@@ -1074,7 +1074,7 @@ export default function Role() {
 
               {/* Status */}
               <div className="space-y-1.5">
-                <Label htmlFor="form-status" className="text-xs font-black uppercase tracking-wider text-black dark:text-white">
+                <Label htmlFor="form-status" className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white">
                   Status
                 </Label>
                 <Select
@@ -1096,7 +1096,7 @@ export default function Role() {
               {formMode !== "view" && (
                 <div className="p-3.5 rounded-xl border border-purple-200/80 dark:border-purple-800/50 bg-purple-50/50 dark:bg-purple-950/20 sm:col-span-2 md:col-span-3 space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-black uppercase tracking-wider text-[#942392] flex items-center gap-1.5">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-[#942392] flex items-center gap-1.5">
                       <Sparkles className="w-4 h-4 text-[#942392]" />
                       <span>Copy Permission From</span>
                     </Label>
@@ -1108,7 +1108,7 @@ export default function Role() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* Company Selector */}
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                      <Label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                         <Building2 className="w-3.5 h-3.5 text-[#942392]" />
                         <span>Company:</span>
                       </Label>
@@ -1142,7 +1142,7 @@ export default function Role() {
 
                     {/* Role Selector with Icons */}
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                      <Label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                         <Shield className="w-3.5 h-3.5 text-[#942392]" />
                         <span>Role:</span>
                       </Label>
@@ -1189,7 +1189,7 @@ export default function Role() {
 
               {/* Description */}
               <div className="space-y-1.5 sm:col-span-2 md:col-span-3">
-                <Label htmlFor="form-desc" className="text-xs font-black uppercase tracking-wider text-black dark:text-white">
+                <Label htmlFor="form-desc" className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white">
                   Role Description
                 </Label>
                 <Textarea
@@ -1257,7 +1257,7 @@ export default function Role() {
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-[#942392]" />
-                    <span className="text-xs font-black uppercase tracking-wider text-black dark:text-white">
+                    <span className="text-xs font-bold uppercase tracking-wider text-black dark:text-white">
                       Authorization Scope
                     </span>
                     <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#942392]/10 text-[#942392] border border-[#942392]/20">
@@ -1283,8 +1283,8 @@ export default function Role() {
                         return (
                           <SelectItem key={s.value} value={s.value} className="py-2.5">
                             <div className="flex flex-col items-start gap-0.5 text-left">
-                              <span className="font-black text-xs text-foreground flex items-center gap-1.5">
-                                <span className="text-[#942392] font-black text-xs leading-none">
+                              <span className="font-semibold text-xs text-foreground flex items-center gap-1.5">
+                                <span className="text-[#942392] font-semibold text-xs leading-none">
                                   {isSelectedScope ? "●" : "○"}
                                 </span>
                                 <span>{s.title}</span>
@@ -1564,7 +1564,7 @@ export default function Role() {
                 <Users className="w-5 h-5 text-white" />
               </div>
               <div className="min-w-0">
-                <DialogTitle className="text-base font-black text-white flex items-center gap-2 m-0 truncate">
+                <DialogTitle className="text-base font-bold text-white flex items-center gap-2 m-0 truncate">
                   <span>Assigned Employees: {selectedRoleForUsers?.name}</span>
                 </DialogTitle>
                 <DialogDescription className="text-white/80 text-xs font-medium m-0 mt-0.5">

@@ -312,8 +312,7 @@ export default function LeaveReports() {
               <CustomDatePicker
                 value={date}
                 onChange={setDate}
-                displayFormat="DD/MM/YYYY"
-                className="h-9 w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0 px-3 font-black uppercase text-[11px] tracking-widest bg-card border-slate-300 dark:border-slate-700"
+                className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0"
               />
             ) : viewType === "month" ? (
               <MonthPicker
@@ -330,7 +329,7 @@ export default function LeaveReports() {
                 className="appearance-none flex items-center justify-between px-3 py-2 bg-card border border-slate-300 dark:border-slate-700 text-foreground text-[11px] font-black rounded-md shadow-sm outline-none cursor-pointer uppercase tracking-widest h-9 w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0"
               />
             ) : (
-              <YearPopover year={selectedYear} onSelectYear={setSelectedYear} className="flex items-center justify-between h-9 px-3 text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-slate-100 bg-card border border-slate-300 dark:border-slate-700 rounded-md shadow-sm w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0" />
+              <YearPopover year={selectedYear} onSelectYear={setSelectedYear} className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0" />
             )}
 
             {/* Leave Type Filter Dropdown */}
@@ -447,7 +446,7 @@ export default function LeaveReports() {
 
         <Card className="border border-gray-200 dark:border-slate-800 rounded-xl shadow-sm">
           <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <CardTitle className="text-lg">Leave Utilisation Log</CardTitle>
+            <CardTitle>Leave Utilisation Log</CardTitle>
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-foreground" />
               <Input
@@ -523,9 +522,9 @@ export default function LeaveReports() {
                           <TableCell>{formatDate(req.end_date)}</TableCell>
                           <TableCell>
                             <div className="inline-flex flex-col items-start gap-0.5">
-                              <span className="font-bold">{formatLeaveBalance(req.days)}</span>
+                              <span className="font-semibold">{formatLeaveBalance(req.days)}</span>
                               {getCompactSessionBadge(req) && (
-                                <span className="px-1.5 py-0 rounded bg-[#942392]/10 text-[#942392] text-[8px] font-black uppercase tracking-wider">
+                                <span className="px-1.5 py-0 rounded bg-[#942392]/10 text-[#942392] text-xs font-semibold uppercase tracking-wider">
                                   {getCompactSessionBadge(req)}
                                 </span>
                               )}

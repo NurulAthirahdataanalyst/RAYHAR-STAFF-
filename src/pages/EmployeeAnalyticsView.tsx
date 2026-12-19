@@ -101,7 +101,7 @@ function PersonalAttendanceAlertCard({
               <AlertCircle className="w-4 h-4 text-white" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-base sm:text-lg font-black text-white leading-tight">
+              <DialogTitle className="text-base sm:text-lg font-bold text-white leading-tight">
                 {modalTitle}
               </DialogTitle>
               <p className="text-xs text-white/90 mt-1 leading-snug">{modalDescription}</p>
@@ -1358,7 +1358,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                   {isLoading ? (
                     <Skeleton className="h-5 w-16 mt-1" />
                   ) : (
-                    <span className="text-sm font-black text-foreground mt-0.5">{totalWorkingDaysPassed} Days</span>
+                    <span className="text-sm font-semibold text-foreground mt-0.5">{totalWorkingDaysPassed} Days</span>
                   )}
                 </div>
                 <div className="p-2.5 bg-slate-50 dark:bg-slate-900/50 border border-border/20 rounded-2xl flex flex-col">
@@ -1366,7 +1366,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                   {isLoading ? (
                     <Skeleton className="h-5 w-14 mt-1" />
                   ) : (
-                    <span className="text-sm font-black text-foreground mt-0.5">
+                    <span className="text-sm font-semibold text-foreground mt-0.5">
                       {presentDays > 0 ? Math.round(((presentDays - lateArrivals) / presentDays) * 100) : 100}%
                     </span>
                   )}
@@ -1400,7 +1400,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                           />
                         </div>
                         <div className="w-16 text-right shrink-0">
-                          <span className="text-xs font-black">{item.value}</span>
+                          <span className="text-xs font-semibold">{item.value}</span>
                           <span className="text-[10px] text-foreground ml-1">({daysInMonth > 0 ? Math.round((item.value / daysInMonth) * 100) : 0}%)</span>
                         </div>
                       </>
@@ -1434,7 +1434,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                 {isLoading ? (
                   <Skeleton className="h-5 w-20 mt-1" />
                 ) : (
-                  <span className="text-sm font-black text-foreground mt-0.5">{mLeaves.length} {mLeaves.length === 1 ? 'Request' : 'Requests'}</span>
+                  <span className="text-sm font-semibold text-foreground mt-0.5">{mLeaves.length} {mLeaves.length === 1 ? 'Request' : 'Requests'}</span>
                 )}
               </div>
               <div className="p-2.5 bg-slate-50 dark:bg-slate-900/50 border border-border/20 rounded-2xl flex flex-col">
@@ -1442,7 +1442,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                 {isLoading ? (
                   <Skeleton className="h-5 w-16 mt-1" />
                 ) : (
-                  <span className="text-sm font-black text-foreground mt-0.5">{formatLeaveDays(leaveBalanceRemaining)} Days</span>
+                  <span className="text-sm font-semibold text-foreground mt-0.5">{formatLeaveDays(leaveBalanceRemaining)} Days</span>
                 )}
               </div>
             </div>
@@ -1493,7 +1493,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                             <div className="bg-card/95 backdrop-blur-md border border-border rounded-xl shadow-xl p-2.5 text-foreground text-xs font-bold flex items-center gap-2">
                               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: data.payload?.color }} />
                               <span>{data.name}:</span>
-                              <span className="font-extrabold">{data.value} {data.value === 1 ? 'Request' : 'Requests'}</span>
+                              <span className="font-semibold">{data.value} {data.value === 1 ? 'Request' : 'Requests'}</span>
                             </div>
                           );
                         }}
@@ -1542,7 +1542,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                     {(isZoneB 
                       ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
                       : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']).map((day, i) => (
-                       <div key={i} className="text-[9px] font-black text-foreground uppercase">{day}</div>
+                       <div key={i} className="text-[9px] font-bold text-foreground uppercase">{day}</div>
                     ))}
                  </div>
                  
@@ -1646,7 +1646,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                    </>
                  ) : (
                    <>
-                     <p className="text-sm font-black text-emerald-600">{onTimePercentage}%</p>
+                     <p className="text-sm font-semibold text-emerald-600">{onTimePercentage}%</p>
                      <p className="text-[8px] text-emerald-600/70 font-bold">↑ {attendanceRate > 0 ? "Good" : "-"}</p>
                    </>
                  )}
@@ -1660,7 +1660,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                    </>
                  ) : (
                    <>
-                     <p className="text-sm font-black text-rose-600">{lateArrivals}</p>
+                     <p className="text-sm font-semibold text-rose-600">{lateArrivals}</p>
                      <p className="text-[8px] text-rose-600/70 font-bold">↓ {lateArrivals > 0 ? "Needs Focus" : "-"}</p>
                    </>
                  )}
@@ -1670,7 +1670,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                  {isLoading ? (
                    <Skeleton className="h-4 w-14 mx-auto" />
                  ) : (
-                   <p className="text-[11px] font-black">{formatTime(earliest)}</p>
+                   <p className="text-[11px] font-semibold">{formatTime(earliest)}</p>
                  )}
                </div>
                <div className="bg-muted/20 border border-border/50 rounded-xl p-2.5 text-center flex flex-col justify-center">
@@ -1678,7 +1678,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                  {isLoading ? (
                    <Skeleton className="h-4 w-14 mx-auto" />
                  ) : (
-                   <p className="text-[11px] font-black">{formatTime(latest)}</p>
+                   <p className="text-[11px] font-semibold">{formatTime(latest)}</p>
                  )}
                </div>
             </div>
@@ -1750,7 +1750,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                         if (!active || !payload || !payload.length) return null;
                         return (
                           <div className="bg-card/95 backdrop-blur-md border border-border rounded-xl shadow-xl p-3 text-foreground min-w-[120px]">
-                            <p className="text-[11px] font-black uppercase tracking-wider text-foreground mb-1.5 border-b border-border/40 pb-1">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-foreground mb-1.5 border-b border-border/40 pb-1">
                               {label}
                             </p>
                             <div className="space-y-1">
@@ -1765,7 +1765,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                                       <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
                                       <span className="font-semibold">{labelName} :</span>
                                     </div>
-                                    <span className="font-extrabold">{val}</span>
+                                    <span className="font-semibold">{val}</span>
                                   </div>
                                 );
                               })}
@@ -1861,7 +1861,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                     {isLoading ? (
                       <Skeleton className="h-3.5 w-12" />
                     ) : (
-                      <span className="text-[10px] font-black text-foreground">{item.score} <span className="text-foreground font-medium">/ {item.total}</span></span>
+                      <span className="text-[10px] font-semibold text-foreground">{item.score} <span className="text-foreground font-medium">/ {item.total}</span></span>
                     )}
                   </div>
                 ))}
@@ -1955,8 +1955,8 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                       </>
                     ) : (
                       <>
-                        <span className="text-xs font-black text-foreground">{Math.max(0, totalEntitlement - (annualLeavesUsed + emergencyLeavesUsed)).toFixed(1)} Days Available</span>
-                        <span className="text-[10px] font-black text-muted-foreground uppercase tracking-wider">{annualApps + emergencyApps} APPLICATION{(annualApps + emergencyApps) !== 1 ? 'S' : ''}</span>
+                        <span className="text-xs font-semibold text-foreground">{Math.max(0, totalEntitlement - (annualLeavesUsed + emergencyLeavesUsed)).toFixed(1)} Days Available</span>
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{annualApps + emergencyApps} APPLICATION{(annualApps + emergencyApps) !== 1 ? 'S' : ''}</span>
                       </>
                     )}
                   </div>
@@ -1987,8 +1987,8 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                       </>
                     ) : (
                       <>
-                        <span className="text-xs font-black text-foreground">{Number(sickRemaining).toFixed(1)} Days Available</span>
-                        <span className="text-[10px] font-black text-muted-foreground uppercase tracking-wider">{sickApps} APPLICATION{sickApps !== 1 ? 'S' : ''}</span>
+                        <span className="text-xs font-semibold text-foreground">{Number(sickRemaining).toFixed(1)} Days Available</span>
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{sickApps} APPLICATION{sickApps !== 1 ? 'S' : ''}</span>
                       </>
                     )}
                   </div>
@@ -2019,8 +2019,8 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                       </>
                     ) : (
                       <>
-                        <span className="text-xs font-black text-foreground">{formatLeaveDays(rlStats.available)} Days Available</span>
-                        <span className="text-[10px] font-black text-muted-foreground uppercase tracking-wider">{replacementApps} APPLICATION{replacementApps !== 1 ? 'S' : ''}</span>
+                        <span className="text-xs font-semibold text-foreground">{formatLeaveDays(rlStats.available)} Days Available</span>
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{replacementApps} APPLICATION{replacementApps !== 1 ? 'S' : ''}</span>
                       </>
                     )}
                   </div>
@@ -2049,7 +2049,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                     {isLoading ? (
                       <Skeleton className="h-3 w-20" />
                     ) : (
-                      <span className="text-[10px] font-black text-muted-foreground uppercase tracking-wider">{unpaidApps} APPLICATION{unpaidApps !== 1 ? 'S' : ''}</span>
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{unpaidApps} APPLICATION{unpaidApps !== 1 ? 'S' : ''}</span>
                     )}
                   </div>
                 </div>
@@ -2103,11 +2103,11 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                   <tbody>
                     {replacementLeaves.map((rl, i) => (
                       <tr key={i} className="hover:bg-muted/10 transition-colors">
-                        <td className="py-3 border-b border-border/30 text-xs font-medium">{getLocalDateString(rl.leave_date)}</td>
-                        <td className="py-3 border-b border-border/30 text-xs font-medium">{getLocalDateString(rl.replacement_date)}</td>
-                        <td className="py-3 border-b border-border/30 text-xs font-medium">{rl.required_hours} {rl.required_hours == 1 ? 'Hour' : 'Hours'}</td>
-                        <td className="py-3 border-b border-border/30 text-xs text-muted-foreground">{rl.description || "-"}</td>
-                        <td className="py-3 border-b border-border/30">
+                        <td className="py-3 border-b border-border/30 text-sm font-medium">{getLocalDateString(rl.leave_date)}</td>
+                        <td className="py-3 border-b border-border/30 text-sm font-medium">{getLocalDateString(rl.replacement_date)}</td>
+                        <td className="py-3 border-b border-border/30 text-sm font-medium">{rl.required_hours} {rl.required_hours == 1 ? 'Hour' : 'Hours'}</td>
+                        <td className="py-3 border-b border-border/30 text-sm text-muted-foreground">{rl.description || "-"}</td>
+                        <td className="py-3 border-b border-border/30 text-sm">
                           <span className={`text-[10px] font-bold px-2.5 py-1 rounded-md 
                             ${rl.validation_status === 'Passed' || rl.validation_status === 'Validated' ? 'bg-emerald-500/10 text-emerald-600' :
                               rl.validation_status === 'Failed' ? 'bg-rose-500/10 text-rose-600' :
@@ -2162,7 +2162,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-8 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setIsChartMaximized(false)}>
           <Card className="w-full max-w-5xl h-[80vh] flex flex-col shadow-2xl border-border/50 rounded-2xl relative overflow-hidden bg-card animate-in fade-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-6 border-b border-border/50">
-              <h2 className="text-lg font-black uppercase tracking-wider text-foreground">PUNCTUALITY TREND (ALL MONTHS)</h2>
+              <h2 className="text-lg font-bold uppercase tracking-wider text-foreground">PUNCTUALITY TREND (ALL MONTHS)</h2>
               <button
                 onClick={() => setIsChartMaximized(false)}
                 className="p-2 hover:bg-muted rounded-md text-muted-foreground transition-colors"
@@ -2201,7 +2201,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                           if (!active || !payload || !payload.length) return null;
                           return (
                             <div className="bg-card/95 backdrop-blur-md border border-border rounded-xl shadow-xl p-4 text-foreground min-w-[150px]">
-                              <p className="text-xs font-black uppercase tracking-wider text-foreground mb-2 border-b border-border/40 pb-2">
+                              <p className="text-xs font-bold uppercase tracking-wider text-foreground mb-2 border-b border-border/40 pb-2">
                                 {label}
                               </p>
                               <div className="space-y-2">
@@ -2216,7 +2216,7 @@ export default function EmployeeAnalyticsView({ userId, userName, month, year, m
                                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
                                         <span className="font-semibold">{labelName} :</span>
                                       </div>
-                                      <span className="font-extrabold">{val}</span>
+                                      <span className="font-semibold">{val}</span>
                                     </div>
                                   );
                                 })}

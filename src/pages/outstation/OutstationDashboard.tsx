@@ -460,7 +460,7 @@ export default function OutstationDashboard() {
             <MonthPicker
               monthYear={monthYearVal}
               onSelectMonthYear={handleMonthYearChange}
-              className="h-9 sm:h-10 shrink-0"
+              className="shrink-0"
             />
             <Button className="rounded-xl px-3.5 py-2 h-9 sm:h-10 text-xs font-black uppercase tracking-wider bg-[#942392] hover:bg-[#5e0080] text-white shadow-md flex items-center justify-center gap-1.5 flex-1 sm:flex-initial whitespace-nowrap" onClick={() => navigate("/outstation/assignment", { state: { openNew: true } })}>
               <Plane className="w-3.5 h-3.5 shrink-0" />
@@ -480,7 +480,7 @@ export default function OutstationDashboard() {
                 <div>
                   <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-[#942392] shadow-xs"></div>
-                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Total Outstation</span>
+                    <span className="text-[10px] sm:text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Total Outstation</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -507,7 +507,7 @@ export default function OutstationDashboard() {
                 <div>
                   <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-emerald-500 shadow-xs"></div>
-                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Active Outstation</span>
+                    <span className="text-[10px] sm:text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Active Outstation</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -534,7 +534,7 @@ export default function OutstationDashboard() {
                 <div>
                   <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-orange-500 shadow-xs"></div>
-                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Departing Today</span>
+                    <span className="text-[10px] sm:text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Departing Today</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -561,7 +561,7 @@ export default function OutstationDashboard() {
                 <div>
                   <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-blue-500 shadow-xs"></div>
-                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Returning Today</span>
+                    <span className="text-[10px] sm:text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Returning Today</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -588,7 +588,7 @@ export default function OutstationDashboard() {
                 <div>
                   <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-purple-500 shadow-xs"></div>
-                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Upcoming Events</span>
+                    <span className="text-[10px] sm:text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Upcoming Events</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -615,7 +615,7 @@ export default function OutstationDashboard() {
                 <div>
                   <div className="flex items-center gap-1.5 mb-2 min-w-0">
                     <div className="w-2.5 h-2.5 shrink-0 rounded-full bg-amber-500 shadow-xs"></div>
-                    <span className="text-[10px] sm:text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Employees Scheduled</span>
+                    <span className="text-[10px] sm:text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider truncate">Employees Scheduled</span>
                   </div>
                   {showSkeleton ? (
                     <Skeleton className="h-[36px] w-16 my-2" />
@@ -644,7 +644,7 @@ export default function OutstationDashboard() {
             <Card className="border-0 bg-card overflow-hidden flex flex-col rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <CardHeader className="px-6 py-5 border-b border-gray-100 dark:border-slate-800 bg-card flex flex-row flex-wrap items-center justify-between gap-4 sticky top-0 z-10">
               <div>
-                <CardTitle className="text-base font-bold text-foreground dark:text-slate-200">Active Outstations</CardTitle>
+                <CardTitle className="text-foreground dark:text-slate-200">Active Outstations</CardTitle>
                 <p className="text-xs text-foreground dark:text-foreground mt-0.5">Real-time status of employees currently on assignment</p>
               </div>
 
@@ -680,44 +680,44 @@ export default function OutstationDashboard() {
                       const totalDays = Math.round((new Date(g.end_date).getTime() - new Date(g.start_date).getTime()) / (1000 * 3600 * 24)) + 1;
                       return (
                         <tr key={i} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors group border-b border-gray-50 dark:border-slate-800 last:border-0">
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-sm">
                             <div className="flex items-center gap-3">
                               <div className="w-8 h-8 rounded-lg bg-purple-100/50 text-purple-700 flex items-center justify-center shadow-sm">
                                 <MapPin className="w-4 h-4 text-purple-600" />
                               </div>
                               <div>
-                                  <p className="text-[12px] font-bold text-foreground dark:text-gray-100 uppercase tracking-wide">{g.project || g.destination}</p>
-                                  <p className="text-[10px] text-foreground dark:text-foreground flex items-center gap-1 mt-0.5 whitespace-nowrap"><MapPin className="w-3 h-3 text-foreground" /> {g.destination}</p>
+                                  <p className="text-sm font-semibold text-foreground dark:text-gray-100 uppercase tracking-wide">{g.project || g.destination}</p>
+                                  <p className="text-xs text-foreground dark:text-foreground flex items-center gap-1 mt-0.5 whitespace-nowrap"><MapPin className="w-3 h-3 text-foreground" /> {g.destination}</p>
                                 </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-sm">
                             <Badge variant="outline" className="bg-green-50/50 dark:bg-emerald-500/20 text-green-600 dark:text-emerald-400 border-green-200 dark:border-emerald-500/30 text-[10px] font-bold shadow-none px-2 py-0.5 gap-1 uppercase tracking-wider">
                               <CheckCircle2 className="w-3 h-3" /> Active
                             </Badge>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-sm">
                             <div>
-                              <p className="text-[12px] font-bold text-foreground dark:text-gray-100">
+                              <p className="text-sm font-semibold text-foreground dark:text-gray-100">
                                 {g.employees.length} Employee{g.employees.length !== 1 ? 's' : ''}
                               </p>
                               {g.employees.length === 1 && (
-                                <p className="text-[10px] text-foreground dark:text-foreground font-medium">{g.employees[0].user_id || "EMP-8821"}</p>
+                                <p className="text-xs text-foreground dark:text-foreground font-medium">{g.employees[0].user_id || "EMP-8821"}</p>
                               )}
                             </div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-sm">
                             <div className="flex items-start gap-2">
                               <Calendar className="w-3.5 h-3.5 text-foreground mt-0.5" />
                               <div>
-                                <p className="text-[11px] font-semibold text-foreground dark:text-gray-200">{formatShortDate(g.start_date)} - {formatShortDate(g.end_date)}</p>
-                                <p className="text-[10px] font-medium text-purple-600">
+                                <p className="text-sm font-semibold text-foreground dark:text-gray-200">{formatShortDate(g.start_date)} - {formatShortDate(g.end_date)}</p>
+                                <p className="text-xs font-medium text-purple-600">
                                   {totalDays} {totalDays === 1 ? 'Day' : 'Days'} Total
                                 </p>
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-4 py-3 text-right text-sm">
                             <Dialog>
                               <DialogTrigger asChild>
                                 <Button variant="ghost" size="sm" className="h-8 text-xs font-semibold text-purple-600 hover:text-purple-700 hover:bg-purple-50 rounded-md">
@@ -733,11 +733,11 @@ export default function OutstationDashboard() {
                                           <Plane className="w-5 h-5 text-white" />
                                         </div>
                                         <div>
-                                          <p className="text-[10px] font-black uppercase tracking-widest text-white/70 mb-1">Outstation Assignment</p>
-                                          <DialogTitle className="text-lg font-black text-white leading-tight">
+                                          <p className="text-xs font-semibold uppercase tracking-widest text-white/70 mb-1">Outstation Assignment</p>
+                                          <DialogTitle className="text-lg font-semibold text-white leading-tight">
                                             {g.project || g.purpose || "Outstation Trip"}
                                           </DialogTitle>
-                                          <p className="text-[11px] text-white/80 mt-1">The outstation details below.</p>
+                                          <p className="text-xs text-white/80 mt-1">The outstation details below.</p>
                                         </div>
                                       </div>
                                     </div>
@@ -746,20 +746,20 @@ export default function OutstationDashboard() {
                                     <div className="px-6 py-5 space-y-5 overflow-y-auto flex-1">
                                       {/* Trip Information */}
                                       <div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                                        <p className="text-xs font-semibold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                                           <MapPin className="w-3.5 h-3.5" /> Trip Information
                                         </p>
                                         <div className="grid grid-cols-2 gap-3">
                                           <div className="col-span-2 bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                            <p className="text-[10px] text-black dark:text-white font-bold uppercase">Destination</p>
-                                            <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{g.destination}</p>
+                                            <p className="text-xs text-black dark:text-white font-semibold uppercase">Destination</p>
+                                            <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{g.destination}</p>
                                           </div>
                                           <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                            <p className="text-[10px] text-black dark:text-white font-bold uppercase">Event Name</p>
-                                            <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{g.project || g.purpose || "Outstation Trip"}</p>
+                                            <p className="text-xs text-black dark:text-white font-semibold uppercase">Event Name</p>
+                                            <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{g.project || g.purpose || "Outstation Trip"}</p>
                                           </div>
                                           <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                            <p className="text-[10px] text-black dark:text-white font-bold uppercase">Status</p>
+                                            <p className="text-xs text-black dark:text-white font-semibold uppercase">Status</p>
                                             <div className="mt-1">
                                               <span className={`px-2.5 py-1 text-[10px] font-black uppercase tracking-widest rounded-full ${ g.employees[0]?.status === 'Upcoming' ? 'bg-orange-100 text-orange-700' : g.employees[0]?.status === 'Completed' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700' }`}>
                                                 {g.employees[0]?.status || 'Active'}
@@ -771,21 +771,21 @@ export default function OutstationDashboard() {
 
                                       {/* Duration */}
                                       <div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                                        <p className="text-xs font-semibold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                                           <Calendar className="w-3.5 h-3.5" /> Duration
                                         </p>
                                         <div className="grid grid-cols-3 gap-3">
                                           <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                            <p className="text-[10px] text-black dark:text-white font-bold uppercase">Start Date</p>
-                                            <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(g.start_date)}</p>
+                                            <p className="text-xs text-black dark:text-white font-semibold uppercase">Start Date</p>
+                                            <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(g.start_date)}</p>
                                           </div>
                                           <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                            <p className="text-[10px] text-black dark:text-white font-bold uppercase">End Date</p>
-                                            <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(g.end_date)}</p>
+                                            <p className="text-xs text-black dark:text-white font-semibold uppercase">End Date</p>
+                                            <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(g.end_date)}</p>
                                           </div>
                                           <div className="bg-[#942392]/5 rounded-xl p-3 border border-[#942392]/20">
-                                            <p className="text-[10px] text-[#942392] font-bold uppercase">Total Days</p>
-                                            <p className="text-lg font-black text-[#942392] mt-0.5">
+                                            <p className="text-xs text-[#942392] font-semibold uppercase">Total Days</p>
+                                            <p className="text-lg font-semibold text-[#942392] mt-0.5">
                                               {g.employees[0]?.total_days || 0} {g.employees[0]?.total_days === 1 ? 'Day' : 'Days'}
                                             </p>
                                           </div>
@@ -794,18 +794,18 @@ export default function OutstationDashboard() {
 
                                       {/* Employees Assigned */}
                                       <div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                                        <p className="text-xs font-semibold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                                           <Users className="w-3.5 h-3.5" /> Employees Assigned ({g.employees.length})
                                         </p>
                                         <div className="space-y-2">
                                           {g.employees.map((emp: any, idx: number) => (
                                             <div key={idx} className="flex items-center gap-3 bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#942392]/20 to-pink-200 flex items-center justify-center text-[10px] font-black text-[#942392] shrink-0">
+                                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#942392]/20 to-pink-200 flex items-center justify-center text-[10px] font-bold text-[#942392] shrink-0">
                                                 {(emp.full_name || "?").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
                                               </div>
                                               <div className="flex-1 min-w-0">
-                                                <p className="text-[12px] font-bold text-foreground dark:text-gray-100 truncate">{emp.full_name}</p>
-                                                <p className="text-[10px] text-foreground">{emp.user_id}</p>
+                                                <p className="text-sm font-semibold text-foreground dark:text-gray-100 truncate">{emp.full_name}</p>
+                                                <p className="text-xs text-foreground">{emp.user_id}</p>
                                               </div>
                                             </div>
                                           ))}
@@ -932,7 +932,7 @@ export default function OutstationDashboard() {
             <Card className="border-0 bg-card overflow-hidden flex flex-col rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <CardHeader className="px-6 py-5 border-b border-gray-100 dark:border-slate-800 bg-card flex flex-row flex-wrap items-center justify-between gap-4 sticky top-0 z-10">
                 <div>
-                  <CardTitle className="text-base font-bold text-foreground dark:text-slate-200">Upcoming Outstations</CardTitle>
+                  <CardTitle className="text-foreground dark:text-slate-200">Upcoming Outstations</CardTitle>
                   <p className="text-xs text-foreground dark:text-foreground mt-0.5">Scheduled travels and assignments</p>
                 </div>
               </CardHeader>
@@ -966,44 +966,44 @@ export default function OutstationDashboard() {
                         const totalDays = Math.round((new Date(g.end_date).getTime() - new Date(g.start_date).getTime()) / (1000 * 3600 * 24)) + 1;
                         return (
                           <tr key={i} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors group border-b border-gray-50 dark:border-slate-800 last:border-0">
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3 text-sm">
                               <div className="flex items-center gap-3">
                                 <div className="w-8 h-8 rounded-lg bg-orange-100/50 text-orange-700 flex items-center justify-center shadow-sm">
                                   <MapPin className="w-4 h-4 text-orange-600" />
                                 </div>
                                 <div>
-                                  <p className="text-[12px] font-bold text-foreground dark:text-gray-100 uppercase tracking-wide">{g.project || g.destination}</p>
-                                  <p className="text-[10px] text-foreground dark:text-foreground flex items-center gap-1 mt-0.5 whitespace-nowrap"><MapPin className="w-3 h-3 text-foreground" /> {g.destination}</p>
+                                  <p className="text-sm font-semibold text-foreground dark:text-gray-100 uppercase tracking-wide">{g.project || g.destination}</p>
+                                  <p className="text-xs text-foreground dark:text-foreground flex items-center gap-1 mt-0.5 whitespace-nowrap"><MapPin className="w-3 h-3 text-foreground" /> {g.destination}</p>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3 text-sm">
                               <Badge variant="outline" className="bg-orange-50/50 text-orange-600 border-orange-200 text-[10px] font-bold shadow-none px-2 py-0.5 gap-1 uppercase tracking-wider">
                                 <Clock className="w-3 h-3" /> Upcoming
                               </Badge>
                             </td>
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3 text-sm">
                               <div>
-                                <p className="text-[12px] font-bold text-foreground dark:text-gray-100">
+                                <p className="text-sm font-semibold text-foreground dark:text-gray-100">
                                   {g.employees.length} Employee{g.employees.length !== 1 ? 's' : ''}
                                 </p>
                                 {g.employees.length === 1 && (
-                                  <p className="text-[10px] text-foreground dark:text-foreground font-medium">{g.employees[0].user_id || "EMP-8821"}</p>
+                                  <p className="text-xs text-foreground dark:text-foreground font-medium">{g.employees[0].user_id || "EMP-8821"}</p>
                                 )}
                               </div>
                             </td>
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3 text-sm">
                               <div className="flex items-start gap-2">
                                 <Calendar className="w-3.5 h-3.5 text-foreground mt-0.5" />
                                 <div>
-                                  <p className="text-[11px] font-semibold text-foreground dark:text-gray-200">{formatShortDate(g.start_date)} - {formatShortDate(g.end_date)}</p>
-                                  <p className="text-[10px] font-medium text-orange-600">
+                                  <p className="text-sm font-semibold text-foreground dark:text-gray-200">{formatShortDate(g.start_date)} - {formatShortDate(g.end_date)}</p>
+                                  <p className="text-xs font-medium text-orange-600">
                                     {totalDays} {totalDays === 1 ? 'Day' : 'Days'} Total
                                   </p>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-4 py-3 text-right">
+                            <td className="px-4 py-3 text-right text-sm">
                               <Dialog>
                                 <DialogTrigger asChild>
                                   <Button variant="ghost" size="sm" className="h-8 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-md">
@@ -1019,11 +1019,11 @@ export default function OutstationDashboard() {
                                           <Plane className="w-5 h-5 text-white" />
                                         </div>
                                         <div>
-                                          <p className="text-[10px] font-black uppercase tracking-widest text-white/70 mb-1">Outstation Assignment</p>
-                                          <DialogTitle className="text-lg font-black text-white leading-tight">
+                                          <p className="text-xs font-semibold uppercase tracking-widest text-white/70 mb-1">Outstation Assignment</p>
+                                          <DialogTitle className="text-lg font-semibold text-white leading-tight">
                                             {g.project || g.purpose || "Outstation Trip"}
                                           </DialogTitle>
-                                          <p className="text-[11px] text-white/80 mt-1">The outstation details below.</p>
+                                          <p className="text-xs text-white/80 mt-1">The outstation details below.</p>
                                         </div>
                                       </div>
                                     </div>
@@ -1032,20 +1032,20 @@ export default function OutstationDashboard() {
                                     <div className="px-6 py-5 space-y-5 overflow-y-auto flex-1">
                                       {/* Trip Information */}
                                       <div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                                        <p className="text-xs font-semibold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                                           <MapPin className="w-3.5 h-3.5" /> Trip Information
                                         </p>
                                         <div className="grid grid-cols-2 gap-3">
                                           <div className="col-span-2 bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                            <p className="text-[10px] text-black dark:text-white font-bold uppercase">Destination</p>
-                                            <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{g.destination}</p>
+                                            <p className="text-xs text-black dark:text-white font-semibold uppercase">Destination</p>
+                                            <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{g.destination}</p>
                                           </div>
                                           <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                            <p className="text-[10px] text-black dark:text-white font-bold uppercase">Event Name</p>
-                                            <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{g.project || g.purpose || "Outstation Trip"}</p>
+                                            <p className="text-xs text-black dark:text-white font-semibold uppercase">Event Name</p>
+                                            <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{g.project || g.purpose || "Outstation Trip"}</p>
                                           </div>
                                           <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                            <p className="text-[10px] text-black dark:text-white font-bold uppercase">Status</p>
+                                            <p className="text-xs text-black dark:text-white font-semibold uppercase">Status</p>
                                             <div className="mt-1">
                                               <span className={`px-2.5 py-1 text-[10px] font-black uppercase tracking-widest rounded-full ${ g.employees[0]?.status === 'Upcoming' ? 'bg-orange-100 text-orange-700' : g.employees[0]?.status === 'Completed' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700' }`}>
                                                 {g.employees[0]?.status || 'Active'}
@@ -1057,21 +1057,21 @@ export default function OutstationDashboard() {
 
                                       {/* Duration */}
                                       <div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                                        <p className="text-xs font-semibold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                                           <Calendar className="w-3.5 h-3.5" /> Duration
                                         </p>
                                         <div className="grid grid-cols-3 gap-3">
                                           <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                            <p className="text-[10px] text-black dark:text-white font-bold uppercase">Start Date</p>
-                                            <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(g.start_date)}</p>
+                                            <p className="text-xs text-black dark:text-white font-semibold uppercase">Start Date</p>
+                                            <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(g.start_date)}</p>
                                           </div>
                                           <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                            <p className="text-[10px] text-black dark:text-white font-bold uppercase">End Date</p>
-                                            <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(g.end_date)}</p>
+                                            <p className="text-xs text-black dark:text-white font-semibold uppercase">End Date</p>
+                                            <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{formatShortDate(g.end_date)}</p>
                                           </div>
                                           <div className="bg-[#942392]/5 rounded-xl p-3 border border-[#942392]/20">
-                                            <p className="text-[10px] text-[#942392] font-bold uppercase">Total Days</p>
-                                            <p className="text-lg font-black text-[#942392] mt-0.5">
+                                            <p className="text-xs text-[#942392] font-semibold uppercase">Total Days</p>
+                                            <p className="text-lg font-semibold text-[#942392] mt-0.5">
                                               {g.employees[0]?.total_days || 0} {g.employees[0]?.total_days === 1 ? 'Day' : 'Days'}
                                             </p>
                                           </div>
@@ -1080,18 +1080,18 @@ export default function OutstationDashboard() {
 
                                       {/* Employees Assigned */}
                                       <div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                                        <p className="text-xs font-semibold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                                           <Users className="w-3.5 h-3.5" /> Employees Assigned ({g.employees.length})
                                         </p>
                                         <div className="space-y-2">
                                           {g.employees.map((emp: any, idx: number) => (
                                             <div key={idx} className="flex items-center gap-3 bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#942392]/20 to-pink-200 flex items-center justify-center text-[10px] font-black text-[#942392] shrink-0">
+                                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#942392]/20 to-pink-200 flex items-center justify-center text-[10px] font-bold text-[#942392] shrink-0">
                                                 {(emp.full_name || "?").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
                                               </div>
                                               <div className="flex-1 min-w-0">
-                                                <p className="text-[12px] font-bold text-foreground dark:text-gray-100 truncate">{emp.full_name}</p>
-                                                <p className="text-[10px] text-foreground">{emp.user_id}</p>
+                                                <p className="text-sm font-semibold text-foreground dark:text-gray-100 truncate">{emp.full_name}</p>
+                                                <p className="text-xs text-foreground">{emp.user_id}</p>
                                               </div>
                                             </div>
                                           ))}
@@ -1210,7 +1210,7 @@ export default function OutstationDashboard() {
             {/* Alerts & Upcoming List */}
             <Card className="border border-slate-100 dark:border-slate-800 bg-card overflow-hidden flex-1 rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
               <CardHeader className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-                <CardTitle className="text-base font-bold text-foreground dark:text-slate-200 flex items-center gap-2">
+                <CardTitle className="text-foreground dark:text-slate-200 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-orange-500" /> Alerts & Upcoming
                 </CardTitle>
               </CardHeader>

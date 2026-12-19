@@ -825,7 +825,7 @@ export default function AttendanceDashboard() {
           <td>${exportBranch}</td>
           <td>${timeIn}</td>
           <td>${timeOut}</td>
-          <td>
+          <td className="text-sm text-foreground">
             <span class="badge ${badgeClass}">${attStatus}</span> 
             ${workStatus !== "--" ? `<span class="badge ${workBadgeClass}">${workStatus}</span>` : ""}
           </td>
@@ -1707,23 +1707,23 @@ export default function AttendanceDashboard() {
             <div className="flex flex-wrap items-center gap-3 mt-1">
               <div className="bg-pink-50/80 dark:bg-pink-950/40 border border-pink-100 dark:border-pink-900/50 px-3 py-1.5 rounded-md flex items-center gap-2">
                 <span className="text-[10px] font-bold text-pink-500 dark:text-pink-400 uppercase tracking-wider">Total Outstation</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-pink-700 dark:text-pink-300">{liveStats.outstation || 0}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-semibold text-pink-700 dark:text-pink-300">{liveStats.outstation || 0}</span>}
               </div>
               <div className="bg-red-50/80 dark:bg-red-950/40 border border-red-100 dark:border-red-900/50 px-3 py-1.5 rounded-md flex items-center gap-2">
                 <span className="text-[10px] font-bold text-red-500 dark:text-red-400 uppercase tracking-wider">Total Absent</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-red-700 dark:text-red-300">{liveStats.absent || 0}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-semibold text-red-700 dark:text-red-300">{liveStats.absent || 0}</span>}
               </div>
               <div className="bg-blue-50/80 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 px-3 py-1.5 rounded-md flex items-center gap-2">
                 <span className="text-[10px] font-bold text-blue-500 dark:text-blue-400 uppercase tracking-wider">Total On Leave</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-blue-700 dark:text-blue-300">{liveStats.onLeave || 0}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-semibold text-blue-700 dark:text-blue-300">{liveStats.onLeave || 0}</span>}
               </div>
               <div className="bg-purple-50/80 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/50 px-3 py-1.5 rounded-md flex items-center gap-2">
                 <span className="text-[10px] font-bold text-purple-500 dark:text-purple-400 uppercase tracking-wider">Total Temporary</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-purple-700 dark:text-purple-300">{Object.keys(activeTempUsers).length}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-semibold text-purple-700 dark:text-purple-300">{Object.keys(activeTempUsers).length}</span>}
               </div>
               <div className="bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-md flex items-center gap-2">
                 <span className="text-[10px] font-bold text-foreground uppercase tracking-wider">Multi Location</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-slate-700 dark:text-slate-200">{multiLocationUsers.length}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-semibold text-slate-700 dark:text-slate-200">{multiLocationUsers.length}</span>}
               </div>
               <button
                 type="button"
@@ -1744,7 +1744,7 @@ export default function AttendanceDashboard() {
                 {isDashboardSyncLoading ? (
                   <Skeleton className="h-4 w-5 rounded" />
                 ) : (
-                  <span className="text-[13px] font-black text-yellow-800 dark:text-yellow-200">
+                  <span className="text-[13px] font-semibold text-yellow-800 dark:text-yellow-200">
                     {pendingPhotoReviewCount}
                   </span>
                 )}
@@ -1771,7 +1771,7 @@ export default function AttendanceDashboard() {
                 <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
                   {Array.from({ length: 6 }).map((_, idx) => (
                     <tr key={idx}>
-                      <td className="pl-6 pr-4 py-3">
+                      <td className="pl-6 pr-4 py-3 text-sm">
                         <div className="flex items-center gap-2.5">
                           <Skeleton className="w-8 h-8 rounded-md shrink-0" />
                           <div className="space-y-1.5">
@@ -1780,12 +1780,12 @@ export default function AttendanceDashboard() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3"><Skeleton className="h-5 w-24 rounded-full" /></td>
-                      <td className="px-4 py-3"><Skeleton className="h-3.5 w-16 rounded" /></td>
-                      <td className="px-4 py-3"><Skeleton className="h-3.5 w-16 rounded" /></td>
-                      <td className="px-4 py-3"><Skeleton className="h-3.5 w-12 rounded" /></td>
-                      <td className="px-4 py-3"><Skeleton className="h-6 w-20 rounded-full" /></td>
-                      <td className="px-4 py-3"><Skeleton className="h-5 w-20 rounded-full" /></td>
+                      <td className="px-4 py-3 text-sm"><Skeleton className="h-5 w-24 rounded-full" /></td>
+                      <td className="px-4 py-3 text-sm"><Skeleton className="h-3.5 w-16 rounded" /></td>
+                      <td className="px-4 py-3 text-sm"><Skeleton className="h-3.5 w-16 rounded" /></td>
+                      <td className="px-4 py-3 text-sm"><Skeleton className="h-3.5 w-12 rounded" /></td>
+                      <td className="px-4 py-3 text-sm"><Skeleton className="h-6 w-20 rounded-full" /></td>
+                      <td className="px-4 py-3 text-sm"><Skeleton className="h-5 w-20 rounded-full" /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -1913,38 +1913,38 @@ export default function AttendanceDashboard() {
                       return (
                         <tr key={`${record.user_id}-${record.clock_in || index}`} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors">
                           
-                          <td className="pl-6 pr-4 py-3">
+                          <td className="pl-6 pr-4 py-3 text-sm">
                             <div className="flex items-center gap-2.5">
                               <div className="w-8 h-8 rounded-md bg-[#942392]/10 text-[#942392] font-bold flex items-center justify-center text-xs uppercase shadow-sm flex-shrink-0">
                                 {record.full_name.charAt(0)}
                               </div>
                               <div>
                                 <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-                                  <span className="font-semibold text-gray-800 dark:text-gray-200 block text-xs">{record.full_name}</span>
+                                  <span className="font-semibold text-gray-800 dark:text-gray-200 block text-sm">{record.full_name}</span>
                                   { ((record as any).temp_branch || (record as any).attendance_type === "Temporary Assignment") && (
-                                    <span className="bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-[9px] font-extrabold px-1.5 py-0.5 rounded shadow-xs flex items-center gap-1">
+                                    <span className="bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-xs font-semibold px-1.5 py-0.5 rounded shadow-xs flex items-center gap-1">
                                       <MapPin className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
                                       TEMP ASSIGNMENT : {(record as any).temp_branch || "HQ"}
                                     </span>
                                   ) }
                                   { !((record as any).temp_branch) && (record as any).attendance_type === "Multi-Location" && multiLocationUsers.includes(record.user_id) && (record as any).clock_in_location && (record as any).clock_in_location !== (record as any).permanent_branch && (
-                                    <span className="bg-cyan-100 text-cyan-900 dark:bg-cyan-950/70 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-700 text-[9px] font-extrabold px-1.5 py-0.5 rounded shadow-xs flex items-center gap-1">
+                                    <span className="bg-cyan-100 text-cyan-900 dark:bg-cyan-950/70 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-700 text-xs font-semibold px-1.5 py-0.5 rounded shadow-xs flex items-center gap-1">
                                       <MapPin className="w-2.5 h-2.5 text-cyan-600 dark:text-cyan-400" />
                                       MULTI-LOCATION: {(record as any).clock_in_location}
                                     </span>
                                   ) }
                                 </div>
-                                <span className="text-[10px] text-foreground capitalize">{((record as any).role || "").replace(/_/g, ' ')} • {(record as any).permanent_branch || record.branch}{((record as any).permanent_branch || record.branch) === "HQ" && record.department ? `, • ${record.department}` : ""}</span>
+                                <span className="text-xs text-foreground capitalize">{((record as any).role || "").replace(/_/g, ' ')} • {(record as any).permanent_branch || record.branch}{((record as any).permanent_branch || record.branch) === "HQ" && record.department ? `, • ${record.department}` : ""}</span>
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-sm">
                             <div className="flex flex-col gap-1 items-start">
                               <span className={`inline-flex items-center justify-center px-2.5 py-0.5 text-[10px] tracking-wider font-extrabold uppercase rounded-full border shadow-2xs whitespace-nowrap ${attStatusClass}`}>
                                 <span>{attStatus}</span>
                               </span>
                               {(attStatus === "Approved Leave" || attStatus === "On Leave") && effectiveLeaveType && (
-                                <span className="text-[10px] text-muted-foreground font-semibold pl-1">
+                                <span className="text-xs text-muted-foreground font-semibold pl-1">
                                   {effectiveLeaveType}
                                 </span>
                               )}
@@ -1955,8 +1955,8 @@ export default function AttendanceDashboard() {
                               )}
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-[11px] text-gray-600 font-medium">{isClockInConfirmed ? formatAttendanceTime(record.clock_in) : "--:--"}</td>
-                          <td className="px-4 py-3 text-[11px] text-gray-600 font-medium">{isClockOutConfirmed ? formatAttendanceTime(record.clock_out) : "--:--"}</td>
+                          <td className="px-4 py-3 text-sm text-gray-600 font-medium">{isClockInConfirmed ? formatAttendanceTime(record.clock_in) : "--:--"}</td>
+                          <td className="px-4 py-3 text-sm text-gray-600 font-medium">{isClockOutConfirmed ? formatAttendanceTime(record.clock_out) : "--:--"}</td>
                           <td
                             className={`px-4 py-3 text-[11px] font-medium ${
                               lateMinStr === "0 Min"
@@ -1964,12 +1964,12 @@ export default function AttendanceDashboard() {
                                 : "text-foreground"
                             }`}
                             style={lateMinStr === "0 Min" ? { color: "#008000" } : undefined}
-                          >
+                           className="text-sm text-foreground">
                             {lateMinStr}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-sm">
                             {(!isClockInConfirmed || hasPendingClockOut) ? (
-                              <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-gray-50 text-gray-500 border-gray-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700">
+                              <span className="inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-bold uppercase rounded-full border-[1.5px] whitespace-nowrap bg-gray-50 text-gray-500 border-gray-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700">
                                 --
                               </span>
                             ) : (
@@ -1981,7 +1981,7 @@ export default function AttendanceDashboard() {
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
+                          <td className="px-4 py-3 whitespace-nowrap text-sm">
                             {(record as any).attendance_id ? (
                               <div className="flex items-center gap-1.5">
                                 <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase ${getVerificationBadgeProps((record as any).verification_status).className}`}>
@@ -2000,7 +2000,7 @@ export default function AttendanceDashboard() {
                                 )}
                               </div>
                             ) : (
-                              <span className="text-[10px] text-muted-foreground">--</span>
+                              <span className="text-xs text-muted-foreground">--</span>
                             )}
                           </td>
                         </tr>
@@ -2008,7 +2008,7 @@ export default function AttendanceDashboard() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={7} className="px-6 py-10 text-center text-xs font-bold text-foreground uppercase tracking-wider italic">
+                      <td colSpan={7} className="px-6 py-10 text-center text-sm font-semibold text-foreground uppercase tracking-wider italic">
                         No logs registered on this date
                       </td>
                     </tr>
@@ -2035,7 +2035,7 @@ export default function AttendanceDashboard() {
         <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
             <h2 className="text-base font-bold text-gray-800 dark:text-gray-200">Employee Absenteeism & On Leave</h2>
-            <span className="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/50">
+            <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/50">
               {isDashboardSyncLoading ? (
                 <Skeleton className="h-3.5 w-20 rounded inline-block align-middle" />
               ) : (
@@ -2074,7 +2074,7 @@ export default function AttendanceDashboard() {
                 <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
                   {Array.from({ length: 5 }).map((_, idx) => (
                     <tr key={idx}>
-                      <td className="px-4 py-2">
+                      <td className="px-4 py-2 text-sm">
                         <div className="flex items-center gap-2">
                           <Skeleton className="w-8 h-8 rounded-md shrink-0" />
                           <div className="space-y-1.5">
@@ -2083,10 +2083,10 @@ export default function AttendanceDashboard() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-2"><Skeleton className="h-3.5 w-14 rounded" /></td>
-                      <td className="px-4 py-2"><Skeleton className="h-3.5 w-24 rounded" /></td>
-                      <td className="px-4 py-2"><Skeleton className="h-3.5 w-24 rounded" /></td>
-                      <td className="px-4 py-2"><Skeleton className="h-5 w-20 rounded-full" /></td>
+                      <td className="px-4 py-2 text-sm"><Skeleton className="h-3.5 w-14 rounded" /></td>
+                      <td className="px-4 py-2 text-sm"><Skeleton className="h-3.5 w-24 rounded" /></td>
+                      <td className="px-4 py-2 text-sm"><Skeleton className="h-3.5 w-24 rounded" /></td>
+                      <td className="px-4 py-2 text-sm"><Skeleton className="h-5 w-20 rounded-full" /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -2113,48 +2113,48 @@ export default function AttendanceDashboard() {
 
                         return (
                         <tr key={emp.user_id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors">
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 text-sm">
                             <div className="flex items-center gap-2">
                               <div className={`w-8 h-8 rounded-md font-bold flex items-center justify-center text-xs uppercase shadow-sm ${displayStatus === 'Outstation' ? 'bg-pink-100 dark:bg-pink-950/50 text-pink-700 dark:text-pink-300' : displayStatus === 'Company Leave' ? 'bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300' : (displayStatus === 'On Leave' || displayStatus === 'Approved Leave') ? 'bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300' : 'bg-red-500/10 dark:bg-red-950/50 text-red-600 dark:text-red-400'}`}>
                                 {emp.full_name.charAt(0)}
                               </div>
                               <div>
-                                <span className="font-semibold text-gray-800 dark:text-gray-200 block text-xs">{emp.full_name}</span>
-                                <span className="text-[10px] text-foreground mt-0.5 block">{emp.user_id}</span>
+                                <span className="font-semibold text-gray-800 dark:text-gray-200 block text-sm">{emp.full_name}</span>
+                                <span className="text-xs text-foreground mt-0.5 block">{emp.user_id}</span>
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-2 text-[11px] text-gray-600 dark:text-slate-300 font-medium">{emp.branch || "HQ"}</td>
-                          <td className="px-4 py-2 text-[11px] text-gray-600 dark:text-slate-300 font-medium">{emp.department || "—"}</td>
-                          <td className="px-4 py-2 text-[11px] text-gray-600 dark:text-slate-300 font-medium capitalize">
+                          <td className="px-4 py-2 text-sm text-gray-600 dark:text-slate-300 font-medium">{emp.branch || "HQ"}</td>
+                          <td className="px-4 py-2 text-sm text-gray-600 dark:text-slate-300 font-medium">{emp.department || "—"}</td>
+                          <td className="px-4 py-2 text-sm text-gray-600 dark:text-slate-300 font-medium capitalize">
                             {(emp as any).role?.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}
                           </td>
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 text-sm">
                             {displayStatus === 'Outstation' ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-extrabold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 border-pink-200 dark:border-pink-900/50 shadow-sm">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-bold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 border-pink-200 dark:border-pink-900/50 shadow-sm">
                                 <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-pink-500" />
                                 <span>Outstation</span>
                               </span>
                             ) : displayStatus === 'Company Leave' ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-extrabold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-900/50 shadow-sm">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-bold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-900/50 shadow-sm">
                                 <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-purple-500" />
                                 <span>Company Leave</span>
                               </span>
                             ) : (displayStatus === 'On Leave' || displayStatus === 'Approved Leave') ? (
                               <div className="flex flex-col gap-1 items-start">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-extrabold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900/50 shadow-sm">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-bold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900/50 shadow-sm">
                                   <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-blue-500" />
                                   <span>On Leave</span>
                                 </span>
                                 {effectiveLeaveType && (
-                                  <span className="text-[10px] text-muted-foreground font-semibold pl-1">
+                                  <span className="text-xs text-muted-foreground font-semibold pl-1">
                                     {effectiveLeaveType}
                                   </span>
                                 )}
                               </div>
                             ) : displayStatus === 'Absent (Expired)' ? (
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-extrabold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-600">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-bold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-600">
                                   <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-zinc-500" />
                                   <span>Absent (Expired)</span>
                                 </span>
@@ -2172,7 +2172,7 @@ export default function AttendanceDashboard() {
                               </div>
                             ) : displayStatus === 'Absent (Rejected)' ? (
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-extrabold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900/50">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-bold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900/50">
                                   <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-red-500" />
                                   <span>Absent (Rejected)</span>
                                 </span>
@@ -2189,7 +2189,7 @@ export default function AttendanceDashboard() {
                                 )}
                               </div>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-extrabold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-100 dark:border-red-900/50">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] tracking-wider font-bold uppercase rounded-full border shadow-2xs whitespace-nowrap bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-100 dark:border-red-900/50">
                                 <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-red-500" />
                                 <span>Absent</span>
                               </span>
@@ -2200,7 +2200,7 @@ export default function AttendanceDashboard() {
                       })
                     ) : (
                       <tr>
-                        <td colSpan={5} className="px-4 py-10 text-center text-xs font-bold text-foreground uppercase tracking-wider italic">
+                        <td colSpan={5} className="px-4 py-10 text-center text-sm font-semibold text-foreground uppercase tracking-wider italic">
                           All hands on deck! No employees are absent today.
                         </td>
                       </tr>
@@ -2228,7 +2228,7 @@ export default function AttendanceDashboard() {
         <Card className="border border-slate-100 dark:border-slate-800/80 bg-card overflow-hidden rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
           <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Employees on Rest Day (Zone A)</h2>
-            <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-slate-700">
+            <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-slate-700">
               {isDashboardSyncLoading ? <Skeleton className="h-3.5 w-5 rounded inline-block align-middle" /> : zoneARestEmployees.length}
             </span>
           </div>
@@ -2245,26 +2245,26 @@ export default function AttendanceDashboard() {
                   {isDashboardSyncLoading ? (
                     Array.from({ length: 3 }).map((_, idx) => (
                       <tr key={idx}>
-                        <td className="px-4 py-2.5">
+                        <td className="px-4 py-2.5 text-sm">
                           <Skeleton className={`h-3.5 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} />
                           <Skeleton className="h-2.5 w-16 rounded mt-1" />
                         </td>
-                        <td className="px-4 py-2.5"><Skeleton className="h-3.5 w-12 rounded" /></td>
+                        <td className="px-4 py-2.5 text-sm"><Skeleton className="h-3.5 w-12 rounded" /></td>
                       </tr>
                     ))
                   ) : zoneARestEmployees.length > 0 ? (
                     zoneARestEmployees.map(emp => (
                       <tr key={emp.user_id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50 transition-colors">
-                        <td className="px-4 py-2">
-                          <span className="font-semibold text-gray-800 dark:text-gray-200 block text-xs">{emp.full_name}</span>
-                          <span className="text-[10px] text-foreground mt-0.5 block">{emp.user_id}</span>
+                        <td className="px-4 py-2 text-sm">
+                          <span className="font-semibold text-gray-800 dark:text-gray-200 block text-sm">{emp.full_name}</span>
+                          <span className="text-xs text-foreground mt-0.5 block">{emp.user_id}</span>
                         </td>
-                        <td className="px-4 py-2 text-[11px] text-gray-600 dark:text-foreground font-medium">{emp.branch || "HQ"}</td>
+                        <td className="px-4 py-2 text-sm text-gray-600 dark:text-foreground font-medium">{emp.branch || "HQ"}</td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={2} className="px-4 py-8 text-center text-[10px] font-bold text-foreground dark:text-foreground uppercase tracking-wider italic">
+                      <td colSpan={2} className="px-4 py-8 text-center text-sm font-semibold text-foreground dark:text-foreground uppercase tracking-wider italic">
                         No Zone A employees on rest day.
                       </td>
                     </tr>
@@ -2279,7 +2279,7 @@ export default function AttendanceDashboard() {
         <Card className="border border-slate-100 dark:border-slate-800/80 bg-card overflow-hidden rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
           <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Employees on Rest Day (Zone B)</h2>
-            <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-slate-700">
+            <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-slate-700">
               {isDashboardSyncLoading ? <Skeleton className="h-3.5 w-5 rounded inline-block align-middle" /> : zoneBRestEmployees.length}
             </span>
           </div>
@@ -2296,26 +2296,26 @@ export default function AttendanceDashboard() {
                   {isDashboardSyncLoading ? (
                     Array.from({ length: 3 }).map((_, idx) => (
                       <tr key={idx}>
-                        <td className="px-4 py-2.5">
+                        <td className="px-4 py-2.5 text-sm">
                           <Skeleton className={`h-3.5 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} />
                           <Skeleton className="h-2.5 w-16 rounded mt-1" />
                         </td>
-                        <td className="px-4 py-2.5"><Skeleton className="h-3.5 w-12 rounded" /></td>
+                        <td className="px-4 py-2.5 text-sm"><Skeleton className="h-3.5 w-12 rounded" /></td>
                       </tr>
                     ))
                   ) : zoneBRestEmployees.length > 0 ? (
                     zoneBRestEmployees.map(emp => (
                       <tr key={emp.user_id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50 transition-colors">
-                        <td className="px-4 py-2">
-                          <span className="font-semibold text-gray-800 dark:text-gray-200 block text-xs">{emp.full_name}</span>
-                          <span className="text-[10px] text-foreground mt-0.5 block">{emp.user_id}</span>
+                        <td className="px-4 py-2 text-sm">
+                          <span className="font-semibold text-gray-800 dark:text-gray-200 block text-sm">{emp.full_name}</span>
+                          <span className="text-xs text-foreground mt-0.5 block">{emp.user_id}</span>
                         </td>
-                        <td className="px-4 py-2 text-[11px] text-gray-600 dark:text-foreground font-medium">{emp.branch || "HQ"}</td>
+                        <td className="px-4 py-2 text-sm text-gray-600 dark:text-foreground font-medium">{emp.branch || "HQ"}</td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={2} className="px-4 py-8 text-center text-[10px] font-bold text-foreground dark:text-foreground uppercase tracking-wider italic">
+                      <td colSpan={2} className="px-4 py-8 text-center text-sm font-semibold text-foreground dark:text-foreground uppercase tracking-wider italic">
                         No Zone B employees on rest day.
                       </td>
                     </tr>
@@ -2333,7 +2333,7 @@ export default function AttendanceDashboard() {
         {/* Branch Workforce Distribution */}
         <Card className="border border-slate-100 dark:border-slate-800/80 bg-card overflow-hidden lg:col-span-6 flex flex-col h-fit rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
           <CardHeader className="pb-4 pt-5 px-6 border-b border-gray-100 dark:border-slate-800 flex flex-row items-start justify-between">
-            <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Branch Workforce Distribution</CardTitle>
+            <CardTitle className="text-slate-900 dark:text-white tracking-tight">Branch Workforce Distribution</CardTitle>
 
           </CardHeader>
           <CardContent className="pt-6 px-6 pb-6 flex-1 flex flex-col justify-between">
@@ -2377,9 +2377,9 @@ export default function AttendanceDashboard() {
                           </div>
                         </div>
                         {branch.isUpcoming ? (
-                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Upcoming</span>
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Upcoming</span>
                         ) : branch.isWeekend ? (
-                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700">Weekend</span>
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700">Weekend</span>
                         ) : (
                           <span className={`text-[10px] font-black ${branch.rate >= 90 ? 'text-emerald-500' : branch.rate >= 75 ? 'text-amber-500' : 'text-red-500'}`}>{branch.rate}%</span>
                         )}
@@ -2418,7 +2418,7 @@ export default function AttendanceDashboard() {
                             <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Permanent Staff:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.permanentStaffCount}</span></p>
                             <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary In:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryIn}</span></p>
                             <p className="flex justify-between items-center gap-4"><span className="text-slate-600 dark:text-slate-300">Temporary Out:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{branch.temporaryOut}</span></p>
-                            <p className="flex justify-between items-center gap-4 font-black mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.totalEmployees}</span></p>
+                            <p className="flex justify-between items-center gap-4 font-semibold mt-1"><span className="text-slate-800 dark:text-slate-100">Expected Workforce:</span> <span className="font-bold text-slate-900 dark:text-white">{branch.totalEmployees}</span></p>
                           </div>
                           <div className="flex flex-col gap-1 text-[9px] text-slate-600 dark:text-slate-300">
                             {branch.isUpcoming ? (
@@ -2484,7 +2484,7 @@ export default function AttendanceDashboard() {
         {/* Attendance Overview */}
         <Card className="border border-slate-100 dark:border-slate-800/80 bg-card overflow-hidden lg:col-span-6 flex flex-col h-fit rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
           <CardHeader className="pb-4 pt-5 px-6 border-b border-gray-100 dark:border-slate-800 flex flex-row items-start justify-between">
-            <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Attendance Overview</CardTitle>
+            <CardTitle className="text-slate-900 dark:text-white tracking-tight">Attendance Overview</CardTitle>
           </CardHeader>
           <CardContent className="pt-6 px-6 pb-6 flex-1 flex flex-col">
             
@@ -2492,27 +2492,27 @@ export default function AttendanceDashboard() {
             <div className="grid grid-cols-6 gap-3 mb-6">
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors border-l-4 border-transparent hover:border-blue-500 hover:-translate-y-1 hover:shadow-lg hover:bg-slate-50 dark:hover:bg-slate-800">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Total<br/>Employees</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.total || 0}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-semibold text-slate-800 dark:text-slate-100">{liveStats.total || 0}</span>}
               </div>
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors border-l-4 border-transparent hover:border-emerald-500 hover:-translate-y-1 hover:shadow-lg hover:bg-slate-50 dark:hover:bg-slate-800">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Total<br/>Present</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.present || 0}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-semibold text-slate-800 dark:text-slate-100">{liveStats.present || 0}</span>}
               </div>
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors hover:border-purple-200 dark:hover:border-purple-900/50">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Present<br/>(On Time)</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{Math.max(0, (liveStats.present || 0) - (liveStats.late || 0))}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-semibold text-slate-800 dark:text-slate-100">{Math.max(0, (liveStats.present || 0) - (liveStats.late || 0))}</span>}
               </div>
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors hover:border-purple-200 dark:hover:border-purple-900/50">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Present<br/>(Late)</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.late || 0}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-semibold text-slate-800 dark:text-slate-100">{liveStats.late || 0}</span>}
               </div>
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors border-l-4 border-transparent hover:border-rose-500 hover:-translate-y-1 hover:shadow-lg hover:bg-slate-50 dark:hover:bg-slate-800">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Absent<br/>&nbsp;</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.absent || 0}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-semibold text-slate-800 dark:text-slate-100">{liveStats.absent || 0}</span>}
               </div>
               <div className="flex flex-col items-center justify-center py-3 px-2 rounded-[24px] border-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] bg-slate-50/50 dark:bg-slate-800/30 transition-colors border-l-4 border-transparent hover:border-purple-500 hover:-translate-y-1 hover:shadow-lg hover:bg-slate-50 dark:hover:bg-slate-800">
                 <span className="text-[10px] font-bold text-foreground uppercase text-center tracking-tight leading-tight mb-1">Outstation<br/>&nbsp;</span>
-                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-black text-slate-800 dark:text-slate-100">{liveStats.outstation || 0}</span>}
+                {isDashboardSyncLoading ? <Skeleton className="h-6 w-8 rounded mt-0.5" /> : <span className="text-[20px] font-semibold text-slate-800 dark:text-slate-100">{liveStats.outstation || 0}</span>}
               </div>
             </div>
 
@@ -2524,7 +2524,7 @@ export default function AttendanceDashboard() {
                 <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5">
                   <span className="w-2 h-2 rounded-full bg-slate-400 flex-shrink-0"></span>
                   <p className="text-[11px] font-semibold text-slate-600 dark:text-foreground">
-                    <span className="font-black text-slate-800 dark:text-slate-200">{liveStats.weekend}</span> employees are on a <span className="font-black text-slate-800 dark:text-slate-200">Weekend / Rest Day</span> today.
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{liveStats.weekend}</span> employees are on a <span className="font-semibold text-slate-800 dark:text-slate-200">Weekend / Rest Day</span> today.
                   </p>
                 </div>
               )}
@@ -2534,7 +2534,7 @@ export default function AttendanceDashboard() {
                 <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5">
                   <span className="w-2 h-2 rounded-full bg-slate-400 flex-shrink-0"></span>
                   <p className="text-[11px] font-semibold text-slate-600 dark:text-foreground">
-                    <span className="font-black text-slate-800 dark:text-slate-200">Upcoming</span> — Attendance statistics are not recorded for future dates.
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">Upcoming</span> — Attendance statistics are not recorded for future dates.
                   </p>
                 </div>
               )}
@@ -2616,7 +2616,7 @@ export default function AttendanceDashboard() {
                         </RechartsPieChart>
                       </ResponsiveContainer>
                       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                        <span className="text-[28px] font-black text-gray-900 dark:text-gray-100 leading-none">
+                        <span className="text-[28px] font-semibold text-gray-900 dark:text-gray-100 leading-none">
                           {isSelectedDateFuture ? "—" : hoveredSlice ? hoveredSlice.value : Math.max(0, (liveStats.present || 0) - (liveStats.late || 0))}
                         </span>
                         <span className="text-[9px] font-bold uppercase tracking-wider text-foreground mt-1 text-center max-w-[110px] truncate">
@@ -2639,7 +2639,7 @@ export default function AttendanceDashboard() {
                             </span>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[13px] font-black text-gray-900 dark:text-gray-100">
+                            <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">
                               {entry.value}
                             </span>
                             <span className="text-[11px] font-bold text-foreground min-w-[32px] text-right">

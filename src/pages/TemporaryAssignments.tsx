@@ -356,7 +356,7 @@ const TemporaryAssignments = () => {
       <Card className="no-card-anim border-none shadow-xl shadow-slate-200/40 dark:bg-slate-900/50 backdrop-blur-xl">
         <CardHeader className="space-y-0 flex flex-col items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
           <div className="space-y-1 shrink-0">
-            <CardTitle className="text-xl">Temporary Assignment History</CardTitle>
+            <CardTitle>Temporary Assignment History</CardTitle>
             <CardDescription>A complete log of employee branch reassignments.</CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
@@ -444,7 +444,7 @@ const TemporaryAssignments = () => {
                     }}
                   >
                     <TableCell className="pl-6">
-                      <div className="font-bold">{assignment.name}</div>
+                      <div className="font-semibold">{assignment.name}</div>
                       <div className="text-xs text-foreground">
                         {assignment.primary_branch === 'HQ' 
                           ? `HQ • ${assignment.department}` 
@@ -561,7 +561,7 @@ const TemporaryAssignments = () => {
           </DialogHeader>
           <div className="space-y-4 p-6">
             <div>
-              <Label className="text-xs font-bold uppercase tracking-widest text-foreground">Employee</Label>
+              <Label className="text-xs font-semibold uppercase tracking-widest text-foreground">Employee</Label>
               <Select disabled={Boolean(editId)} value={assignForm.user_id} onValueChange={(val) => { if (!editId) { setAssignForm({...assignForm, user_id: val}); setEmployeeSearch(""); } }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select Employee" />
@@ -616,7 +616,7 @@ const TemporaryAssignments = () => {
               </Select>
             </div>
             <div>
-              <Label className="text-xs font-bold uppercase tracking-widest text-foreground">Target Branch</Label>
+              <Label className="text-xs font-semibold uppercase tracking-widest text-foreground">Target Branch</Label>
               <Select disabled={Boolean(editId)} value={assignForm.location} onValueChange={(val) => { if (!editId) setAssignForm({...assignForm, location: val, department: ""}); }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select Branch" />
@@ -631,7 +631,7 @@ const TemporaryAssignments = () => {
             {/* Department filter — shown only when HQ branch is selected */}
             {assignForm.location === "HQ" && (
               <div>
-                <Label className="text-xs font-bold uppercase tracking-widest text-foreground">Department</Label>
+                <Label className="text-xs font-semibold uppercase tracking-widest text-foreground">Department</Label>
                 <Select disabled={Boolean(editId)} value={assignForm.department || "all"} onValueChange={(val) => { if (!editId) setAssignForm({...assignForm, department: val === "all" ? "" : val}); }}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select Department (optional)" />
@@ -647,16 +647,16 @@ const TemporaryAssignments = () => {
             )}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="text-xs font-bold uppercase tracking-widest text-foreground mb-2 block">Start Date</Label>
+                <Label className="text-xs font-semibold uppercase tracking-widest text-foreground mb-2 block">Start Date</Label>
                 <DatePickerInput value={assignForm.start_date} onChange={(val) => setAssignForm({...assignForm, start_date: val, end_date: assignForm.end_date && val && assignForm.end_date < val ? "" : assignForm.end_date})} />
               </div>
               <div>
-                <Label className="text-xs font-bold uppercase tracking-widest text-foreground mb-2 block">End Date</Label>
+                <Label className="text-xs font-semibold uppercase tracking-widest text-foreground mb-2 block">End Date</Label>
                 <DatePickerInput value={assignForm.end_date} minDate={assignForm.start_date || undefined} onChange={(val) => setAssignForm({...assignForm, end_date: val})} />
               </div>
             </div>
             <div>
-              <Label className="text-xs font-bold uppercase tracking-widest text-foreground mb-2 block">Assigned By (HR Admin)</Label>
+              <Label className="text-xs font-semibold uppercase tracking-widest text-foreground mb-2 block">Assigned By (HR Admin)</Label>
               <Input 
                 value={assignForm.assigned_by || userName || ""} 
                 readOnly disabled className="bg-muted/50 cursor-not-allowed opacity-80"

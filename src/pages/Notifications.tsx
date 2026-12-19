@@ -706,7 +706,7 @@ export default function Notifications() {
             className="group gap-2 px-2 text-[#942392] hover:bg-[#942392]/10 hover:text-[#5e0080] transition-all duration-200 no-global-hover cursor-pointer active:scale-95 h-8"
             onClick={() => navigate("/profile")}
           >
-            <span className="text-[10px] font-black uppercase tracking-widest">
+            <span className="text-[10px] font-bold uppercase tracking-widest">
               Move to Profile
             </span>
             <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -723,20 +723,20 @@ export default function Notifications() {
           onClick={() => navigate("/")}
         >
           <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1" />
-          <span className="text-[10px] font-black uppercase tracking-widest">
+          <span className="text-[10px] font-bold uppercase tracking-widest">
             Back to Dashboard
           </span>
         </Button>
       </div>
 
       {/* Primary Scope Tabs: Personal vs Management */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-0">
-        <div className="flex items-center gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-0">
+        <div className="flex items-stretch gap-6">
           {isElevatedRole && (
             <>
               <button
                 onClick={() => setActiveScope("my")}
-                className={`pb-2.5 text-sm font-bold transition-all duration-200 border-b-2 flex items-center gap-2 ${
+                className={`-mb-px pb-2.5 text-sm font-bold transition-all duration-200 border-b-2 flex items-center gap-2 ${
                   activeScope === "my"
                     ? "border-[#942392] text-[#942392]"
                     : "border-transparent text-muted-foreground dark:text-white/70 hover:text-foreground dark:hover:text-white"
@@ -744,7 +744,7 @@ export default function Notifications() {
               >
                 <span>Personal</span>
                 {myUnreadCount > 0 && (
-                  <span className="px-1.5 py-0.5 text-[10px] font-black rounded-full bg-[#942392]/10 text-[#942392] border border-[#942392]/20">
+                  <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#942392]/10 text-[#942392] border border-[#942392]/20">
                     {myUnreadCount}
                   </span>
                 )}
@@ -752,7 +752,7 @@ export default function Notifications() {
 
               <button
                 onClick={() => setActiveScope("team")}
-                className={`pb-2.5 text-sm font-bold transition-all duration-200 border-b-2 flex items-center gap-2 ${
+                className={`-mb-px pb-2.5 text-sm font-bold transition-all duration-200 border-b-2 flex items-center gap-2 ${
                   activeScope === "team"
                     ? "border-[#942392] text-[#942392]"
                     : "border-transparent text-muted-foreground dark:text-white/70 hover:text-foreground dark:hover:text-white"
@@ -760,7 +760,7 @@ export default function Notifications() {
               >
                 <span>Team Management</span>
                 {teamUnreadCount > 0 && (
-                  <span className="px-1.5 py-0.5 text-[10px] font-black rounded-full bg-[#942392]/10 text-[#942392] border border-[#942392]/20">
+                  <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#942392]/10 text-[#942392] border border-[#942392]/20">
                     {teamUnreadCount}
                   </span>
                 )}
@@ -826,7 +826,7 @@ export default function Notifications() {
           <MonthPicker
             monthYear={selectedMonthYear}
             onSelectMonthYear={setSelectedMonthYear}
-            className="w-[calc(45%-0.25rem)] sm:w-auto shrink-0 h-8"
+            className="w-[calc(45%-0.25rem)] sm:w-auto shrink-0"
           />
           <div className="relative flex-1 min-w-[150px] sm:min-w-[200px]">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />

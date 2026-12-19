@@ -144,7 +144,7 @@ export default function OutstationCalendar({ onlyMine = false }: { onlyMine?: bo
             onClick={() => navigate("/outstation/my")}
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="text-[10px] font-black uppercase tracking-widest">
+            <span className="text-[10px] font-bold uppercase tracking-widest">
               Back to My Outstation
             </span>
           </Button>
@@ -157,7 +157,7 @@ export default function OutstationCalendar({ onlyMine = false }: { onlyMine?: bo
           <div className="flex flex-wrap items-center justify-between gap-2 w-full">
             <div className="flex items-center gap-2 sm:gap-3">
               <button onClick={prevMonth} className="p-2 rounded-lg hover:bg-gray-100 transition-colors"><ChevronLeft className="w-4 h-4" /></button>
-              <h2 className="text-sm sm:text-base font-black text-foreground dark:text-gray-100 min-w-[130px] sm:min-w-[180px] text-center">{MONTHS[viewMonth]} {viewYear}</h2>
+              <h2 className="text-sm sm:text-base font-bold text-foreground dark:text-gray-100 min-w-[130px] sm:min-w-[180px] text-center">{MONTHS[viewMonth]} {viewYear}</h2>
               <button onClick={nextMonth} className="p-2 rounded-lg hover:bg-gray-100 transition-colors"><ChevronRight className="w-4 h-4" /></button>
               <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => { setViewMonth(today.getMonth()); setViewYear(today.getFullYear()); }}>Today</Button>
             </div>
@@ -312,8 +312,8 @@ export default function OutstationCalendar({ onlyMine = false }: { onlyMine?: bo
                   <Plane className="w-5 h-5 text-white" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-white/80 mb-0.5">Outstation Event</p>
-                  <h3 className="font-extrabold text-white text-base sm:text-lg leading-snug">{selectedEvent.project || selectedEvent.purpose || selectedEvent.destination}</h3>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-white/80 mb-0.5">Outstation Event</p>
+                  <h3 className="font-bold text-white text-base sm:text-lg leading-snug">{selectedEvent.project || selectedEvent.purpose || selectedEvent.destination}</h3>
                 </div>
               </div>
               <button 
@@ -332,7 +332,7 @@ export default function OutstationCalendar({ onlyMine = false }: { onlyMine?: bo
                 <div className="flex items-start gap-3">
                   <MapPin className="w-4 h-4 text-pink-500 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Destination</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Destination</p>
                     <p className="text-xs sm:text-sm font-bold text-foreground mt-0.5">{selectedEvent.destination}</p>
                   </div>
                 </div>
@@ -340,7 +340,7 @@ export default function OutstationCalendar({ onlyMine = false }: { onlyMine?: bo
                 <div className="flex items-start gap-3">
                   <Calendar className="w-4 h-4 text-pink-500 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Duration</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Duration</p>
                     <p className="text-xs sm:text-sm font-bold text-foreground mt-0.5">{fmtDate(selectedEvent.start_date)} → {fmtDate(selectedEvent.end_date)}</p>
                   </div>
                 </div>
@@ -349,7 +349,7 @@ export default function OutstationCalendar({ onlyMine = false }: { onlyMine?: bo
                   <div className="flex items-start gap-3 sm:col-span-2">
                     <Plane className="w-4 h-4 text-pink-500 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Purpose / Project</p>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Purpose / Project</p>
                       <p className="text-xs sm:text-sm font-bold text-foreground mt-0.5">{selectedEvent.purpose} {selectedEvent.project ? `· ${selectedEvent.project}` : ''}</p>
                     </div>
                   </div>
@@ -359,7 +359,7 @@ export default function OutstationCalendar({ onlyMine = false }: { onlyMine?: bo
                   <div className="flex items-start gap-3 sm:col-span-2">
                     <Clock className="w-4 h-4 text-pink-500 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Assigned By</p>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Assigned By</p>
                       <p className="text-xs sm:text-sm font-bold text-foreground mt-0.5">{selectedEvent.assigned_by_name}</p>
                     </div>
                   </div>
@@ -387,7 +387,7 @@ export default function OutstationCalendar({ onlyMine = false }: { onlyMine?: bo
               {/* Assigned Employees List */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between pb-1 border-b border-border/40">
-                  <p className="text-xs font-black uppercase tracking-wider text-foreground">
+                  <p className="text-xs font-bold uppercase tracking-wider text-foreground">
                     Assigned Employees ({relatedAssignments.length})
                   </p>
                   {cancelledCount > 0 && (

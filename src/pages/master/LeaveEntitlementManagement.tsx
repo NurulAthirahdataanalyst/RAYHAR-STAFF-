@@ -248,7 +248,7 @@ export default function LeaveEntitlementManagement() {
         <>
           <Card className="no-card-anim overflow-hidden border-border/60 bg-card">
             <CardHeader className="border-b border-border/50 bg-muted/20 rounded-t-xl">
-              <CardTitle className="flex items-center gap-2 text-[15px] sm:text-base font-black uppercase tracking-tight text-foreground">
+              <CardTitle className="flex items-center gap-2 uppercase tracking-tight text-foreground">
                 <Layers3 className="w-5 h-5 text-[#942392]" />
                 MODULE SCOPE
               </CardTitle>
@@ -275,7 +275,7 @@ export default function LeaveEntitlementManagement() {
                       >
                         <div>
                           <div className="flex items-start justify-between gap-3">
-                            <h3 className="mt-1 text-[15px] sm:text-base font-black uppercase tracking-tight text-foreground group-hover:text-[#942392] transition-colors leading-tight pr-2">
+                            <h3 className="mt-1 text-[15px] sm:text-base font-bold uppercase tracking-tight text-foreground group-hover:text-[#942392] transition-colors leading-tight pr-2">
                               {module.title}
                             </h3>
                             <div className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 ${module.tone}`}>
@@ -286,7 +286,7 @@ export default function LeaveEntitlementManagement() {
                             {module.description}
                           </p>
                         </div>
-                        <div className="mt-8 pt-4 border-t border-border/40 text-[#942392] text-xs font-black uppercase tracking-wider flex items-center gap-1.5 group-hover:translate-x-1 transition-transform relative z-10">
+                        <div className="mt-8 pt-4 border-t border-border/40 text-[#942392] text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 group-hover:translate-x-1 transition-transform relative z-10">
                           Manage module &rarr;
                         </div>
                         {/* Bottom gradient accent bar */}
@@ -312,7 +312,7 @@ export default function LeaveEntitlementManagement() {
                       >
                         <div>
                           <div className="flex items-start justify-between gap-3">
-                            <h3 className="mt-1 text-[15px] sm:text-base font-black uppercase tracking-tight text-foreground group-hover:text-[#942392] transition-colors leading-tight pr-2">
+                            <h3 className="mt-1 text-[15px] sm:text-base font-bold uppercase tracking-tight text-foreground group-hover:text-[#942392] transition-colors leading-tight pr-2">
                               {module.title}
                             </h3>
                             <div className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 ${module.tone}`}>
@@ -323,7 +323,7 @@ export default function LeaveEntitlementManagement() {
                             {module.description}
                           </p>
                         </div>
-                        <div className="mt-8 pt-4 border-t border-border/40 text-[#942392] text-xs font-black uppercase tracking-wider flex items-center gap-1.5 group-hover:translate-x-1 transition-transform relative z-10">
+                        <div className="mt-8 pt-4 border-t border-border/40 text-[#942392] text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 group-hover:translate-x-1 transition-transform relative z-10">
                           Manage module &rarr;
                         </div>
                         {/* Bottom gradient accent bar */}
@@ -1016,7 +1016,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
           <CalendarRange className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Leave Allocation</CardTitle>
+          <CardTitle className="tracking-tight text-white">Leave Allocation</CardTitle>
           <CardDescription className="text-xs text-white/80 font-medium">Setup or update yearly entitlements for Annual & Emergency, Sick, and Replacement Leave.</CardDescription>
         </div>
       </CardHeader>
@@ -1065,7 +1065,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 items-end">
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-bold">Leave Type</Label>
+                  <Label className="text-sm font-semibold">Leave Type</Label>
                   <Select value={selectedLeaveType} onValueChange={(v) => handleLeaveTypeChange(v as AllocationLeaveTypeOption)}>
                     <SelectTrigger className="bg-card h-9 text-xs font-bold">
                       <SelectValue />
@@ -1078,7 +1078,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-bold">Leave Year</Label>
+                  <Label className="text-sm font-semibold">Leave Year</Label>
                   <YearPopover 
                     year={leaveYear} 
                     onSelectYear={(y) => {
@@ -1092,7 +1092,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-bold">Default / Bulk Days</Label>
+                  <Label className="text-sm font-semibold">Default / Bulk Days</Label>
                   <Input
                     type="number"
                     min={0}
@@ -1127,7 +1127,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
               <h4 className="text-xs font-black uppercase tracking-wider text-foreground mb-3 border-b pb-1">Employee Filter</h4>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div className="space-y-1.5 min-w-0">
-                  <Label className="text-sm font-bold">Branch</Label>
+                  <Label className="text-sm font-semibold">Branch</Label>
                   <Select value={selectedBranch} onValueChange={setSelectedBranch}>
                     <SelectTrigger className="bg-card h-10 text-sm">
                       <SelectValue />
@@ -1142,7 +1142,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                   </Select>
                 </div>
                 <div className="space-y-1.5 min-w-0">
-                  <Label className="text-sm font-bold">Department</Label>
+                  <Label className="text-sm font-semibold">Department</Label>
                   <Select value={selectedDept} onValueChange={setSelectedDept}>
                     <SelectTrigger className="bg-card h-10 text-sm">
                       <SelectValue />
@@ -1153,7 +1153,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                   </Select>
                 </div>
                 <div className="space-y-1.5 col-span-2 md:col-span-2 min-w-0">
-                  <Label className="text-sm font-bold">Search Name or ID</Label>
+                  <Label className="text-sm font-semibold">Search Name or ID</Label>
                   <Popover open={empSearchOpen} onOpenChange={setEmpSearchOpen}>
                     <PopoverTrigger asChild>
                       <div className="relative w-full cursor-pointer">
@@ -1337,11 +1337,11 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                       const isModified = roundLeaveDays(rowNewDays - currentYearEnt) !== 0;
                       return (
                         <TableRow key={emp.user_id}>
-                          <TableCell className="font-medium text-xs">{emp.user_id}</TableCell>
-                          <TableCell className="text-sm font-bold">{emp.full_name}</TableCell>
-                          <TableCell className="text-xs">{emp.branch}</TableCell>
-                          <TableCell className="text-xs">{emp.department || "-"}</TableCell>
-                          <TableCell className="text-right text-xs">
+                          <TableCell className="font-medium text-sm">{emp.user_id}</TableCell>
+                          <TableCell className="text-sm font-semibold">{emp.full_name}</TableCell>
+                          <TableCell className="text-sm">{emp.branch}</TableCell>
+                          <TableCell className="text-sm">{emp.department || "-"}</TableCell>
+                          <TableCell className="text-right text-sm">
                             {serviceYrs !== null ? (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-foreground font-semibold text-[11px]">
                                 {serviceYrs.toFixed(1)} yrs
@@ -1352,7 +1352,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                               </span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right text-xs font-semibold text-muted-foreground">
+                          <TableCell className="text-right text-sm font-semibold text-muted-foreground">
                             {loadingYearData ? "..." : formatLeaveBalance(currentYearEnt)}
                           </TableCell>
                           <TableCell className="text-right">
@@ -1372,7 +1372,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                                     : "text-foreground"
                                 }`}
                               />
-                              <span className="text-[11px] font-semibold text-muted-foreground">d</span>
+                              <span className="text-xs font-semibold text-muted-foreground">d</span>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -1442,7 +1442,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-sm font-bold">Leave Type Allocation</Label>
+                    <Label className="text-sm font-semibold">Leave Type Allocation</Label>
                     <Select value={targetLeaveType} onValueChange={setTargetLeaveType}>
                       <SelectTrigger className="bg-card h-10 text-sm"><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -1452,7 +1452,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-sm font-bold">OT Hours Per 1 Day Leave</Label>
+                    <Label className="text-sm font-semibold">OT Hours Per 1 Day Leave</Label>
                     <Select value={otHoursLimit.toString()} onValueChange={(val) => setOtHoursLimit(Number(val))}>
                       <SelectTrigger className="bg-card h-10 text-sm"><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -1472,7 +1472,7 @@ function LeaveAllocationForm({ employees, onCancel, onRefresh }: { employees: an
                   </div>
                   <div className="text-right">
                     <span className="text-foreground block font-medium">Replacement Days Granted</span>
-                    <span className="font-black text-sm text-amber-600">+{formatLeaveDays(allocatedDays)} Days</span>
+                    <span className="font-semibold text-sm text-amber-600">+{formatLeaveDays(allocatedDays)} Days</span>
                   </div>
                 </div>
 
@@ -1635,7 +1635,7 @@ function CarryForwardLeaveForm({
           <RotateCcw className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Carry Forward Leave</CardTitle>
+          <CardTitle className="tracking-tight text-white">Carry Forward Leave</CardTitle>
           <CardDescription className="text-xs text-white/80 font-medium">Setup annual roll-over configs and select eligible employees to carry forward unused leaves.</CardDescription>
         </div>
       </CardHeader>
@@ -1644,7 +1644,7 @@ function CarryForwardLeaveForm({
           <h4 className="text-xs font-black uppercase tracking-wider text-foreground mb-3 border-b pb-1">Carry Forward Configuration</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Leave Type</Label>
+              <Label className="text-sm font-semibold">Leave Type</Label>
               <Select value={leaveType} onValueChange={setLeaveType}>
                 <SelectTrigger className="bg-card h-10 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -1656,7 +1656,7 @@ function CarryForwardLeaveForm({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Leave Year</Label>
+              <Label className="text-sm font-semibold">Leave Year</Label>
               <YearPopover 
                   year={leaveYear} 
                   onSelectYear={(y) => setLeaveYear(y || new Date().getFullYear().toString())}
@@ -1665,7 +1665,7 @@ function CarryForwardLeaveForm({
                 />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Carry Forward To</Label>
+              <Label className="text-sm font-semibold">Carry Forward To</Label>
                 <YearPopover 
                     year={carryToYear} 
                     onSelectYear={(y) => setCarryToYear(y || String(new Date().getFullYear() + 1))}
@@ -1675,11 +1675,11 @@ function CarryForwardLeaveForm({
                   />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Max Carry Forward (Days)</Label>
+              <Label className="text-sm font-semibold">Max Carry Forward (Days)</Label>
               <Input type="number" min={0} step={0.5} value={maxCarry} onChange={(e) => setMaxCarry(roundLeaveDays(e.target.value, 0))} className="bg-card h-10 text-sm font-bold" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Expiry Date</Label>
+              <Label className="text-sm font-semibold">Expiry Date</Label>
               <CustomDatePicker value={expiryDate} onChange={setExpiryDate} placeholder="Expiry Date" />
             </div>
           </div>
@@ -1689,7 +1689,7 @@ function CarryForwardLeaveForm({
           <h4 className="text-xs font-black uppercase tracking-wider text-foreground mb-3 border-b pb-1">Employee Selection</h4>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Department</Label>
+              <Label className="text-sm font-semibold">Department</Label>
               <Select value={selectedDept} onValueChange={setSelectedDept}>
                 <SelectTrigger className="bg-card h-10 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -1698,7 +1698,7 @@ function CarryForwardLeaveForm({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Branch</Label>
+              <Label className="text-sm font-semibold">Branch</Label>
               <Select value={selectedBranch} onValueChange={setSelectedBranch}>
                 <SelectTrigger className="bg-card h-10 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -1711,7 +1711,7 @@ function CarryForwardLeaveForm({
               </Select>
             </div>
             <div className="space-y-1.5 col-span-2 lg:col-span-2">
-              <Label className="text-sm font-bold">Search Name or ID</Label>
+              <Label className="text-sm font-semibold">Search Name or ID</Label>
               <Popover open={empSearchOpen} onOpenChange={setEmpSearchOpen}>
                 <PopoverTrigger asChild>
                   <div className="relative w-full cursor-pointer">
@@ -1902,14 +1902,14 @@ function CarryForwardLeaveForm({
                         />
                       </TableCell>
                       <TableCell>
-                        <div className="font-bold">{emp.full_name}</div>
-                        <div className="text-[10px] text-foreground">{emp.user_id} • {emp.branch}</div>
+                        <div className="font-semibold">{emp.full_name}</div>
+                        <div className="text-xs text-foreground">{emp.user_id} • {emp.branch}</div>
                       </TableCell>
                       <TableCell>{emp.department || "--"}</TableCell>
-                      <TableCell className="text-center font-bold">{formatLeaveDays(unused)}d</TableCell>
-                      <TableCell className="text-center font-bold text-amber-600">{formatLeaveDays(eligible)}d</TableCell>
-                      <TableCell className="text-center font-black text-emerald-600">{formatLeaveDays(cf)}d</TableCell>
-                      <TableCell className="text-center font-bold text-rose-600">{formatLeaveDays(forfeit)}d</TableCell>
+                      <TableCell className="text-center font-semibold">{formatLeaveDays(unused)}d</TableCell>
+                      <TableCell className="text-center font-semibold text-amber-600">{formatLeaveDays(eligible)}d</TableCell>
+                      <TableCell className="text-center font-semibold text-emerald-600">{formatLeaveDays(cf)}d</TableCell>
+                      <TableCell className="text-center font-semibold text-rose-600">{formatLeaveDays(forfeit)}d</TableCell>
                     </TableRow>
                   );
                 })}
@@ -2054,7 +2054,7 @@ function AdditionalLeaveAllocationForm({ employees, onCancel, onRefresh }: { emp
           <BadgePlus className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Additional Leave Allocation</CardTitle>
+          <CardTitle className="tracking-tight text-white">Additional Leave Allocation</CardTitle>
           <CardDescription className="text-xs text-white/80 font-medium">Grant extra leave days to specific employees as rewards or adjustments.</CardDescription>
         </div>
       </CardHeader>
@@ -2063,7 +2063,7 @@ function AdditionalLeaveAllocationForm({ employees, onCancel, onRefresh }: { emp
           <h4 className="text-xs font-black uppercase tracking-wider text-foreground mb-3 border-b pb-1">Employee Information</h4>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Search Employee</Label>
+              <Label className="text-sm font-semibold">Search Employee</Label>
               <EmployeeSearchSelector
                 employees={employees}
                 selectedEmployee={selectedEmp}
@@ -2102,7 +2102,7 @@ function AdditionalLeaveAllocationForm({ employees, onCancel, onRefresh }: { emp
           <h4 className="text-xs font-black uppercase tracking-wider text-foreground mb-3 border-b pb-1">Allocation Details</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Leave Type</Label>
+              <Label className="text-sm font-semibold">Leave Type</Label>
               <Select value={leaveType} onValueChange={setLeaveType}>
                 <SelectTrigger className="bg-card h-10 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -2114,7 +2114,7 @@ function AdditionalLeaveAllocationForm({ employees, onCancel, onRefresh }: { emp
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Additional Days</Label>
+              <Label className="text-sm font-semibold">Additional Days</Label>
               <div className="flex items-center border rounded-md px-3 bg-card h-9">
                 <span className="text-xs font-bold text-foreground mr-2">+</span>
                 <input
@@ -2128,15 +2128,15 @@ function AdditionalLeaveAllocationForm({ employees, onCancel, onRefresh }: { emp
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Effective Date</Label>
+              <Label className="text-sm font-semibold">Effective Date</Label>
               <CustomDatePicker value={effectiveDate} onChange={setEffectiveDate} placeholder="Effective Date" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-bold">Expiry Date</Label>
+              <Label className="text-sm font-semibold">Expiry Date</Label>
               <CustomDatePicker value={expiryDate} onChange={setExpiryDate} placeholder="Expiry Date" />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <Label className="text-sm font-bold">Reason Category</Label>
+              <Label className="text-sm font-semibold">Reason Category</Label>
               <Select value={reasonCat} onValueChange={setReasonCat}>
                 <SelectTrigger className="bg-card h-10 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -2147,7 +2147,7 @@ function AdditionalLeaveAllocationForm({ employees, onCancel, onRefresh }: { emp
               </Select>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <Label className="text-sm font-bold">Remarks</Label>
+              <Label className="text-sm font-semibold">Remarks</Label>
               <Textarea
                 rows={3}
                 placeholder="Enter remarks/reason context..."
@@ -2420,7 +2420,7 @@ function ManualLeaveAdjustmentForm({
           <ClipboardList className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Manage Leave Adjustment</CardTitle>
+          <CardTitle className="tracking-tight text-white">Manage Leave Adjustment</CardTitle>
           <CardDescription className="text-xs text-white/80 font-medium">Adjust employee's leave balance.</CardDescription>
         </div>
       </CardHeader>
@@ -2429,7 +2429,7 @@ function ManualLeaveAdjustmentForm({
         {/* Employee Section */}
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-sm font-bold flex items-center">Employee <span className="text-red-500 ml-1">*</span></Label>
+            <Label className="text-sm font-semibold flex items-center">Employee <span className="text-red-500 ml-1">*</span></Label>
             <EmployeeSearchSelector
               employees={employees}
               selectedEmployee={selectedEmp}
@@ -2441,15 +2441,15 @@ function ManualLeaveAdjustmentForm({
           {/* Employee Info */}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <div className="space-y-1.5 border border-border/50 rounded-md p-2 bg-muted/10">
-              <Label className="text-[10px] uppercase font-bold text-foreground">Employee ID</Label>
+              <Label className="text-[10px] uppercase font-semibold text-foreground">Employee ID</Label>
               <div className="text-sm font-bold">{selectedEmp?.user_id || "—"}</div>
             </div>
             <div className="space-y-1.5 border border-border/50 rounded-md p-2 bg-muted/10">
-              <Label className="text-[10px] uppercase font-bold text-foreground">Department</Label>
+              <Label className="text-[10px] uppercase font-semibold text-foreground">Department</Label>
               <div className="text-sm font-bold">{selectedEmp?.department || "—"}</div>
             </div>
             <div className="space-y-1.5 border border-border/50 rounded-md p-2 bg-muted/10 md:col-span-1 col-span-2">
-              <Label className="text-[10px] uppercase font-bold text-foreground">Branch</Label>
+              <Label className="text-[10px] uppercase font-semibold text-foreground">Branch</Label>
               <div className="text-sm font-bold">{selectedEmp?.branch || "—"}</div>
             </div>
           </div>
@@ -2460,7 +2460,7 @@ function ManualLeaveAdjustmentForm({
         {/* Adjustment Details */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="space-y-1.5">
-            <Label className="text-sm font-bold flex items-center">Leave Type <span className="text-red-500 ml-1">*</span></Label>
+            <Label className="text-sm font-semibold flex items-center">Leave Type <span className="text-red-500 ml-1">*</span></Label>
             <Select value={leaveType} onValueChange={setLeaveType}>
               <SelectTrigger className="bg-card h-10 text-sm"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -2473,7 +2473,7 @@ function ManualLeaveAdjustmentForm({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-sm font-bold flex items-center">Adjustment Type <span className="text-red-500 ml-1">*</span></Label>
+            <Label className="text-sm font-semibold flex items-center">Adjustment Type <span className="text-red-500 ml-1">*</span></Label>
             <div className="flex gap-4 pt-1">
               <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
                 <input 
@@ -2500,7 +2500,7 @@ function ManualLeaveAdjustmentForm({
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label className="text-sm font-bold flex items-center">Adjustment Amount <span className="text-red-500 ml-1">*</span></Label>
+              <Label className="text-sm font-semibold flex items-center">Adjustment Amount <span className="text-red-500 ml-1">*</span></Label>
               <div className="flex items-center gap-1">
                 {[0.5, 1.0, 2.0].map((preset) => (
                   <button
@@ -2532,12 +2532,12 @@ function ManualLeaveAdjustmentForm({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-sm font-bold flex items-center">Effective Date <span className="text-red-500 ml-1">*</span></Label>
+            <Label className="text-sm font-semibold flex items-center">Effective Date <span className="text-red-500 ml-1">*</span></Label>
             <CustomDatePicker value={effectiveDate} onChange={setEffectiveDate} placeholder="Effective Date" />
           </div>
 
           <div className="space-y-1.5 md:col-span-2">
-            <Label className="text-sm font-bold flex items-center">Reason Category <span className="text-red-500 ml-1">*</span></Label>
+            <Label className="text-sm font-semibold flex items-center">Reason Category <span className="text-red-500 ml-1">*</span></Label>
             <Select value={reasonCategory} onValueChange={setReasonCategory}>
               <SelectTrigger className="bg-card h-10 text-sm"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -2555,7 +2555,7 @@ function ManualLeaveAdjustmentForm({
           </div>
 
           <div className="space-y-1.5 md:col-span-2">
-            <Label className="text-sm font-bold flex items-center">Reason Details <span className="text-red-500 ml-1">*</span></Label>
+            <Label className="text-sm font-semibold flex items-center">Reason Details <span className="text-red-500 ml-1">*</span></Label>
             <Textarea
               rows={4}
               placeholder="Enter detailed reason for this adjustment..."
@@ -2601,7 +2601,7 @@ function ManualLeaveAdjustmentForm({
                   {selectedEmp ? formatSignedLeaveDays(adjValue, "Days") : "-"}
                 </span>
               </div>
-              <div className="border-t border-border/60 mt-7 pt-1 flex justify-between font-black text-amber-600">
+              <div className="border-t border-border/60 mt-7 pt-1 flex justify-between font-semibold text-amber-600">
                 <span>New Balance</span>
                 <span>{selectedEmp ? formatLeaveBalance(newBalance) : "-"}</span>
               </div>
@@ -2613,7 +2613,7 @@ function ManualLeaveAdjustmentForm({
 
         {/* Attachment */}
         <div className="space-y-2">
-          <Label className="text-sm font-bold">Attachment (Optional)</Label>
+          <Label className="text-sm font-semibold">Attachment (Optional)</Label>
           <div className="border-2 border-dashed border-border/60 rounded-lg p-4 flex flex-col items-center justify-center bg-muted/5 hover:bg-muted/10 transition-colors cursor-pointer">
             <div className="text-xs font-bold text-amber-600 mb-1">Upload Supporting Document</div>
             <div className="text-[10px] text-foreground text-center">
@@ -2715,7 +2715,7 @@ function SpecialLeaveCreditsForm({ employees, onCancel }: any) {
           <Gift className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Special Leave Credits</CardTitle>
+          <CardTitle className="tracking-tight text-white">Special Leave Credits</CardTitle>
           <CardDescription className="text-xs text-white/80 font-medium">Issue special-purpose leave credits.</CardDescription>
         </div>
       </CardHeader>
@@ -2723,17 +2723,17 @@ function SpecialLeaveCreditsForm({ employees, onCancel }: any) {
       <CardContent className="space-y-4 pt-6">
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-sm font-bold flex items-center">Employee <span className="text-red-500 ml-1">*</span></Label>
+            <Label className="text-sm font-semibold flex items-center">Employee <span className="text-red-500 ml-1">*</span></Label>
             <EmployeeSearchSelector employees={employees} selectedEmployee={selectedEmp} onSelect={setSelectedEmp} placeholder="Search employee..." />
           </div>
           {selectedEmp && (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               <div className="space-y-1.5 border border-border/50 rounded-md p-2 bg-muted/10">
-                <Label className="text-[10px] uppercase font-bold text-foreground">Employee ID</Label>
+                <Label className="text-[10px] uppercase font-semibold text-foreground">Employee ID</Label>
                 <div className="text-sm font-bold">{selectedEmp.user_id}</div>
               </div>
               <div className="space-y-1.5 border border-border/50 rounded-md p-2 bg-muted/10 md:col-span-2">
-                <Label className="text-[10px] uppercase font-bold text-foreground">Department</Label>
+                <Label className="text-[10px] uppercase font-semibold text-foreground">Department</Label>
                 <div className="text-sm font-bold">{selectedEmp.department || "IT Department"}</div>
               </div>
             </div>
@@ -2745,7 +2745,7 @@ function SpecialLeaveCreditsForm({ employees, onCancel }: any) {
             <div className="border-t border-border/50" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-1.5">
-                <Label className="text-sm font-bold flex items-center">Leave Category <span className="text-red-500 ml-1">*</span></Label>
+                <Label className="text-sm font-semibold flex items-center">Leave Category <span className="text-red-500 ml-1">*</span></Label>
                 <Select value={leaveCategory} onValueChange={setLeaveCategory}>
                   <SelectTrigger className="bg-card h-10 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -2758,18 +2758,18 @@ function SpecialLeaveCreditsForm({ employees, onCancel }: any) {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-bold flex items-center">Credit Amount <span className="text-red-500 ml-1">*</span></Label>
+                <Label className="text-sm font-semibold flex items-center">Credit Amount <span className="text-red-500 ml-1">*</span></Label>
                 <div className="relative">
                   <Input type="number" value={adjDays} onChange={(e) => setAdjDays(Number(e.target.value))} className="bg-card h-10 text-sm pr-12 font-bold" min={1} />
                   <span className="absolute right-3 top-2.5 text-xs text-foreground font-medium">Days</span>
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-bold flex items-center">Effective Date <span className="text-red-500 ml-1">*</span></Label>
+                <Label className="text-sm font-semibold flex items-center">Effective Date <span className="text-red-500 ml-1">*</span></Label>
                 <CustomDatePicker value={effectiveDate} onChange={setEffectiveDate} placeholder="Effective Date" />
               </div>
               <div className="space-y-1.5 md:col-span-2">
-                <Label className="text-sm font-bold">Reason Details & Comments</Label>
+                <Label className="text-sm font-semibold">Reason Details & Comments</Label>
                 <Textarea rows={3} placeholder="Optional details..." value={reasonDetails} onChange={(e) => setReasonDetails(e.target.value)} className="bg-card text-xs resize-none" />
               </div>
             </div>
@@ -2863,7 +2863,7 @@ function MaternityLeaveForm({ employees, onCancel }: any) {
           <Sparkles className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Maternity Leave Allocation</CardTitle>
+          <CardTitle className="tracking-tight text-white">Maternity Leave Allocation</CardTitle>
           <CardDescription className="text-xs text-white/80 font-medium">Manage statutory maternity leave (typically 98 days).</CardDescription>
         </div>
       </CardHeader>
@@ -2871,17 +2871,17 @@ function MaternityLeaveForm({ employees, onCancel }: any) {
       <CardContent className="space-y-4 pt-6">
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-sm font-bold flex items-center">Female Employee <span className="text-red-500 ml-1">*</span></Label>
+            <Label className="text-sm font-semibold flex items-center">Female Employee <span className="text-red-500 ml-1">*</span></Label>
             <EmployeeSearchSelector employees={femaleEmployees} selectedEmployee={selectedEmp} onSelect={setSelectedEmp} placeholder="Search female employee..." />
           </div>
           {selectedEmp && (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               <div className="space-y-1.5 border border-border/50 rounded-md p-2 bg-muted/10">
-                <Label className="text-[10px] uppercase font-bold text-foreground">Employee ID</Label>
+                <Label className="text-[10px] uppercase font-semibold text-foreground">Employee ID</Label>
                 <div className="text-sm font-bold">{selectedEmp.user_id}</div>
               </div>
               <div className="space-y-1.5 border border-border/50 rounded-md p-2 bg-muted/10 md:col-span-2">
-                <Label className="text-[10px] uppercase font-bold text-foreground">Department</Label>
+                <Label className="text-[10px] uppercase font-semibold text-foreground">Department</Label>
                 <div className="text-sm font-bold">{selectedEmp.department || "IT Department"}</div>
               </div>
             </div>
@@ -2893,25 +2893,25 @@ function MaternityLeaveForm({ employees, onCancel }: any) {
             <div className="border-t border-border/50" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-1.5">
-                <Label className="text-sm font-bold">Expected Delivery Date (EDD)</Label>
+                <Label className="text-sm font-semibold">Expected Delivery Date (EDD)</Label>
                 <CustomDatePicker value={edd} onChange={setEdd} placeholder="EDD" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-bold">Total Entitlement (Days) <span className="text-red-500 ml-1">*</span></Label>
+                <Label className="text-sm font-semibold">Total Entitlement (Days) <span className="text-red-500 ml-1">*</span></Label>
                 <Input type="number" value={totalDays} onChange={(e) => setTotalDays(Number(e.target.value))} className="bg-card h-10 text-sm font-bold" min={1} />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-bold">Leave Start Date <span className="text-red-500 ml-1">*</span></Label>
+                <Label className="text-sm font-semibold">Leave Start Date <span className="text-red-500 ml-1">*</span></Label>
                 <CustomDatePicker value={startDate} onChange={setStartDate} placeholder="Start Date" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-bold">Leave End Date</Label>
+                <Label className="text-sm font-semibold">Leave End Date</Label>
                 <CustomDatePicker value={endDate} onChange={setEndDate} placeholder="End Date" disabled={true} />
               </div>
             </div>
             
             <div className="space-y-2 mt-2">
-              <Label className="text-sm font-bold flex items-center">Medical Certificate / Proof <span className="text-red-500 ml-1">*</span></Label>
+              <Label className="text-sm font-semibold flex items-center">Medical Certificate / Proof <span className="text-red-500 ml-1">*</span></Label>
               <div className="border-2 border-dashed border-border/60 rounded-lg p-4 flex flex-col items-center justify-center bg-muted/5 hover:bg-muted/10 transition-colors cursor-pointer">
                 <div className="text-xs font-bold text-pink-600 mb-1">Upload Medical Document</div>
                 <div className="text-[10px] text-foreground">PDF, JPG, PNG up to 5MB</div>
@@ -2996,7 +2996,7 @@ function ReplacementLeaveValidationForm({ employees, onCancel }: { employees: an
             <Clock className="w-5 h-5 text-white" />
           </div>
           <div>
-            <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Replacement Leave Validation</CardTitle>
+            <CardTitle className="tracking-tight text-white">Replacement Leave Validation</CardTitle>
             <CardDescription className="text-xs text-white/80 font-medium">Manually trigger the validation process to check attendance against Replacement Dates.</CardDescription>
           </div>
         </div>
@@ -3035,11 +3035,11 @@ function ReplacementLeaveValidationForm({ employees, onCancel }: { employees: an
               <tbody>
                 {data.map((r, i) => (
                   <tr key={i} className="hover:bg-muted/10 border-b border-border/30">
-                    <td className="p-3 text-xs font-bold">{r.employee_id}</td>
-                    <td className="p-3 text-xs font-medium">{r.leave_date?.slice(0, 10)}</td>
-                    <td className="p-3 text-xs font-medium">{r.replacement_date?.slice(0, 10)}</td>
-                    <td className="p-3 text-xs font-medium">{r.required_hours}h</td>
-                    <td className="p-3">
+                    <td className="p-3 text-sm font-semibold">{r.employee_id}</td>
+                    <td className="p-3 text-sm font-medium">{r.leave_date?.slice(0, 10)}</td>
+                    <td className="p-3 text-sm font-medium">{r.replacement_date?.slice(0, 10)}</td>
+                    <td className="p-3 text-sm font-medium">{r.required_hours}h</td>
+                    <td className="p-3 text-sm">
                       <span className={`text-[10px] font-bold px-2 py-1 rounded-md 
                         ${r.validation_status === 'Passed' || r.validation_status === 'Validated' ? 'bg-emerald-500/10 text-emerald-600' :
                           r.validation_status === 'Failed' ? 'bg-rose-500/10 text-rose-600' :

@@ -272,7 +272,7 @@ export default function LeaveCalendar() {
         <CardContent className="p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3">
             <button onClick={prevMonth} className="p-2 rounded-lg hover:bg-gray-100 transition-colors"><ChevronLeft className="w-4 h-4" /></button>
-            <h2 className="text-sm sm:text-base font-black text-gray-800 dark:text-gray-100 min-w-[130px] sm:min-w-[180px] text-center">{MONTHS[viewMonth]} {viewYear}</h2>
+            <h2 className="text-sm sm:text-base font-bold text-gray-800 dark:text-gray-100 min-w-[130px] sm:min-w-[180px] text-center">{MONTHS[viewMonth]} {viewYear}</h2>
             <button onClick={nextMonth} className="p-2 rounded-lg hover:bg-gray-100 transition-colors"><ChevronRight className="w-4 h-4" /></button>
             <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => { setViewMonth(today.getMonth()); setViewYear(today.getFullYear()); }}>Today</Button>
           </div>
@@ -425,7 +425,7 @@ function LeaveDetailPopup({ selectedEvent, requests, filterStatus, onClose }: { 
             </div>
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-widest text-white/80 mb-0.5">Leave Record</p>
-              <h3 className="font-black text-white truncate">{selectedEvent.leave_type}</h3>
+              <h3 className="font-bold text-white truncate">{selectedEvent.leave_type}</h3>
             </div>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/20 text-white/80 hover:text-white transition-colors">
@@ -438,7 +438,7 @@ function LeaveDetailPopup({ selectedEvent, requests, filterStatus, onClose }: { 
             <div className="flex items-center gap-2.5">
               <User className="w-3.5 h-3.5 text-[#942392] shrink-0" />
               <div>
-                <p className="text-[9px] font-black uppercase text-foreground">Employee</p>
+                <p className="text-[9px] font-bold uppercase text-foreground">Employee</p>
                 <p className="text-[12px] font-bold text-gray-800 dark:text-gray-100">{selectedEvent.full_name || selectedEvent.user_id}</p>
               </div>
             </div>
@@ -446,7 +446,7 @@ function LeaveDetailPopup({ selectedEvent, requests, filterStatus, onClose }: { 
             <div className="flex items-center gap-2.5">
               <Calendar className="w-3.5 h-3.5 text-[#942392] shrink-0" />
               <div>
-                <p className="text-[9px] font-black uppercase text-foreground">Duration ({selectedEvent.days} {selectedEvent.days > 1 ? 'Days' : 'Day'})</p>
+                <p className="text-[9px] font-bold uppercase text-foreground">Duration ({selectedEvent.days} {selectedEvent.days > 1 ? 'Days' : 'Day'})</p>
                 <p className="text-[12px] font-bold text-gray-800 dark:text-gray-100">
                   {(() => {
                     const isReplacement = selectedEvent.leave_type && (selectedEvent.leave_type.toUpperCase().includes('REPLACEMENT') || selectedEvent.leave_type.toUpperCase().includes('GANTI'));
@@ -472,7 +472,7 @@ function LeaveDetailPopup({ selectedEvent, requests, filterStatus, onClose }: { 
 
           {relatedLeaves.length > 1 && (
             <div className="pt-4 border-t border-gray-100 dark:border-slate-800">
-              <p className="text-[10px] font-black uppercase text-black dark:text-white mb-3">Other Employees on Leave ({relatedLeaves.length - 1})</p>
+              <p className="text-[10px] font-bold uppercase text-black dark:text-white mb-3">Other Employees on Leave ({relatedLeaves.length - 1})</p>
               <div className="space-y-2">
                 {relatedLeaves.filter(a => a.leave_id !== selectedEvent.leave_id).map((a) => (
                   <div key={a.leave_id} className={`flex items-center gap-3 p-2.5 rounded-xl border transition-colors border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50`}>

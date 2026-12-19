@@ -10,23 +10,27 @@ interface MonthPickerProps {
   hideAllYear?: boolean;
 }
 
-const FULL_MONTHS = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
+const FULL_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function MonthPicker({ monthYear, onSelectMonthYear, className, hideAllYear }: MonthPickerProps) {
   const [open, setOpen] = useState(false);
-  
+
   const currentDate = new Date();
   const currentYearNum = currentDate.getFullYear();
   const currentMonthIdx = currentDate.getMonth();
 
-  // Parse selected
-  // format can be "YYYY-MM" or "YYYY-all"
-  const isAllYear = monthYear.endsWith('-all');
-  const [selectedYear, selectedMonthStr] = monthYear ? monthYear.split('-') : [currentYearNum.toString(), (currentMonthIdx + 1).toString().padStart(2, '0')];
-  
+  // Parse selected: format can be "YYYY-MM" or "YYYY-all"
+  const isAllYear = monthYear.endsWith("-all");
+  const [selectedYear, selectedMonthStr] = monthYear
+    ? monthYear.split("-")
+    : [currentYearNum.toString(), (currentMonthIdx + 1).toString().padStart(2, "0")];
+
   const activeYearNum = parseInt(selectedYear) || currentYearNum;
-  const activeMonthIdx = (parseInt(selectedMonthStr) || (currentMonthIdx + 1)) - 1;
+  const activeMonthIdx = (parseInt(selectedMonthStr) || currentMonthIdx + 1) - 1;
 
   const [viewYear, setViewYear] = useState(activeYearNum);
 
@@ -36,13 +40,14 @@ export function MonthPicker({ monthYear, onSelectMonthYear, className, hideAllYe
     }
   }, [open, activeYearNum]);
 
+  const isPlaceholder = !monthYear;
   let displayString = "";
   if (isAllYear) {
     displayString = `${activeYearNum}`;
-  } else if (!monthYear) {
-    displayString = "ALL MONTHS"; // Default fallback if really empty, though it shouldn't be now
+  } else if (isPlaceholder) {
+    displayString = "All Months";
   } else {
-    displayString = `${FULL_MONTHS[activeMonthIdx]}, ${activeYearNum}`;
+    displayString = `${FULL_MONTHS[activeMonthIdx]} ${activeYearNum}`;
   }
 
   return (
@@ -50,13 +55,12 @@ export function MonthPicker({ monthYear, onSelectMonthYear, className, hideAllYe
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={cn(
-            "appearance-none flex items-center justify-between px-3 sm:px-4 py-2 bg-card border border-slate-200 dark:border-slate-800 text-foreground text-[11px] font-black rounded-xl shadow-sm outline-none cursor-pointer uppercase tracking-widest h-9 sm:h-10 gap-2 sm:gap-3 hover:border-[#942392]/40 min-w-[120px] transition-all whitespace-nowrap",
-            className
-          )}
+          className={cn("picker-trigger min-w-[130px]", className)}
         >
-          <span className="font-black text-foreground uppercase tracking-widest whitespace-nowrap">{displayString}</span>
-          <CalendarDays className="w-4 h-4 text-foreground opacity-80 shrink-0" />
+          <span className={cn("truncate whitespace-nowrap", isPlaceholder ? "picker-placeholder" : "text-xs font-semibold text-foreground")}>
+            {displayString}
+          </span>
+          <CalendarDays className="w-4 h-4 text-muted-foreground shrink-0" />
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -64,7 +68,7 @@ export function MonthPicker({ monthYear, onSelectMonthYear, className, hideAllYe
         align="start"
       >
         {/* Purple Header */}
-        <div className="flex items-center justify-between bg-[#942392] text-white p-3 pt-4 pb-4">
+        <div className="flex items-center justify-between bg-[#942392] text-white px-3 py-3">
           <button
             type="button"
             onClick={() => setViewYear((prev) => prev - 1)}
@@ -84,22 +88,21 @@ export function MonthPicker({ monthYear, onSelectMonthYear, className, hideAllYe
           </button>
         </div>
 
-        <div className="p-4 pt-4 pb-2">
+        <div className="p-4 pb-3">
           {/* 3x4 Grid of Months */}
           <div className="grid grid-cols-3 gap-2 mb-4">
             {MONTHS.map((m, idx) => {
               const isSelected = !isAllYear && viewYear === activeYearNum && idx === activeMonthIdx;
-              
+
               return (
                 <button
                   key={m}
                   type="button"
                   onClick={() => {
-                    const monthStr = (idx + 1).toString().padStart(2, '0');
+                    const monthStr = (idx + 1).toString().padStart(2, "0");
                     onSelectMonthYear(`${viewYear}-${monthStr}`);
-                    // setOpen(false);
                   }}
-                  className={`py-2 px-1 text-xs font-bold rounded-lg transition-all text-center ${
+                  className={`py-2 px-1 text-xs font-semibold rounded-lg transition-all text-center ${
                     isSelected
                       ? "bg-[#942392] text-white shadow-sm"
                       : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
@@ -116,23 +119,21 @@ export function MonthPicker({ monthYear, onSelectMonthYear, className, hideAllYe
             <button
               type="button"
               onClick={() => {
-                const monthStr = (currentMonthIdx + 1).toString().padStart(2, '0');
+                const monthStr = (currentMonthIdx + 1).toString().padStart(2, "0");
                 onSelectMonthYear(`${currentYearNum}-${monthStr}`);
                 setViewYear(currentYearNum);
-                // setOpen(false);
               }}
-              className="text-[#942392] dark:text-fuchsia-400 hover:underline text-[11px] font-bold"
+              className="text-[#942392] dark:text-fuchsia-400 hover:underline text-xs font-semibold"
             >
-              This month
+              This Month
             </button>
             {!hideAllYear && (
               <button
                 type="button"
                 onClick={() => {
-                  onSelectMonthYear(`${viewYear}-all`); // clear
-                  // setOpen(false);
+                  onSelectMonthYear(`${viewYear}-all`);
                 }}
-                className={`text-[11px] font-bold rounded-md transition-colors ${
+                className={`text-xs font-semibold rounded-md transition-colors ${
                   isAllYear && viewYear === activeYearNum
                     ? "bg-[#942392] text-white px-2.5 py-1 shadow-sm"
                     : "text-[#942392] dark:text-fuchsia-400 hover:underline"

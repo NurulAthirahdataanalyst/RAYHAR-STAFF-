@@ -414,7 +414,6 @@ export default function OutstationAnalytics() {
           <MonthPicker
             monthYear={monthYearVal}
             onSelectMonthYear={handleMonthYearChange}
-            className="h-10"
           />
           <Button onClick={() => void fetchData()} className="rounded-xl px-3.5 py-2 h-9 text-xs font-black uppercase tracking-wider bg-[#942392] hover:bg-[#5e0080] text-white shadow-md flex items-center gap-1.5 shrink-0 w-full sm:w-auto">
             <RefreshCw className="w-3.5 h-3.5" />
@@ -434,7 +433,7 @@ export default function OutstationAnalytics() {
             <div>
               <div className="flex items-center gap-1.5 mb-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-[#942392] shadow-xs"></div>
-                <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Total Outstation</span>
+                <span className="text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Total Outstation</span>
               </div>
               <div className="my-1">
                 <span className="text-3xl font-black text-[#942392] dark:text-purple-300 leading-none">{totalEventsCount}</span>
@@ -457,7 +456,7 @@ export default function OutstationAnalytics() {
             <div>
               <div className="flex items-center gap-1.5 mb-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-xs"></div>
-                <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Staff on Outstation</span>
+                <span className="text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Staff on Outstation</span>
               </div>
               <div className="my-1">
                 <span className="text-3xl font-black text-emerald-700 dark:text-emerald-300 leading-none">{activeStaffCount}</span>
@@ -480,7 +479,7 @@ export default function OutstationAnalytics() {
             <div>
               <div className="flex items-center gap-1.5 mb-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-xs"></div>
-                <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Destinations</span>
+                <span className="text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Destinations</span>
               </div>
               <div className="my-1">
                 <span className="text-3xl font-black text-blue-700 dark:text-blue-300 leading-none">{totalDestinations}</span>
@@ -503,7 +502,7 @@ export default function OutstationAnalytics() {
             <div>
               <div className="flex items-center gap-1.5 mb-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-orange-500 shadow-xs"></div>
-                <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Ongoing</span>
+                <span className="text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Ongoing</span>
               </div>
               <div className="my-1">
                 <span className="text-3xl font-black text-orange-700 dark:text-orange-300 leading-none">{activeCount}</span>
@@ -526,7 +525,7 @@ export default function OutstationAnalytics() {
             <div>
               <div className="flex items-center gap-1.5 mb-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-purple-500 shadow-xs"></div>
-                <span className="text-[11px] font-extrabold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Completed</span>
+                <span className="text-[11px] font-bold text-foreground dark:text-slate-200 uppercase tracking-wider whitespace-nowrap">Completed</span>
               </div>
               <div className="my-1">
                 <span className="text-3xl font-black text-purple-700 dark:text-purple-300 leading-none">{completedCount}</span>
@@ -549,7 +548,7 @@ export default function OutstationAnalytics() {
           <Card className="border border-slate-200/80 dark:border-slate-800 shadow-sm rounded-[16px] bg-card h-full flex flex-col">
             <CardHeader className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-row flex-wrap items-center justify-between gap-4">
               <div>
-                <CardTitle className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Monthly Outstation Tracker</CardTitle>
+                <CardTitle className="text-slate-900 dark:text-white tracking-tight">Monthly Outstation Tracker</CardTitle>
                 <p className="text-xs text-foreground dark:text-foreground mt-0.5">Track total outstation events and completions by month</p>
               </div>
 
@@ -619,13 +618,13 @@ export default function OutstationAnalytics() {
                                 <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium">
                                   <span className="w-2 h-2 rounded-full bg-[#942392]" /> Total Events:
                                 </span>
-                                <span className="font-black text-[#942392]">{totalVal}</span>
+                                <span className="font-semibold text-[#942392]">{totalVal}</span>
                               </div>
                               <div className="flex items-center justify-between gap-4">
                                 <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium">
                                   <span className="w-2 h-2 rounded-full bg-[#66b032]" /> Total Completed Events:
                                 </span>
-                                <span className="font-black text-[#66b032]">{compVal}</span>
+                                <span className="font-semibold text-[#66b032]">{compVal}</span>
                               </div>
                             </div>
                           );
@@ -769,7 +768,7 @@ export default function OutstationAnalytics() {
                   <span className="text-xs font-bold text-blue-600 dark:text-blue-400 shrink-0 ml-1">{statusSummary.completedPct}%</span>
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-2">
-                  <span className="text-xl font-black text-slate-900 dark:text-white leading-none">{statusSummary.completed}</span>
+                  <span className="text-xl font-semibold text-slate-900 dark:text-white leading-none">{statusSummary.completed}</span>
                   <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Trips</span>
                 </div>
               </div>
@@ -786,7 +785,7 @@ export default function OutstationAnalytics() {
                   <span className="text-xs font-bold text-cyan-600 dark:text-cyan-400 shrink-0 ml-1">{statusSummary.ongoingPct}%</span>
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-2">
-                  <span className="text-xl font-black text-slate-900 dark:text-white leading-none">{statusSummary.ongoing}</span>
+                  <span className="text-xl font-semibold text-slate-900 dark:text-white leading-none">{statusSummary.ongoing}</span>
                   <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Active</span>
                 </div>
               </div>
@@ -803,7 +802,7 @@ export default function OutstationAnalytics() {
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0 ml-1">{statusSummary.cancelledPct}%</span>
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-2">
-                  <span className="text-xl font-black text-slate-900 dark:text-white leading-none">{statusSummary.cancelled}</span>
+                  <span className="text-xl font-semibold text-slate-900 dark:text-white leading-none">{statusSummary.cancelled}</span>
                   <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Closed</span>
                 </div>
               </div>
@@ -845,7 +844,7 @@ export default function OutstationAnalytics() {
         <Card className="border border-slate-200/80 dark:border-slate-800 shadow-sm rounded-[16px] bg-card flex flex-col h-full">
           <CardHeader className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-base font-bold text-foreground dark:text-slate-100">Top Destinations</CardTitle>
+              <CardTitle className="text-foreground dark:text-slate-100">Top Destinations</CardTitle>
               <p className="text-xs text-foreground dark:text-foreground mt-0.5">View the most visited outstation destinations by staff</p>
             </div>
             <Select
@@ -951,7 +950,7 @@ export default function OutstationAnalytics() {
                         <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 tracking-wider uppercase">
                           TOTAL DESTINATION
                         </span>
-                        <span className="text-base sm:text-lg font-extrabold text-[#942392] dark:text-purple-300 leading-none mt-0.5">
+                        <span className="text-base sm:text-lg font-semibold text-[#942392] dark:text-purple-300 leading-none mt-0.5">
                           {destinationData.length}
                         </span>
                       </div>
@@ -974,7 +973,7 @@ export default function OutstationAnalytics() {
         {/* Quick Summary */}
         <Card className="border border-slate-200/80 dark:border-slate-800 shadow-sm rounded-[16px] bg-card flex flex-col h-full">
           <CardHeader className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-            <CardTitle className="text-base font-bold text-foreground dark:text-slate-100">Quick Summary</CardTitle>
+            <CardTitle className="text-foreground dark:text-slate-100">Quick Summary</CardTitle>
             <p className="text-xs text-foreground dark:text-foreground mt-0.5">Get a quick overview of today’s and upcoming outstation activity</p>
           </CardHeader>
           <CardContent className="p-4 grid gap-3">
@@ -1000,7 +999,7 @@ export default function OutstationAnalytics() {
         <div className="lg:col-span-8">
           <Card className="border border-slate-200/80 dark:border-slate-800 shadow-sm rounded-[16px] bg-card">
             <CardHeader className="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-              <CardTitle className="text-base font-bold text-foreground dark:text-slate-100">Recent Outstation</CardTitle>
+              <CardTitle className="text-foreground dark:text-slate-100">Recent Outstation</CardTitle>
               <p className="text-xs text-foreground dark:text-foreground mt-0.5">View the latest outstation assignments and their status</p>
             </CardHeader>
             <CardContent className="p-0">
@@ -1034,12 +1033,12 @@ export default function OutstationAnalytics() {
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                         {paginatedRecentAssignments.map((item, index) => (
                           <tr key={index} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
-                            <td className="px-4 py-3 font-semibold text-foreground dark:text-slate-100">{item.full_name || item.user_id}</td>
-                            <td className="px-4 py-3 text-foreground dark:text-slate-300">{item.destination || "-"}</td>
-                            <td className="px-4 py-3 text-foreground dark:text-slate-300">{item.project || item.purpose || "-"}</td>
-                            <td className="px-4 py-3 text-foreground dark:text-foreground">{formatShortDate(item.start_date)} - {formatShortDate(item.end_date)}</td>
-                            <td className="px-4 py-3">{statusBadge(item.status || "Unknown")}</td>
-                            <td className="px-4 py-3 text-foreground dark:text-foreground">{item.total_days ? `${item.total_days} days` : "-"}</td>
+                            <td className="px-4 py-3 font-semibold text-foreground dark:text-slate-100 text-sm">{item.full_name || item.user_id}</td>
+                            <td className="px-4 py-3 text-foreground dark:text-slate-300 text-sm">{item.destination || "-"}</td>
+                            <td className="px-4 py-3 text-foreground dark:text-slate-300 text-sm">{item.project || item.purpose || "-"}</td>
+                            <td className="px-4 py-3 text-foreground dark:text-foreground text-sm">{formatShortDate(item.start_date)} - {formatShortDate(item.end_date)}</td>
+                            <td className="px-4 py-3 text-sm">{statusBadge(item.status || "Unknown")}</td>
+                            <td className="px-4 py-3 text-foreground dark:text-foreground text-sm">{item.total_days ? `${item.total_days} days` : "-"}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1063,7 +1062,7 @@ export default function OutstationAnalytics() {
         <div className="lg:col-span-4">
           <Card className="border border-slate-200/80 dark:border-slate-800 shadow-sm rounded-[16px] bg-card">
             <CardHeader className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-              <CardTitle className="text-base font-bold text-foreground dark:text-slate-100">Upcoming Outstation</CardTitle>
+              <CardTitle className="text-foreground dark:text-slate-100">Upcoming Outstation</CardTitle>
               <p className="text-xs text-foreground dark:text-foreground mt-0.5">Monitor upcoming outstation assignments and scheduled trips</p>
             </CardHeader>
             <CardContent className="p-4 space-y-3">

@@ -134,7 +134,7 @@ export default function EntitlementActivityCard({ onViewHistory }: Props) {
         <CardHeader className="pb-4 border-b border-border/50 bg-muted/20 flex-shrink-0">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <CardTitle className="flex items-center gap-2 text-base font-black">
+              <CardTitle className="flex items-center gap-2">
                 <History className="w-5 h-5 text-[#942392]" />
                 Leave Entitlement Activity
               </CardTitle>
@@ -146,7 +146,7 @@ export default function EntitlementActivityCard({ onViewHistory }: Props) {
               <MonthPicker
                 monthYear={selectedMonthStr}
                 onSelectMonthYear={setSelectedMonthStr}
-                className="appearance-none flex items-center justify-between px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-foreground text-[11px] font-black rounded-lg shadow-sm outline-none cursor-pointer uppercase tracking-widest h-8 min-w-[140px] hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                className="min-w-[140px] dark:hover:border-slate-700"
               />
               <button
                 onClick={onViewHistory}

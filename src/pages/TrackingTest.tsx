@@ -163,7 +163,7 @@ export default function TrackingTest() {
         <Card className="border-indigo-200 dark:border-indigo-900/60 shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2">
                 <Terminal className="w-4 h-4 text-indigo-500" />
                 Target Microsoft Edge Console Warning
               </CardTitle>
@@ -195,7 +195,7 @@ export default function TrackingTest() {
           {/* CDN Script Card */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold flex items-center justify-between">
+              <CardTitle className="section-title flex items-center justify-between">
                 <span>External CDN Domain</span>
                 {result?.scriptLoaded ? (
                   <Badge className="bg-emerald-500 hover:bg-emerald-600 text-white text-[10px]">Loaded</Badge>
@@ -221,7 +221,7 @@ export default function TrackingTest() {
           {/* Storage Access Attempts Card */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold flex items-center justify-between">
+              <CardTitle className="section-title flex items-center justify-between">
                 <span>Storage API Access</span>
                 <Badge variant="outline" className="text-[10px]">Simulated</Badge>
               </CardTitle>
@@ -251,7 +251,7 @@ export default function TrackingTest() {
           {/* Isolation & Safety Card */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold flex items-center justify-between">
+              <CardTitle className="section-title flex items-center justify-between">
                 <span>Safety & Isolation</span>
                 <Badge className="bg-emerald-500 text-white text-[10px]">100% Safe</Badge>
               </CardTitle>
@@ -277,7 +277,7 @@ export default function TrackingTest() {
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2">
                 <Terminal className="w-4 h-4 text-primary" />
                 Simulation Execution Log
               </CardTitle>
@@ -311,7 +311,7 @@ export default function TrackingTest() {
         {/* Step-by-Step Instructions */}
         <Card className="border-border">
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2">
               <Info className="w-4 h-4 text-blue-500" />
               How to Reproduce the Warning in Microsoft Edge
             </CardTitle>

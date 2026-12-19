@@ -1026,7 +1026,7 @@ export default function LeaveAdmin() {
                 <div className="space-y-3">
                   {/* Popover Header */}
                   <div className="flex items-center justify-between pb-2 border-b border-border/60">
-                    <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#942392]">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#942392]">
                       <Users className="w-3.5 h-3.5" />
                       <span>Select Employees</span>
                     </div>
@@ -1350,7 +1350,7 @@ export default function LeaveAdmin() {
                           }
                         }}
                       >
-                        <TableCell className="px-3 py-3.5 text-[12px] font-medium text-foreground">
+                        <TableCell className="px-3 py-3.5 text-sm font-medium text-foreground">
                           {req.createdAt || "-"}
                         </TableCell>
                         <TableCell className="px-3 py-3.5">
@@ -1360,11 +1360,11 @@ export default function LeaveAdmin() {
                             </div>
                             <div className="flex flex-col">
                               <span
-                                className="font-bold text-foreground group-hover:text-[#942392] transition-colors text-left"
+                                className="font-semibold text-foreground group-hover:text-[#942392] transition-colors text-left"
                               >
                                 {req.employee}
                               </span>
-                              <span className="text-[11px] text-foreground mt-0.5">
+                              <span className="text-xs text-foreground mt-0.5">
                                 {req.branch}
                                 {req.id ? <span className="text-muted-foreground"> • ID: {req.id}</span> : null}
                               </span>
@@ -1372,15 +1372,15 @@ export default function LeaveAdmin() {
                           </div>
                         </TableCell>
                         <TableCell className="px-3 py-3.5">
-                          <span className="text-[12px] font-medium text-foreground flex items-center gap-1.5">
+                          <span className="text-xs font-medium text-foreground flex items-center gap-1.5">
                             {req.type}
                             {req.reason && <Info className="w-3.5 h-3.5 text-slate-950 dark:text-slate-50" />}
                           </span>
                         </TableCell>
-                        <TableCell className="px-3 py-3.5 text-[12px] font-medium text-foreground">
+                        <TableCell className="px-3 py-3.5 text-sm font-medium text-foreground">
                           {req.from}
                         </TableCell>
-                        <TableCell className="px-3 py-3.5 text-[12px] font-medium text-foreground">
+                        <TableCell className="px-3 py-3.5 text-sm font-medium text-foreground">
                           {req.to}
                         </TableCell>
                         <TableCell className="px-3 py-3.5">
@@ -1389,7 +1389,7 @@ export default function LeaveAdmin() {
                               {formatLeaveBalance(req.days)}
                             </Badge>
                             {getCompactSessionBadge(req) && (
-                              <span className="px-1.5 py-0 rounded bg-[#942392]/10 text-[#942392] text-[8px] font-black uppercase tracking-wider">
+                              <span className="px-1.5 py-0 rounded bg-[#942392]/10 text-[#942392] text-xs font-semibold uppercase tracking-wider">
                                 {getCompactSessionBadge(req)}
                               </span>
                             )}
@@ -1405,7 +1405,7 @@ export default function LeaveAdmin() {
                               {getDisplayStatus(req.status, req.branch, req.companyName)}
                             </span>
                             {(req.unreadDiscussionCount ?? 0) > 0 ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#942392] text-white shadow-2xs">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#942392] text-white shadow-2xs">
                                 <MessageSquare className="w-3 h-3" />
                                 {req.unreadDiscussionCount} New
                               </span>
@@ -1456,7 +1456,7 @@ export default function LeaveAdmin() {
                                 </Button>
                               </div>
                             ) : (
-                              <span className="text-[11px] text-foreground/60 font-medium italic">No Action</span>
+                              <span className="text-xs text-foreground/60 font-medium italic">No Action</span>
                             )}
                           </TableCell>
                         )}
@@ -1559,7 +1559,7 @@ export default function LeaveAdmin() {
         <DialogContent className="sm:max-w-[425px] border-none shadow-2xl rounded-[32px] p-0 overflow-hidden">
           <div className={`p-6 text-white ${pendingAction?.action === 'approve' ? 'bg-emerald-500' : 'bg-rose-500'}`}>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-3 text-white text-lg font-black tracking-tight">
+              <DialogTitle className="flex items-center gap-3 text-white text-lg font-bold tracking-tight">
                 {pendingAction?.action === 'approve' ? <Check className="w-6 h-6" /> : <X className="w-6 h-6" />}
                 {pendingAction?.action === 'approve' ? 'Confirm Approval' : 'Confirm Rejection'}
               </DialogTitle>
@@ -1570,7 +1570,7 @@ export default function LeaveAdmin() {
           </div>
           <div className="p-4 space-y-4">
             <div className="space-y-2">
-              <label htmlFor="remarks" className="text-[10px] font-black uppercase text-foreground tracking-widest px-1">Remarks / Comments (Optional)</label>
+              <label htmlFor="remarks" className="text-[10px] font-semibold uppercase text-foreground tracking-widest px-1">Remarks / Comments (Optional)</label>
               <textarea
                 id="remarks"
                 value={remarks}

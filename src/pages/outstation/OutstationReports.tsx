@@ -507,7 +507,7 @@ export default function OutstationReports() {
         <CardHeader className="pb-0 bg-card space-y-0 pt-4 px-4 sm:px-6">
           {/* Title row — always has Export CSV on the right */}
           <div className="flex items-center justify-between mb-3">
-            <CardTitle className="text-sm font-black uppercase tracking-wide flex items-center gap-2">
+            <CardTitle className="uppercase tracking-wide flex items-center gap-2">
               <Plane className="w-4 h-4 text-[#942392]" />
               {selectedEventName ? `Event Details: ${selectedEventName}` : "Events Overview"}
               <Badge className="bg-[#942392]/10 text-[#942392] border border-[#942392]/20 text-[10px] font-black">
@@ -564,13 +564,13 @@ export default function OutstationReports() {
                     <MonthPicker
                       monthYear={selectedMonthYear}
                       onSelectMonthYear={setSelectedMonthYear}
-                      className="appearance-none flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-foreground dark:text-slate-100 text-xs font-black rounded-md shadow-sm outline-none cursor-pointer h-8 gap-2 hover:border-[#942392]/40 w-[calc(50%-0.25rem)] sm:w-auto shrink-0"
+                      className="w-[calc(50%-0.25rem)] sm:w-auto shrink-0"
                     />
                   ) : (
                     <YearPopover
                       year={selectedYear}
                       onSelectYear={setSelectedYear}
-                      className="appearance-none flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-foreground dark:text-slate-100 text-xs font-black rounded-md shadow-sm outline-none cursor-pointer h-8 gap-2 hover:border-[#942392]/40 w-[calc(50%-0.25rem)] sm:w-auto shrink-0"
+                      className="w-[calc(50%-0.25rem)] sm:w-auto shrink-0"
                     />
                   )}
                   <Select value={filterStatus} onValueChange={setFilterStatus}>
@@ -649,7 +649,7 @@ export default function OutstationReports() {
           ) : (!selectedEventName && filteredEvents.length === 0) || (selectedEventName && filteredAssignments.length === 0) ? (
             <div className="h-48 flex flex-col items-center justify-center gap-2 text-muted-foreground">
               <Plane className="w-10 h-10 opacity-30" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">No records found</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">No records found</p>
             </div>
           ) : (
             <div className="overflow-x-auto max-h-[380px] overflow-y-auto custom-scrollbar">
@@ -675,24 +675,24 @@ export default function OutstationReports() {
                         onClick={() => setSelectedEventName(e.eventName)}
                         className="border-b border-gray-50 dark:border-slate-800 hover:bg-pink-50/30 dark:hover:bg-slate-800/50 transition-colors cursor-pointer group"
                       >
-                        <td className="px-4 py-3 font-bold text-foreground dark:text-gray-100 max-w-[220px] truncate">{e.eventName}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 font-semibold text-foreground dark:text-gray-100 max-w-[220px] truncate text-sm">{e.eventName}</td>
+                        <td className="px-4 py-3 text-sm">
                           <div className="flex items-center gap-1 font-semibold text-foreground dark:text-gray-100">
                             <MapPin className="w-3 h-3 text-pink-400 shrink-0" />{e.destination}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium whitespace-nowrap">{fmtDate(e.startDate)}</td>
-                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium whitespace-nowrap">{fmtDate(e.endDate)}</td>
-                        <td className="px-4 py-3 text-center font-black text-pink-600">{e.totalDays}</td>
-                        <td className="px-4 py-3">{statusBadge(e.status)}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium whitespace-nowrap text-sm">{fmtDate(e.startDate)}</td>
+                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium whitespace-nowrap text-sm">{fmtDate(e.endDate)}</td>
+                        <td className="px-4 py-3 text-center font-semibold text-pink-600 text-sm">{e.totalDays}</td>
+                        <td className="px-4 py-3 text-sm">{statusBadge(e.status)}</td>
+                        <td className="px-4 py-3 text-sm">
                           <Badge variant="outline" className="text-foreground dark:text-slate-300 font-semibold">{e.assignments.filter(a => a.status !== "Cancelled").length} Staff</Badge>
                         </td>
-                        <td className="px-4 py-3" onClick={(ev) => ev.stopPropagation()}>
+                        <td className="px-4 py-3 text-sm" onClick={(ev) => ev.stopPropagation()}>
                           <Button
                             size="sm"
                             variant="outline"
-                            className="inline-flex items-center justify-center px-3 py-1 h-6 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-nowrap gap-1.5 border-[#942392]/30 text-[#942392] hover:bg-[#942392]/5 shadow-none"
+                            className="inline-flex items-center justify-center px-3 py-1 h-6 text-[10px] tracking-wider font-semibold uppercase rounded-full border-[1.5px] whitespace-nowrap gap-1.5 border-[#942392]/30 text-[#942392] hover:bg-[#942392]/5 shadow-none"
                             onClick={() => setViewFormEvent(e)}
                           >
                             <FileText className="w-3 h-3" /> View Form
@@ -703,22 +703,22 @@ export default function OutstationReports() {
                   ) : (
                     pagedAssignments.map((a: any, i: any) => (
                       <tr key={a.id} className="border-b border-gray-50 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 text-sm">
                           <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-pink-200 to-pink-400 flex items-center justify-center text-[9px] font-black text-pink-800 shrink-0">
+                            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-pink-200 to-pink-400 flex items-center justify-center text-[9px] font-bold text-pink-800 shrink-0">
                               {(a.full_name || "?").split(" ").map((n: string) => n[0]).join("").slice(0,2).toUpperCase()}
                             </div>
                             <span className="font-semibold text-foreground dark:text-gray-100">{a.full_name}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium">{a.department || "—"}</td>
-                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium">{a.branch || "—"}</td>
-                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium">{a.destination}</td>
-                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium whitespace-nowrap">{fmtDate(a.start_date)}</td>
-                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium whitespace-nowrap">{fmtDate(a.end_date)}</td>
-                        <td className="px-4 py-3 text-center font-black text-pink-600">{diffDays(a.start_date, a.end_date)}</td>
-                        <td className="px-4 py-3">{statusBadge(a.status)}</td>
-                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium">{a.assigned_by_name || "—"}</td>
+                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium text-sm">{a.department || "—"}</td>
+                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium text-sm">{a.branch || "—"}</td>
+                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium text-sm">{a.destination}</td>
+                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium whitespace-nowrap text-sm">{fmtDate(a.start_date)}</td>
+                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium whitespace-nowrap text-sm">{fmtDate(a.end_date)}</td>
+                        <td className="px-4 py-3 text-center font-semibold text-pink-600 text-sm">{diffDays(a.start_date, a.end_date)}</td>
+                        <td className="px-4 py-3 text-sm">{statusBadge(a.status)}</td>
+                        <td className="px-4 py-3 text-foreground dark:text-gray-100 font-medium text-sm">{a.assigned_by_name || "—"}</td>
                       </tr>
                     ))
                   )}
@@ -802,8 +802,8 @@ export default function OutstationReports() {
                     <Plane className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-white/70 mb-1">Outstation Assignment</p>
-                    <DialogTitle className="text-lg font-black text-white leading-tight">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-white/70 mb-1">Outstation Assignment</p>
+                    <DialogTitle className="text-lg font-bold text-white leading-tight">
                       {viewFormEvent.eventName}
                     </DialogTitle>
                     <p className="text-[11px] text-white/80 mt-1">The outstation details below.</p>
@@ -815,17 +815,17 @@ export default function OutstationReports() {
               <div className="px-6 py-5 space-y-5 overflow-y-auto flex-1">
                 {/* Trip Information */}
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5" /> Trip Information
                   </p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="col-span-2 bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
                       <p className="text-[10px] text-black dark:text-white font-bold uppercase">Destination</p>
-                      <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5 break-words">{viewFormEvent.destination}</p>
+                      <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5 break-words">{viewFormEvent.destination}</p>
                     </div>
                     <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
                       <p className="text-[10px] text-black dark:text-white font-bold uppercase">Event Name</p>
-                      <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{viewFormEvent.eventName}</p>
+                      <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{viewFormEvent.eventName}</p>
                     </div>
                     <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
                       <p className="text-[10px] text-black dark:text-white font-bold uppercase">Status</p>
@@ -836,34 +836,34 @@ export default function OutstationReports() {
 
                 {/* Duration */}
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5" /> Duration
                   </p>
                   <div className="grid grid-cols-3 gap-3">
                     <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
                       <p className="text-[10px] text-black dark:text-white font-bold uppercase">Start Date</p>
-                      <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{fmtDate(viewFormEvent.startDate)}</p>
+                      <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{fmtDate(viewFormEvent.startDate)}</p>
                     </div>
                     <div className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
                       <p className="text-[10px] text-black dark:text-white font-bold uppercase">End Date</p>
-                      <p className="text-sm font-black text-foreground dark:text-gray-100 mt-0.5">{fmtDate(viewFormEvent.endDate)}</p>
+                      <p className="text-sm font-semibold text-foreground dark:text-gray-100 mt-0.5">{fmtDate(viewFormEvent.endDate)}</p>
                     </div>
                     <div className="bg-[#942392]/5 rounded-xl p-3 border border-[#942392]/20">
                       <p className="text-[10px] text-[#942392] font-bold uppercase">Total Days</p>
-                      <p className="text-lg font-black text-[#942392] mt-0.5">{viewFormEvent.totalDays} {viewFormEvent.totalDays === 1 ? 'Day' : 'Days'}</p>
+                      <p className="text-lg font-semibold text-[#942392] mt-0.5">{viewFormEvent.totalDays} {viewFormEvent.totalDays === 1 ? 'Day' : 'Days'}</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Employees Assigned */}
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white mb-3 flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5" /> Employees Assigned ({viewFormEvent.assignments.length})
                   </p>
                   <div className="space-y-2">
                     {viewFormEvent.assignments.map((a, idx) => (
                       <div key={idx} className="flex items-center gap-3 bg-gray-50 dark:bg-slate-900/50 rounded-xl p-3 border border-gray-100 dark:border-slate-800">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#942392]/20 to-pink-200 flex items-center justify-center text-[10px] font-black text-[#942392] shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#942392]/20 to-pink-200 flex items-center justify-center text-[10px] font-semibold text-[#942392] shrink-0">
                           {(a.full_name || "?").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface YearPopoverProps {
@@ -30,7 +30,7 @@ export function YearPopover({
     if (open) {
       setBaseDecade(Math.floor(activeYearNum / 10) * 10);
     }
-  }, [open, year]);
+  }, [open, year, activeYearNum]);
 
   const yearsList = Array.from({ length: 12 }, (_, i) => baseDecade - 1 + i);
 
@@ -39,19 +39,16 @@ export function YearPopover({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={cn(
-            "appearance-none inline-flex items-center justify-between px-3 py-2 bg-card border border-gray-200 dark:border-slate-800 text-foreground text-xs font-semibold rounded-md shadow-sm outline-none cursor-pointer uppercase tracking-wider h-9 gap-2.5 hover:border-[#942392]/40 min-w-[110px] transition-all",
-            className
-          )}
+          className={cn("picker-trigger min-w-[100px]", className)}
         >
           {iconPosition === "left" && (
-            <Calendar className="w-4 h-4 text-foreground/80 shrink-0 mr-1" />
+            <CalendarDays className="w-4 h-4 text-muted-foreground shrink-0" />
           )}
-          <span className="font-bold text-foreground text-xs uppercase tracking-wider">
+          <span className="text-xs font-semibold text-foreground whitespace-nowrap">
             {year || currentYear}
           </span>
           {iconPosition !== "left" && (
-            <Calendar className="w-4 h-4 text-foreground/80 shrink-0 ml-1" />
+            <CalendarDays className="w-4 h-4 text-muted-foreground shrink-0" />
           )}
         </button>
       </PopoverTrigger>
@@ -60,7 +57,7 @@ export function YearPopover({
         align="end"
       >
         {/* Header with Decade Navigation (< 2020 - 2029 >) */}
-        <div className="flex items-center justify-between bg-[#942392] text-white p-3 pt-4 pb-4">
+        <div className="flex items-center justify-between bg-[#942392] text-white px-3 py-3">
           <button
             type="button"
             onClick={() => setBaseDecade((prev) => prev - 10)}
@@ -80,8 +77,8 @@ export function YearPopover({
           </button>
         </div>
 
-        <div className="p-4 pt-4 pb-2">
-          {/* 3-Column Decade Grid of 12 Years */}
+        <div className="p-4 pb-3">
+          {/* 4-Column Decade Grid of 12 Years */}
           <div className="grid grid-cols-4 gap-2 mb-4">
             {yearsList.map((y) => {
               const isSelected = y.toString() === year || (!year && y === currentYear);
@@ -102,7 +99,7 @@ export function YearPopover({
                       setOpen(false);
                     }
                   }}
-                  className={`py-2 px-1 text-xs font-bold rounded-lg transition-all text-center ${
+                  className={`py-2 px-1 text-xs font-semibold rounded-lg transition-all text-center ${
                     isDisabled
                       ? "opacity-30 cursor-not-allowed bg-transparent text-slate-400"
                       : isSelected && isCurrent
@@ -110,7 +107,7 @@ export function YearPopover({
                       : isSelected
                       ? "bg-[#942392] text-white shadow-sm"
                       : isCurrent
-                      ? "bg-[#FFB800]/20 text-[#942392] dark:text-amber-300 font-black border border-[#FFB800]"
+                      ? "bg-[#FFB800]/20 text-[#942392] dark:text-amber-300 font-bold border border-[#FFB800]"
                       : isOutsideDecade
                       ? "text-slate-300 dark:text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/50"
                       : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
@@ -122,7 +119,7 @@ export function YearPopover({
             })}
           </div>
 
-          {/* Footer: This year on left, Clear on right */}
+          {/* Footer: This Year on left, Clear on right */}
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
@@ -132,7 +129,7 @@ export function YearPopover({
                 setBaseDecade(Math.floor(parseInt(cy) / 10) * 10);
                 setOpen(false);
               }}
-              className="text-[#942392] dark:text-fuchsia-400 hover:underline text-[11px] font-bold"
+              className="text-[#942392] dark:text-fuchsia-400 hover:underline text-xs font-semibold"
             >
               This Year
             </button>
@@ -142,7 +139,7 @@ export function YearPopover({
                 onSelectYear("");
                 setOpen(false);
               }}
-              className="text-slate-500 hover:text-red-500 hover:underline text-[11px] font-medium"
+              className="text-muted-foreground hover:text-red-500 hover:underline text-xs font-medium"
             >
               Clear
             </button>

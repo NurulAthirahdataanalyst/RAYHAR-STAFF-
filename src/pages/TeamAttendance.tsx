@@ -504,7 +504,7 @@ export default function TeamAttendance() {
           <CardHeader className="flex flex-col gap-4 bg-card">
             {/* Row 1: Title and Export Button */}
             <div className="flex items-center justify-between">
-              <CardTitle className="text-lg whitespace-nowrap text-slate-800 dark:text-slate-100 font-black">
+              <CardTitle className="whitespace-nowrap text-slate-800 dark:text-slate-100">
                 {dateViewMode === 'DAY' ? "Today's Attendance Log" : "Monthly Attendance Log"}
               </CardTitle>
               
@@ -649,7 +649,7 @@ export default function TeamAttendance() {
                                 const activeTemp = getTempBranchForDate(emp.user_id, emp.date || selectedDate);
                                 if (!activeTemp) return null;
                                 return (
-                                  <span className="inline-flex items-center gap-1 text-[9px] font-black text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/70 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 w-fit shadow-xs mt-0.5">
+                                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/70 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 w-fit shadow-xs mt-0.5">
                                     <MapPin className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" /> TEMP ASSIGNMENT : {activeTemp}
                                   </span>
                                 );
@@ -681,12 +681,12 @@ export default function TeamAttendance() {
                           <TableCell>{emp.time_in || "-"}</TableCell>
                           <TableCell>{emp.time_out || "-"}</TableCell>
                           <TableCell className="font-medium text-gray-700">{emp.workingHours}</TableCell>
-                  <TableCell className="font-mono text-xs">
+                  <TableCell className="font-mono text-sm">
                     {emp.latitude && emp.longitude && !isNaN(Number(emp.latitude)) && Number(emp.latitude) !== 0 
                       ? `${Number(emp.latitude).toFixed(6)}, ${Number(emp.longitude).toFixed(6)}` 
                       : (emp.clock_in_location || "N/A")}
                   </TableCell>
-                  <TableCell className="font-medium text-xs">
+                  <TableCell className="font-medium text-sm">
                     {emp.distance_meters != null && !isNaN(Number(emp.distance_meters)) 
                       ? `${Math.round(Number(emp.distance_meters))} m` 
                       : "N/A"}
@@ -766,7 +766,7 @@ export default function TeamAttendance() {
         <div className="fixed inset-0 z-[9999] backdrop-blur-sm flex items-center justify-center bg-black/40 p-4" onClick={(e) => { if (e.target === e.currentTarget) closeHistory(); }}>
           <div className="w-full max-w-5xl bg-card rounded-lg p-6 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-black uppercase">Location History - {employees.find(e => e.user_id === historyFor)?.full_name || historyFor}</h3>
+              <h3 className="text-lg font-bold uppercase">Location History - {employees.find(e => e.user_id === historyFor)?.full_name || historyFor}</h3>
               <Button onClick={closeHistory} variant="ghost" size="sm">Close</Button>
             </div>
             <div className="flex-1 border border-border rounded-lg flex flex-col overflow-hidden relative"><div className="flex-1 overflow-auto" id="team-location-history-scroll">
