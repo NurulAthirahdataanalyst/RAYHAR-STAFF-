@@ -17,24 +17,15 @@ async function ensureAttendanceVerificationSchema(pgPool) {
   if (!pgPool) return;
   ensureProofUploadDir();
 
-  // 1. Extend attendance_settings for subsidiary-only photo verification & retention policies
+  // 1. Extend attendance_settings for photo verification, HR approval toggle & retention policies
   await pgPool.query(`
     ALTER TABLE attendance_settings
       ADD COLUMN IF NOT EXISTS verification_rule VARCHAR(32) DEFAULT 'geofence',
+      ADD COLUMN IF NOT EXISTS photo_hr_approval_required BOOLEAN DEFAULT TRUE,
       ADD COLUMN IF NOT EXISTS approval_expiry_mode VARCHAR(32) DEFAULT 'days',
       ADD COLUMN IF NOT EXISTS approval_expiry_days INTEGER DEFAULT 3,
       ADD COLUMN IF NOT EXISTS photo_retention_days INTEGER DEFAULT 30;
   `);
-
-  // Force main company to geofence-only if any row exists
-  await pgPool.query(`
-    UPDATE attendance_settings s
-       SET verification_rule = 'geofence'
-      FROM companies c
-     WHERE s.company_id = c.id
-       AND LOWER(COALESCE(c.company_type, 'main')) <> 'subsidiary'
-       AND COALESCE(s.verification_rule, 'geofence') <> 'geofence';
-  `).catch(() => {});
 
   // 2. Extend attendances for photo verification, expiry, override, and soft-delete retention
   await pgPool.query(`
@@ -111,7 +102,8 @@ function computeHaversineMeters(lat1, lon1, lat2, lon2) {
 
 /**
  * Resolves the employee's company and effective verification policy.
- * Main Company ALWAYS returns verification_rule = 'geofence' and isSubsidiary = false.
+ * Both Main Company and Subsidiary Companies respect their configured verification_rule
+ * and photo_hr_approval_required setting.
  */
 async function getEffectiveCompanyPolicy(pgPool, userId, fallbackCompanyId = null) {
   const res = await pgPool.query(
@@ -125,6 +117,7 @@ async function getEffectiveCompanyPolicy(pgPool, userId, fallbackCompanyId = nul
       COALESCE(c.company_name, 'Rayhar Travels') AS company_name,
       c.logo_url,
       s.verification_rule,
+      s.photo_hr_approval_required,
       s.approval_expiry_mode,
       s.approval_expiry_days,
       s.photo_retention_days,
@@ -156,6 +149,7 @@ async function getEffectiveCompanyPolicy(pgPool, userId, fallbackCompanyId = nul
       logo_url: null,
       isSubsidiary: false,
       verification_rule: 'geofence',
+      photo_hr_approval_required: true,
       approval_expiry_mode: 'days',
       approval_expiry_days: 3,
       photo_retention_days: 30,
@@ -163,10 +157,9 @@ async function getEffectiveCompanyPolicy(pgPool, userId, fallbackCompanyId = nul
   }
 
   const isSubsidiary = String(row.company_type || '').toLowerCase() === 'subsidiary';
-  // Enforce strict Main Company isolation: Main Company NEVER uses photo verification
   const rawRule = String(row.verification_rule || 'geofence');
   const allowedRules = ['geofence', 'geofence_photo', 'live_photo'];
-  const verification_rule = isSubsidiary && allowedRules.includes(rawRule) ? rawRule : 'geofence';
+  const verification_rule = allowedRules.includes(rawRule) ? rawRule : 'geofence';
 
   return {
     user_id: row.user_id,
@@ -178,6 +171,7 @@ async function getEffectiveCompanyPolicy(pgPool, userId, fallbackCompanyId = nul
     logo_url: row.logo_url || null,
     isSubsidiary,
     verification_rule,
+    photo_hr_approval_required: row.photo_hr_approval_required !== false,
     approval_expiry_mode: row.approval_expiry_mode === 'after_working_hours' ? 'after_working_hours' : 'days',
     approval_expiry_days: Math.max(1, Math.min(30, Number(row.approval_expiry_days) || 3)),
     photo_retention_days: Math.max(1, Math.min(365, Number(row.photo_retention_days) || 30)),

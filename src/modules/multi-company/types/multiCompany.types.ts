@@ -183,6 +183,7 @@ export interface AttendanceSettings {
   geofence_enforcement: 'strict' | 'relaxed' | 'disabled';
   face_verification_required: boolean;
   verification_rule?: 'geofence' | 'geofence_photo' | 'live_photo';
+  photo_hr_approval_required?: boolean;
   approval_expiry_mode?: 'days' | 'after_working_hours';
   approval_expiry_days?: number;
   photo_retention_days?: number;

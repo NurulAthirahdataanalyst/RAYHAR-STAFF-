@@ -1930,17 +1930,15 @@ function createMultiCompanyRouter(pgPool) {
         geofence_enforcement = 'strict',
         face_verification_required = false,
         verification_rule = 'geofence',
+        photo_hr_approval_required = true,
         approval_expiry_mode = 'days',
         approval_expiry_days = 3,
         photo_retention_days = 30
       } = req.body;
 
-      // Enforce subsidiary-only restriction: Main Company NEVER uses photo verification
-      const compCheck = await pgPool.query('SELECT company_type FROM companies WHERE id = $1 LIMIT 1', [companyId]);
-      const companyType = String(compCheck.rows?.[0]?.company_type || 'main').toLowerCase();
-      const isSubsidiary = companyType === 'subsidiary';
       const allowedRules = ['geofence', 'geofence_photo', 'live_photo'];
-      const safeVerificationRule = isSubsidiary && allowedRules.includes(verification_rule) ? verification_rule : 'geofence';
+      const safeVerificationRule = allowedRules.includes(verification_rule) ? verification_rule : 'geofence';
+      const safePhotoHrApproval = photo_hr_approval_required !== false;
       const safeExpiryMode = approval_expiry_mode === 'after_working_hours' ? 'after_working_hours' : 'days';
       const safeExpiryDays = Math.max(1, Math.min(30, parseInt(approval_expiry_days, 10) || 3));
       const safeRetentionDays = Math.max(1, Math.min(365, parseInt(photo_retention_days, 10) || 30));
@@ -1949,9 +1947,9 @@ function createMultiCompanyRouter(pgPool) {
         INSERT INTO attendance_settings (
           company_id, late_threshold_minutes, early_checkout_minutes, min_working_hours,
           overtime_enabled, gps_required, geofence_enforcement, face_verification_required,
-          verification_rule, approval_expiry_mode, approval_expiry_days, photo_retention_days
+          verification_rule, photo_hr_approval_required, approval_expiry_mode, approval_expiry_days, photo_retention_days
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
         ON CONFLICT (company_id) DO UPDATE SET
           late_threshold_minutes = EXCLUDED.late_threshold_minutes,
           early_checkout_minutes = EXCLUDED.early_checkout_minutes,
@@ -1961,6 +1959,7 @@ function createMultiCompanyRouter(pgPool) {
           geofence_enforcement = EXCLUDED.geofence_enforcement,
           face_verification_required = EXCLUDED.face_verification_required,
           verification_rule = EXCLUDED.verification_rule,
+          photo_hr_approval_required = EXCLUDED.photo_hr_approval_required,
           approval_expiry_mode = EXCLUDED.approval_expiry_mode,
           approval_expiry_days = EXCLUDED.approval_expiry_days,
           photo_retention_days = EXCLUDED.photo_retention_days,
@@ -1976,6 +1975,7 @@ function createMultiCompanyRouter(pgPool) {
         geofence_enforcement,
         face_verification_required,
         safeVerificationRule,
+        safePhotoHrApproval,
         safeExpiryMode,
         safeExpiryDays,
         safeRetentionDays

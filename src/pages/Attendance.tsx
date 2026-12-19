@@ -216,10 +216,11 @@ export default function Attendance() {
   const [pendingLocation, setPendingLocation] = useState<{lat: number, lng: number, acc: number} | null>(null);
   const [outstationLocationLoading, setOutstationLocationLoading] = useState(false);
 
-  // Subsidiary-only photo verification policy & modals
+  // Company photo verification policy & modals
   const [verificationPolicy, setVerificationPolicy] = useState<{
     isSubsidiary: boolean;
     verification_rule: "geofence" | "geofence_photo" | "live_photo";
+    photo_hr_approval_required?: boolean;
     company_name?: string;
     branch?: string;
   } | null>(null);
@@ -1644,11 +1645,10 @@ export default function Attendance() {
         // Photo verification is only required on Clock-In; Clock-Out is automatically approved
         const requiresPhoto = Boolean(
           !isClockOut &&
-          verificationPolicy?.isSubsidiary &&
-          (verificationPolicy.verification_rule === "geofence_photo" || verificationPolicy.verification_rule === "live_photo")
+          (verificationPolicy?.verification_rule === "geofence_photo" || verificationPolicy?.verification_rule === "live_photo")
         );
         const skipGeofenceCheck = Boolean(
-          verificationPolicy?.isSubsidiary && verificationPolicy.verification_rule === "live_photo"
+          verificationPolicy?.verification_rule === "live_photo"
         );
 
         const branchInfo = branches.find((b: any) => b.code === targetBranchCode || b.name === targetBranchCode);
@@ -3173,7 +3173,7 @@ export default function Attendance() {
         actionType={pendingPhotoPunch?.isClockOut ? "CLOCK OUT" : "CLOCK IN"}
         staffName={user?.full_name || user?.name || "Staff"}
         staffId={String(user?.user_id || user?.id || "")}
-        companyName={verificationPolicy?.company_name || "Subsidiary"}
+        companyName={verificationPolicy?.company_name || "Rayhar Travels"}
         branchName={pendingPhotoPunch?.branchName || user?.branch || "Branch"}
         latitude={pendingPhotoPunch?.lat}
         longitude={pendingPhotoPunch?.lng}

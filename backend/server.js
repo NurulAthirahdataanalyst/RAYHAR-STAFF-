@@ -12593,13 +12593,14 @@ app.post("/api/attendance", async (req, res) => {
       });
     }
 
-    // Subsidiary-only photo verification policy check
+    // Company photo verification policy check
     const policy = await attendanceVerificationService.getEffectiveCompanyPolicy(pgPool, user_id, req.companyId);
     const isOutstation = String(finalType).toUpperCase() === 'OUTSTATION';
-    const requiresPhoto = policy.isSubsidiary && !isOutstation && (policy.verification_rule === 'geofence_photo' || policy.verification_rule === 'live_photo');
+    const requiresPhoto = !isOutstation && (policy.verification_rule === 'geofence_photo' || policy.verification_rule === 'live_photo');
+    const requiresHrApproval = requiresPhoto && policy.photo_hr_approval_required !== false;
 
     let verifiedDist = distance ?? null;
-    if (policy.isSubsidiary && !isOutstation && policy.verification_rule === 'geofence_photo') {
+    if (!isOutstation && policy.verification_rule === 'geofence_photo') {
       const geo = await attendanceVerificationService.verifyBranchGeofence(pgPool, finalLocation, latitude, longitude);
       if (!geo.ok) {
         return res.status(400).json({
@@ -12622,21 +12623,28 @@ app.post("/api/attendance", async (req, res) => {
         return res.status(400).json({
           success: false,
           code: 'PHOTO_REQUIRED',
-          error: 'Live camera verification photo is required for subsidiary attendance.',
+          error: 'Live camera verification photo is required for attendance.',
         });
       }
       photoUrl = await saveAndBackupAttendancePhoto(photo_data, user_id, 'in');
-      const expDate = await attendanceVerificationService.computeApprovalExpiryTimestamp(
-        pgPool,
-        policy.company_id,
-        policy.approval_expiry_mode,
-        policy.approval_expiry_days
-      );
       const retDate = attendanceVerificationService.computePhotoRetentionTimestamp(policy.photo_retention_days);
-      approvalExpiresAt = expDate ? expDate.toISOString() : null;
       photoRetentionUntil = retDate ? retDate.toISOString() : null;
-      verificationStatus = 'Pending Verification';
-      clockInVerificationStatus = 'Pending Verification';
+
+      if (requiresHrApproval) {
+        const expDate = await attendanceVerificationService.computeApprovalExpiryTimestamp(
+          pgPool,
+          policy.company_id,
+          policy.approval_expiry_mode,
+          policy.approval_expiry_days
+        );
+        approvalExpiresAt = expDate ? expDate.toISOString() : null;
+        verificationStatus = 'Pending Verification';
+        clockInVerificationStatus = 'Pending Verification';
+      } else {
+        approvalExpiresAt = null;
+        verificationStatus = 'Approved';
+        clockInVerificationStatus = 'Approved';
+      }
     }
 
     const safeDeviceInfo = safeString(device_info || req.headers['user-agent'] || '').slice(0, 300) || null;
@@ -12676,8 +12684,10 @@ app.post("/api/attendance", async (req, res) => {
         action: 'Attendance Submitted',
         actorId: user_id,
         actorName: empProfile[0]?.name || user_id,
-        remarks: 'Clock-In submitted with live photo. Pending HR verification.',
-        metadata: { punch: 'clock_in', location: finalLocation, device_info: safeDeviceInfo }
+        remarks: requiresHrApproval
+          ? 'Clock-In submitted with live photo. Pending HR verification.'
+          : 'Clock-In recorded with live photo proof (auto-approved).',
+        metadata: { punch: 'clock_in', location: finalLocation, device_info: safeDeviceInfo, hr_approval_required: requiresHrApproval }
       }).catch((e) => console.error('Clock-in audit log error:', e.message));
     }
 
@@ -12852,12 +12862,12 @@ app.post("/api/clock-out", async (req, res) => {
     );
     const activeRow = activeRows?.[0] || null;
 
-    // Subsidiary policy check (geofence still applies; photo verification is only required on clock-in)
+    // Company policy check (geofence still applies; photo verification is only required on clock-in)
     const policy = await attendanceVerificationService.getEffectiveCompanyPolicy(pgPool, user_id, req.companyId);
     const isOutstation = activeRow && String(activeRow.attendance_type || '').toUpperCase() === 'OUTSTATION';
 
     let verifiedDist = distance;
-    if (policy.isSubsidiary && !isOutstation && policy.verification_rule === 'geofence_photo') {
+    if (!isOutstation && policy.verification_rule === 'geofence_photo') {
       const targetBranch = activeRow?.location || policy.branch;
       const geo = await attendanceVerificationService.verifyBranchGeofence(pgPool, targetBranch, latitude, longitude);
       if (!geo.ok) {
@@ -13085,11 +13095,6 @@ app.post("/api/attendance/:attendanceId/review", async (req, res) => {
       await client.query('ROLLBACK');
       client.release();
       return res.status(404).json({ success: false, error: "Attendance record not found." });
-    }
-    if (String(att.company_type || 'subsidiary').toLowerCase() !== 'subsidiary' && Number(att.company_id || 1) === 1) {
-      await client.query('ROLLBACK');
-      client.release();
-      return res.status(400).json({ success: false, error: "Verification review only applies to subsidiary company records." });
     }
     if (att.verification_status !== 'Pending Verification') {
       await client.query('ROLLBACK');

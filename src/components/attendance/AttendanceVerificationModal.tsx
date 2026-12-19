@@ -358,7 +358,7 @@ export const AttendanceVerificationModal: React.FC<AttendanceVerificationModalPr
                 Attendance Details &amp; Verification
               </DialogTitle>
               <DialogDescription className="text-xs font-bold uppercase tracking-wider text-white/80 mt-1">
-                {record ? `${record.full_name || record.user_id} • ${record.company_name || "Subsidiary"} • ${record.location || record.permanent_branch || ""}` : "Loading verification record..."}
+                {record ? `${record.full_name || record.user_id} • ${record.company_name || "Company"} • ${record.location || record.permanent_branch || ""}` : "Loading verification record..."}
               </DialogDescription>
             </div>
             {record && (
@@ -593,7 +593,7 @@ export const AttendanceVerificationModal: React.FC<AttendanceVerificationModalPr
                 )}
               </DialogTitle>
               <DialogDescription className="text-[11px] text-slate-300 mt-0.5">
-                {record ? `${record.full_name || record.user_id} • ${record.company_name || "Subsidiary"}` : ""}
+                {record ? `${record.full_name || record.user_id} • ${record.company_name || "Company"}` : ""}
               </DialogDescription>
             </div>
             {previewPhoto && (

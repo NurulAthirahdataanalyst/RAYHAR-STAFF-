@@ -109,7 +109,6 @@ export default function AttendanceDashboard() {
   const isBranchScoped = scopeType === "Branch Data Only" || (!scopeType && role === "branch_leader");
   const queryBranch = isBranchScoped ? (userBranch || "") : "";
   const queryDept = isDepartmentScoped ? (userDepartment || "") : "";
-  const isSubsidiaryView = activeCompany?.company_type === "subsidiary" || Number(activeCompany?.id || 1) > 1;
   const normRole = String(role || "").toLowerCase().trim().replace(/\s+/g, "_");
   const canHrReview = ["hr_admin", "hr", "admin", "managing_director", "md", "superadmin"].some((r) =>
     r === "hr" || r === "admin" || r === "md" ? normRole === r : normRole.includes(r)
@@ -1280,9 +1279,8 @@ export default function AttendanceDashboard() {
   }, [dailyAttendance, selectedBranchFilter, selectedDepartmentFilter, searchTerm, selectedStatusFilter, getEffectiveDisplayStatus]);
 
   const pendingPhotoReviewCount = useMemo(() => {
-    if (!isSubsidiaryView) return 0;
     return dailyAttendance.filter((r: any) => r.verification_status === "Pending Verification").length;
-  }, [dailyAttendance, isSubsidiaryView]);
+  }, [dailyAttendance]);
 
   const filteredAbsentEmployees = useMemo(() => {
     return dailyAttendance.filter((r: any) => {
@@ -1672,14 +1670,10 @@ export default function AttendanceDashboard() {
                   <SelectItem value="clocked_out">Clocked Out</SelectItem>
                   <SelectItem value="temporary_branch">Temporary Branch</SelectItem>
                   <SelectItem value="multi_location">Multi-Location</SelectItem>
-                  {isSubsidiaryView && (
-                    <>
-                      <SelectItem value="pending_verification">Pending Verification</SelectItem>
-                      <SelectItem value="absent_expired">Absent (Expired)</SelectItem>
-                      <SelectItem value="absent_rejected">Absent (Rejected)</SelectItem>
-                      <SelectItem value="overridden">Overridden</SelectItem>
-                    </>
-                  )}
+                  <SelectItem value="pending_verification">Pending Verification</SelectItem>
+                  <SelectItem value="absent_expired">Absent (Expired)</SelectItem>
+                  <SelectItem value="absent_rejected">Absent (Rejected)</SelectItem>
+                  <SelectItem value="overridden">Overridden</SelectItem>
                 </SelectContent>
               </Select>
               
@@ -1731,32 +1725,30 @@ export default function AttendanceDashboard() {
                 <span className="text-[10px] font-bold text-foreground uppercase tracking-wider">Multi Location</span>
                 {isDashboardSyncLoading ? <Skeleton className="h-4 w-5 rounded" /> : <span className="text-[13px] font-black text-slate-700 dark:text-slate-200">{multiLocationUsers.length}</span>}
               </div>
-              {isSubsidiaryView && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSelectedStatusFilter((prev) =>
-                      prev === "pending_verification" ? "all" : "pending_verification"
-                    )
-                  }
-                  className={`px-3 py-1.5 rounded-md flex items-center gap-2 border transition-colors ${
-                    selectedStatusFilter === "pending_verification"
-                      ? "bg-yellow-100 dark:bg-yellow-900/50 border-yellow-400 dark:border-yellow-600"
-                      : "bg-yellow-50/80 dark:bg-yellow-950/30 border-yellow-200 dark:border-yellow-900/50 hover:bg-yellow-100/70"
-                  }`}
-                >
-                  <span className="text-[10px] font-bold text-yellow-700 dark:text-yellow-300 uppercase tracking-wider">
-                    Pending Photo Review
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedStatusFilter((prev) =>
+                    prev === "pending_verification" ? "all" : "pending_verification"
+                  )
+                }
+                className={`px-3 py-1.5 rounded-md flex items-center gap-2 border transition-colors ${
+                  selectedStatusFilter === "pending_verification"
+                    ? "bg-yellow-100 dark:bg-yellow-900/50 border-yellow-400 dark:border-yellow-600"
+                    : "bg-yellow-50/80 dark:bg-yellow-950/30 border-yellow-200 dark:border-yellow-900/50 hover:bg-yellow-100/70"
+                }`}
+              >
+                <span className="text-[10px] font-bold text-yellow-700 dark:text-yellow-300 uppercase tracking-wider">
+                  Pending Photo Review
+                </span>
+                {isDashboardSyncLoading ? (
+                  <Skeleton className="h-4 w-5 rounded" />
+                ) : (
+                  <span className="text-[13px] font-black text-yellow-800 dark:text-yellow-200">
+                    {pendingPhotoReviewCount}
                   </span>
-                  {isDashboardSyncLoading ? (
-                    <Skeleton className="h-4 w-5 rounded" />
-                  ) : (
-                    <span className="text-[13px] font-black text-yellow-800 dark:text-yellow-200">
-                      {pendingPhotoReviewCount}
-                    </span>
-                  )}
-                </button>
-              )}
+                )}
+              </button>
             </div>
           </div>
         </div>
@@ -1773,9 +1765,7 @@ export default function AttendanceDashboard() {
                     <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Time Out</th>
                     <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Late</th>
                     <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Working Hours</th>
-                    {isSubsidiaryView && (
-                      <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Verification</th>
-                    )}
+                    <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Verification</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
@@ -1795,9 +1785,7 @@ export default function AttendanceDashboard() {
                       <td className="px-4 py-3"><Skeleton className="h-3.5 w-16 rounded" /></td>
                       <td className="px-4 py-3"><Skeleton className="h-3.5 w-12 rounded" /></td>
                       <td className="px-4 py-3"><Skeleton className="h-6 w-20 rounded-full" /></td>
-                      {isSubsidiaryView && (
-                        <td className="px-4 py-3"><Skeleton className="h-5 w-20 rounded-full" /></td>
-                      )}
+                      <td className="px-4 py-3"><Skeleton className="h-5 w-20 rounded-full" /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -1814,9 +1802,7 @@ export default function AttendanceDashboard() {
                     <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Time Out</th>
                     <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Late</th>
                     <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Working Hours</th>
-                    {isSubsidiaryView && (
-                      <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Verification</th>
-                    )}
+                    <th className="px-4 py-3.5 text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest whitespace-nowrap">Verification</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
@@ -1995,36 +1981,34 @@ export default function AttendanceDashboard() {
                               </span>
                             )}
                           </td>
-                          {isSubsidiaryView && (
-                            <td className="px-4 py-3 whitespace-nowrap">
-                              {(record as any).attendance_id ? (
-                                <div className="flex items-center gap-1.5">
-                                  <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase ${getVerificationBadgeProps((record as any).verification_status).className}`}>
-                                    {getVerificationBadgeProps((record as any).verification_status).label}
-                                  </span>
-                                  {((record as any).clock_in_photo_url || (record as any).clock_out_photo_url || (record as any).verification_status !== "Approved") && (
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="outline"
-                                      className="h-6 px-2 text-[10px] font-bold"
-                                      onClick={() => setReviewAttendanceId((record as any).attendance_id)}
-                                    >
-                                      {(record as any).verification_status === "Pending Verification" ? "Review" : "View"}
-                                    </Button>
-                                  )}
-                                </div>
-                              ) : (
-                                <span className="text-[10px] text-muted-foreground">--</span>
-                              )}
-                            </td>
-                          )}
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            {(record as any).attendance_id ? (
+                              <div className="flex items-center gap-1.5">
+                                <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase ${getVerificationBadgeProps((record as any).verification_status).className}`}>
+                                  {getVerificationBadgeProps((record as any).verification_status).label}
+                                </span>
+                                {((record as any).clock_in_photo_url || (record as any).clock_out_photo_url || (record as any).verification_status !== "Approved") && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 px-2 text-[10px] font-bold"
+                                    onClick={() => setReviewAttendanceId((record as any).attendance_id)}
+                                  >
+                                    {(record as any).verification_status === "Pending Verification" ? "Review" : "View"}
+                                  </Button>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-[10px] text-muted-foreground">--</span>
+                            )}
+                          </td>
                         </tr>
                       );
                     })
                   ) : (
                     <tr>
-                      <td colSpan={isSubsidiaryView ? 7 : 6} className="px-6 py-10 text-center text-xs font-bold text-foreground uppercase tracking-wider italic">
+                      <td colSpan={7} className="px-6 py-10 text-center text-xs font-bold text-foreground uppercase tracking-wider italic">
                         No logs registered on this date
                       </td>
                     </tr>
@@ -2174,7 +2158,7 @@ export default function AttendanceDashboard() {
                                   <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-zinc-500" />
                                   <span>Absent (Expired)</span>
                                 </span>
-                                {isSubsidiaryView && (emp as any).attendance_id && (
+                                {(emp as any).attendance_id && (
                                   <Button
                                     type="button"
                                     size="sm"
@@ -2192,7 +2176,7 @@ export default function AttendanceDashboard() {
                                   <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-red-500" />
                                   <span>Absent (Rejected)</span>
                                 </span>
-                                {isSubsidiaryView && (emp as any).attendance_id && (
+                                {(emp as any).attendance_id && (
                                   <Button
                                     type="button"
                                     size="sm"

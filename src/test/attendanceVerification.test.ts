@@ -56,7 +56,7 @@ describe("Attendance Verification Workflow", () => {
     ).toEqual({ verificationStatus: "Overridden", attendanceStatus: "Present (Override)" });
   });
 
-  it("enforces geofence-only policy for main company and never requires photo", async () => {
+  it("respects configured photo verification rule and HR approval toggle for main company", async () => {
     const mockPgPool = {
       query: async () => ({
         rows: [
@@ -67,7 +67,8 @@ describe("Attendance Verification Workflow", () => {
             company_id: 1,
             company_type: "main",
             company_name: "Rayhar Travels",
-            verification_rule: "geofence_photo", // Even if DB row had this set, Main must clamp to geofence!
+            verification_rule: "geofence_photo",
+            photo_hr_approval_required: false,
             approval_expiry_mode: "days",
             approval_expiry_days: 3,
             photo_retention_days: 30,
@@ -78,10 +79,11 @@ describe("Attendance Verification Workflow", () => {
 
     const policy = await verificationService.getEffectiveCompanyPolicy(mockPgPool, "E001", 1);
     expect(policy.isSubsidiary).toBe(false);
-    expect(policy.verification_rule).toBe("geofence");
+    expect(policy.verification_rule).toBe("geofence_photo");
+    expect(policy.photo_hr_approval_required).toBe(false);
   });
 
-  it("allows photo verification rules for subsidiary companies", async () => {
+  it("allows photo verification rules and defaults HR approval to true for subsidiary companies", async () => {
     const mockPgPool = {
       query: async () => ({
         rows: [
@@ -93,6 +95,7 @@ describe("Attendance Verification Workflow", () => {
             company_type: "subsidiary",
             company_name: "RayRent Travels Sdn Bhd",
             verification_rule: "geofence_photo",
+            photo_hr_approval_required: null,
             approval_expiry_mode: "after_working_hours",
             approval_expiry_days: 3,
             photo_retention_days: 30,
@@ -104,6 +107,7 @@ describe("Attendance Verification Workflow", () => {
     const policy = await verificationService.getEffectiveCompanyPolicy(mockPgPool, "RR01", 2);
     expect(policy.isSubsidiary).toBe(true);
     expect(policy.verification_rule).toBe("geofence_photo");
+    expect(policy.photo_hr_approval_required).toBe(true);
     expect(policy.approval_expiry_mode).toBe("after_working_hours");
   });
 });
