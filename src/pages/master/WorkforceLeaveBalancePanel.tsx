@@ -430,18 +430,20 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
     <div className="animate-in slide-in-from-right-4 duration-300 space-y-4 pb-8">
       {/* Header Card */}
       <Card className="border-border/60 shadow-xl overflow-hidden bg-card/77 backdrop-blur-sm shrink-0">
-        <CardHeader className="pb-4 border-b border-border/50 bg-muted/20">
+        <CardHeader className="py-4 px-5 border-b border-white/10 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <Button variant="ghost" size="icon" onClick={onCancel} className="mt-1 h-8 w-8 text-foreground hover:bg-muted/50 rounded-full">
+            <div className="flex items-center gap-3.5">
+              <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
                 <ArrowLeft className="w-4 h-4" />
               </Button>
+              <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+                <Scale className="w-5 h-5 text-white" />
+              </div>
               <div>
-                <CardTitle className="flex items-center gap-2 text-xl font-black">
-                  <Scale className="w-5 h-5 text-[#942392]" />
+                <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">
                   Workforce Leave Balance
                 </CardTitle>
-                <CardDescription className="text-xs mt-1">
+                <CardDescription className="text-xs text-white/80 font-medium mt-0.5">
                   Centralized view of every staff member's current leave entitlement and remaining balance.
                 </CardDescription>
               </div>
@@ -449,13 +451,13 @@ export function WorkforceLeaveBalancePanel({ onCancel }: { onCancel: () => void 
 
             {/* Export buttons */}
             <div className="flex items-center gap-2 shrink-0 flex-wrap">
-              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 font-bold" onClick={() => exportCSV(`Workforce_Leave_Balance_${selectedMonthYear}.csv`)}>
+              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 font-bold bg-white/10 hover:bg-white/20 text-white hover:text-white border-white/25" onClick={() => exportCSV(`Workforce_Leave_Balance_${selectedMonthYear}.csv`)}>
                 <FileText className="w-3.5 h-3.5" /> CSV
               </Button>
-              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 font-bold" onClick={() => exportExcel(`Workforce_Leave_Balance_${selectedMonthYear}.xls`)}>
+              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 font-bold bg-white/10 hover:bg-white/20 text-white hover:text-white border-white/25" onClick={() => exportExcel(`Workforce_Leave_Balance_${selectedMonthYear}.xls`)}>
                 <Download className="w-3.5 h-3.5" /> Excel
               </Button>
-              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 font-bold" onClick={() => window.print()}>
+              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 font-bold bg-white/10 hover:bg-white/20 text-white hover:text-white border-white/25" onClick={() => window.print()}>
                 <Printer className="w-3.5 h-3.5" /> PDF
               </Button>
             </div>

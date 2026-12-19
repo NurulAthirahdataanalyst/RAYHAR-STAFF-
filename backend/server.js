@@ -2903,7 +2903,10 @@ process.env.PGTZ = 'Asia/Kuala_Lumpur';
     await connection.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS start_session VARCHAR(20) DEFAULT 'FULL'`).catch(() => {});
     await connection.query(`ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS end_session VARCHAR(20) DEFAULT 'FULL'`).catch(() => {});
     await connection.query(`ALTER TABLE leave_balance_adjustments ALTER COLUMN adjustment_days TYPE NUMERIC(5,1) USING adjustment_days::numeric(5,1)`).catch(() => {});
-    console.log('✅ Auto-migration for decimal leave balances & half-day sessions completed.');
+    await connection.query(`ALTER TABLE leave_balance_adjustments ADD COLUMN IF NOT EXISTS year INTEGER`).catch(() => {});
+    await connection.query(`UPDATE leave_balance_adjustments SET year = EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int WHERE year IS NULL`).catch(() => {});
+    await connection.query(`ALTER TABLE leave_balance_adjustments ALTER COLUMN year SET DEFAULT EXTRACT(YEAR FROM CURRENT_TIMESTAMP)::int`).catch(() => {});
+    console.log('✅ Auto-migration for decimal leave balances, yearly adjustments & half-day sessions completed.');
 
     // Auto-migrate telegram_daily_digests table (tracks pinned Staff On Leave Today message per day)
     await connection.query(`
@@ -5040,7 +5043,8 @@ app.get("/api/branch-employees", async (req, res) => {
       LEFT JOIN (
         SELECT employee_id, SUM(adjustment_days) as total_adjustment 
         FROM leave_balance_adjustments 
-        WHERE UPPER(leave_type) IN ('ANNUAL LEAVE', 'ANNUAL & EMERGENCY LEAVE', 'ANNUAL/EMERGENCY LEAVE', 'CUTI TAHUNAN') 
+        WHERE UPPER(leave_type) IN ('ANNUAL LEAVE', 'ANNUAL & EMERGENCY LEAVE', 'ANNUAL/EMERGENCY LEAVE', 'CUTI TAHUNAN')
+          AND COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = EXTRACT(YEAR FROM CURRENT_DATE)::int
         GROUP BY employee_id
       ) adj ON adj.employee_id = p.user_id
       LEFT JOIN (
@@ -5053,6 +5057,7 @@ app.get("/api/branch-employees", async (req, res) => {
           SUM(CASE WHEN leave_type IN ('Cuti Sakit', 'Sick Leave') THEN 1 ELSE 0 END) AS mc_leaves,
           COUNT(*) AS total_leave_requests
         FROM leave_requests
+        WHERE EXTRACT(YEAR FROM start_date) = EXTRACT(YEAR FROM CURRENT_DATE)
         GROUP BY user_id
       ) lr ON lr.user_id = p.user_id
       LEFT JOIN (
@@ -5191,6 +5196,7 @@ app.get("/api/leave-entitlements", async (req, res) => {
       params.push(status);
     }
 
+    const targetYear = parseInt(year, 10) || new Date().getFullYear();
     const whereClause = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
 
     const [rows] = await pool.query(
@@ -5209,7 +5215,7 @@ app.get("/api/leave-entitlements", async (req, res) => {
           ELSE 'Active'
         END AS status,
         'Annual Leave' AS leave_type,
-        COALESCE(?, EXTRACT(YEAR FROM CURRENT_DATE)) AS year_value
+        ?::int AS year_value
       FROM profiles p
       LEFT JOIN (
         SELECT
@@ -5217,6 +5223,7 @@ app.get("/api/leave-entitlements", async (req, res) => {
           SUM(CASE WHEN (leave_type ILIKE '%Annual%' OR leave_type ILIKE '%Emergency%' OR leave_type ILIKE '%Tahunan%' OR leave_type ILIKE '%Kecemasan%') AND status = 'Approved' THEN days ELSE 0 END) AS annual_days_used,
           SUM(CASE WHEN status LIKE 'Pending%' THEN 1 ELSE 0 END) AS pending_count
         FROM leave_requests
+        WHERE EXTRACT(YEAR FROM start_date) = ?
         GROUP BY user_id
       ) lr ON lr.user_id = p.user_id
       LEFT JOIN (
@@ -5225,12 +5232,13 @@ app.get("/api/leave-entitlements", async (req, res) => {
                  SUM(CASE WHEN UPPER(leave_type) IN ('SICK LEAVE', 'SICK LEAVE (MC)', 'MEDICAL LEAVE', 'CUTI SAKIT') THEN adjustment_days ELSE 0 END) AS medical_adj,
                  SUM(CASE WHEN UPPER(leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI') THEN adjustment_days ELSE 0 END) AS replacement_adj
           FROM leave_balance_adjustments
+          WHERE COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = ?
           GROUP BY employee_id
         ) adj ON adj.employee_id = p.user_id
         ${whereClause}
       ORDER BY p.full_name ASC
       `,
-      [year || null, ...params]
+      [targetYear, targetYear, targetYear, ...params]
     );
 
     const entitlements = rows.map((row) => ({
@@ -5269,6 +5277,12 @@ app.post("/api/profiles/:userId/leave-adjustments", async (req, res) => {
   const adjustmentDays = Number(req.body?.adjustmentDays);
   const reason = safeString(req.body?.reason);
   const approvedBy = safeString(req.body?.approvedBy);
+  const rawYear = req.body?.year !== undefined && req.body?.year !== null && req.body?.year !== ""
+    ? parseInt(String(req.body.year), 10)
+    : new Date().getFullYear();
+  const targetYear = Number.isFinite(rawYear) && rawYear >= 2000 && rawYear <= 2100
+    ? rawYear
+    : new Date().getFullYear();
 
   if (!userId || !leaveType || !Number.isFinite(adjustmentDays)) {
     return res.status(400).json({ error: "Invalid input format" });
@@ -5276,23 +5290,24 @@ app.post("/api/profiles/:userId/leave-adjustments", async (req, res) => {
   const roundedAdj = Math.round(adjustmentDays * 10) / 10;
 
   try {
-    // Insert into leave_balance_adjustments
+    // Insert into leave_balance_adjustments scoped to targetYear so past/future years stay independent
     await pool.query(
-      `INSERT INTO leave_balance_adjustments (employee_id, leave_type, adjustment_days, reason, approved_by)
-       VALUES (?, ?, ?, ?, ?)`,
-      [userId, leaveType, roundedAdj, reason, approvedBy || 'Admin']
+      `INSERT INTO leave_balance_adjustments (employee_id, leave_type, adjustment_days, reason, approved_by, year)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [userId, leaveType, roundedAdj, reason, approvedBy || 'Admin', targetYear]
     );
 
-    res.json({ message: "Leave adjustment applied successfully" });
+    res.json({ message: "Leave adjustment applied successfully", year: targetYear });
   } catch (error) {
     console.error("Error applying leave adjustment:", error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
 
-async function getAnnualLeaveBalanceForUser(userId) {
+async function getAnnualLeaveBalanceForUser(userId, targetYear = null) {
   if (!userId) return null;
   try {
+    const resolvedYear = parseInt(String(targetYear || ""), 10) || new Date().getFullYear();
     const [profile] = await pool.query(
       `SELECT ${getEffectiveAnnualEntitlementSql("p")} AS annual_leave_entitlement FROM profiles p WHERE p.user_id = ? LIMIT 1`,
       [userId]
@@ -5305,8 +5320,9 @@ async function getAnnualLeaveBalanceForUser(userId) {
       `SELECT leave_type, SUM(adjustment_days) AS total_adj
        FROM leave_balance_adjustments
        WHERE employee_id = ?
+         AND COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = ?
        GROUP BY leave_type`,
-      [userId]
+      [userId, resolvedYear]
     );
     let annualAdj = 0;
     for (const row of adjustments) {
@@ -5319,9 +5335,9 @@ async function getAnnualLeaveBalanceForUser(userId) {
       `SELECT leave_type, SUM(days) AS total_used
        FROM leave_requests
        WHERE user_id = ? AND status = 'Approved'
-         AND EXTRACT(YEAR FROM start_date) = EXTRACT(YEAR FROM CURRENT_DATE)
+         AND EXTRACT(YEAR FROM start_date) = ?
        GROUP BY leave_type`,
-      [userId]
+      [userId, resolvedYear]
     );
     let annualUsed = 0;
     for (const row of usedLeaves) {
@@ -5339,6 +5355,7 @@ async function getAnnualLeaveBalanceForUser(userId) {
 
 app.get(["/api/profiles/:userId/leave-balance", "/api/leave-balance/:userId"], async (req, res) => {
   const userId = safeString(req.params.userId);
+  const requestedYear = parseInt(String(req.query.year || ""), 10) || new Date().getFullYear();
   try {
     const compFilter = getCompanyUserSqlFilter(req, "p.user_id");
     // 1. Get Base Entitlements
@@ -5349,6 +5366,7 @@ app.get(["/api/profiles/:userId/leave-balance", "/api/leave-balance/:userId"], a
     if (!profile.length) {
       return res.json({
         success: true,
+        year: requestedYear,
         data: {
           annual: { base: 0, adjustment: 0, used: 0, balance: 0 },
           medical: { base: 0, adjustment: 0, used: 0, balance: 0 },
@@ -5361,13 +5379,14 @@ app.get(["/api/profiles/:userId/leave-balance", "/api/leave-balance/:userId"], a
     const baseAnnual = parseFloat(profile[0].annual_leave_entitlement ?? 14);
     const baseMedical = parseFloat(profile[0].medical_leave_entitlement ?? 14);
 
-    // 2. Get Manual Adjustments
+    // 2. Get Manual Adjustments for target year
     const [adjustments] = await pool.query(`
       SELECT leave_type, SUM(adjustment_days) as total_adj
       FROM leave_balance_adjustments
       WHERE employee_id = ?
+        AND COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = ?
       GROUP BY leave_type
-    `, [userId]);
+    `, [userId, requestedYear]);
 
     let annualAdj = 0;
     let medicalAdj = 0;
@@ -5383,14 +5402,14 @@ app.get(["/api/profiles/:userId/leave-balance", "/api/leave-balance/:userId"], a
       }
     }
 
-    // 3. Get Used Leaves (Approved for current year)
+    // 3. Get Used Leaves (Approved for target year)
     const [usedLeaves] = await pool.query(`
       SELECT leave_type, SUM(days) as total_used
       FROM leave_requests
       WHERE user_id = ? AND status = 'Approved'
-        AND EXTRACT(YEAR FROM start_date) = EXTRACT(YEAR FROM CURRENT_DATE)
+        AND EXTRACT(YEAR FROM start_date) = ?
       GROUP BY leave_type
-    `, [userId]);
+    `, [userId, requestedYear]);
 
     let annualUsed = 0;
     let medicalUsed = 0;
@@ -7565,6 +7584,7 @@ app.get("/api/leave-requests", async (req, res) => {
                SUM(CASE WHEN leave_type IN ('Sick Leave', 'Medical Leave', 'Cuti Sakit') THEN adjustment_days ELSE 0 END) AS medical_adj,
                SUM(CASE WHEN UPPER(leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI') THEN adjustment_days ELSE 0 END) AS replacement_adj
         FROM leave_balance_adjustments
+        WHERE COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = EXTRACT(YEAR FROM CURRENT_DATE)::int
         GROUP BY employee_id
       ) adj ON adj.employee_id = lr.user_id
       LEFT JOIN (
@@ -7573,6 +7593,7 @@ app.get("/api/leave-requests", async (req, res) => {
                SUM(CASE WHEN leave_type IN ('Cuti Sakit', 'Sick Leave', 'Medical Leave') AND status = 'Approved' THEN days ELSE 0 END) AS medical_days_used,
                SUM(CASE WHEN UPPER(leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI') AND status = 'Approved' THEN days ELSE 0 END) AS replacement_days_used
         FROM leave_requests
+        WHERE EXTRACT(YEAR FROM start_date) = EXTRACT(YEAR FROM CURRENT_DATE)
         GROUP BY user_id
       ) l_used ON l_used.user_id = lr.user_id
       ${whereClause}
@@ -8011,6 +8032,7 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
                  SUM(CASE WHEN UPPER(leave_type) IN ('SICK LEAVE', 'SICK LEAVE (MC)', 'MEDICAL LEAVE', 'CUTI SAKIT') THEN adjustment_days ELSE 0 END) AS medical_adj,
                  SUM(CASE WHEN UPPER(leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI') THEN adjustment_days ELSE 0 END) AS replacement_adj
           FROM leave_balance_adjustments
+          WHERE COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = EXTRACT(YEAR FROM CURRENT_DATE)::int
           GROUP BY employee_id
         ) adj ON adj.employee_id = p.user_id WHERE p.user_id = ?`, [user_id]);
     const employeeBranch = empRows[0]?.branch || "HQ";
@@ -10904,8 +10926,11 @@ app.get("/api/employees/:userId/analytics", async (req, res) => {
     const [earnedRlRows] = await pool.query(`SELECT SUM(CASE WHEN validation_status IN ('Passed', 'Validated') THEN 1 ELSE 0 END) as earned FROM replacement_leave_requests WHERE employee_id = ?`, [userId]);
     const replacementEarned = parseInt(earnedRlRows[0]?.earned || 0);
 
-    // Fetch leave balance adjustments for this employee
-    const [adjRows] = await pool.query("SELECT leave_type, SUM(adjustment_days) AS total_adjustment FROM leave_balance_adjustments WHERE employee_id = ? GROUP BY leave_type", [userId]);
+    // Fetch leave balance adjustments for this employee for target year
+    const [adjRows] = await pool.query(
+      "SELECT leave_type, SUM(adjustment_days) AS total_adjustment FROM leave_balance_adjustments WHERE employee_id = ? AND COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = ? GROUP BY leave_type",
+      [userId, yearNum]
+    );
       let totalAdjustment = 0, medicalAdj = 0, replacementAdj = replacementEarned;
       adjRows.forEach(row => {
           const t = String(row.leave_type).toUpperCase();
@@ -11167,6 +11192,7 @@ app.get("/api/employees", async (req, res) => {
                SUM(CASE WHEN leave_type IN ('Sick Leave', 'Medical Leave', 'Cuti Sakit') THEN adjustment_days ELSE 0 END) AS medical_adj,
                SUM(CASE WHEN UPPER(leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI') THEN adjustment_days ELSE 0 END) AS replacement_adj
         FROM leave_balance_adjustments
+        WHERE COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = EXTRACT(YEAR FROM CURRENT_DATE)::int
         GROUP BY employee_id
       ) adj ON adj.employee_id = p.user_id
       LEFT JOIN (
@@ -11181,6 +11207,7 @@ app.get("/api/employees", async (req, res) => {
           SUM(CASE WHEN leave_type IN ('Cuti Sakit', 'Sick Leave', 'Medical Leave') THEN 1 ELSE 0 END) AS mc_leaves,
           COUNT(*) AS total_leave_requests
         FROM leave_requests
+        WHERE EXTRACT(YEAR FROM start_date) = EXTRACT(YEAR FROM CURRENT_DATE)
         GROUP BY user_id
       ) lr ON lr.user_id = p.user_id
       LEFT JOIN (
@@ -11787,6 +11814,7 @@ app.get("/api/user-details/:identifier", async (req, res) => {
                  SUM(CASE WHEN UPPER(leave_type) IN ('SICK LEAVE', 'SICK LEAVE (MC)', 'MEDICAL LEAVE', 'CUTI SAKIT') THEN adjustment_days ELSE 0 END) AS medical_adj,
                  SUM(CASE WHEN UPPER(leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI') THEN adjustment_days ELSE 0 END) AS replacement_adj
           FROM leave_balance_adjustments
+          WHERE COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = EXTRACT(YEAR FROM CURRENT_DATE)::int
           GROUP BY employee_id
         ) adj ON adj.employee_id = p.user_id
       WHERE p.user_id = ? OR p.email = ?
@@ -14396,7 +14424,7 @@ app.get("/api/dashboard-stats", async (req, res) => {
          p.department,
          p.created_at,
          ${getEffectiveAnnualEntitlementSql("p")} AS annual_leave_entitlement,
-         COALESCE((SELECT SUM(adjustment_days) FROM leave_balance_adjustments WHERE employee_id = p.user_id AND UPPER(leave_type) IN ('ANNUAL LEAVE', 'ANNUAL & EMERGENCY LEAVE', 'ANNUAL/EMERGENCY LEAVE', 'CUTI TAHUNAN')), 0)::int AS annual_adjustment
+         COALESCE((SELECT SUM(adjustment_days) FROM leave_balance_adjustments WHERE employee_id = p.user_id AND UPPER(leave_type) IN ('ANNUAL LEAVE', 'ANNUAL & EMERGENCY LEAVE', 'ANNUAL/EMERGENCY LEAVE', 'CUTI TAHUNAN') AND COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = EXTRACT(YEAR FROM CURRENT_DATE)::int), 0)::float AS annual_adjustment
        FROM profiles p WHERE p.user_id = ? ${personalCompPFilter}`,
       [userId]
     );
@@ -17341,7 +17369,8 @@ app.get("/api/workforce-stats", async (req, res) => {
        LEFT JOIN (
          SELECT employee_id, SUM(adjustment_days) as total_adjustment 
          FROM leave_balance_adjustments 
-         WHERE UPPER(leave_type) IN ('ANNUAL LEAVE', 'ANNUAL & EMERGENCY LEAVE', 'ANNUAL/EMERGENCY LEAVE', 'CUTI TAHUNAN') 
+         WHERE UPPER(leave_type) IN ('ANNUAL LEAVE', 'ANNUAL & EMERGENCY LEAVE', 'ANNUAL/EMERGENCY LEAVE', 'CUTI TAHUNAN')
+           AND COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = ?
          GROUP BY employee_id
        ) adj ON adj.employee_id = p.user_id
        LEFT JOIN (
@@ -17349,12 +17378,13 @@ app.get("/api/workforce-stats", async (req, res) => {
                 SUM(CASE WHEN (leave_type ILIKE '%Annual%' OR leave_type ILIKE '%Emergency%' OR leave_type ILIKE '%Tahunan%' OR leave_type ILIKE '%Kecemasan%') AND status = 'Approved' THEN days ELSE 0 END) as annual_days_used
          FROM leave_requests
          WHERE (leave_type ILIKE '%Annual%' OR leave_type ILIKE '%Emergency%' OR leave_type ILIKE '%Tahunan%' OR leave_type ILIKE '%Kecemasan%')
+           AND EXTRACT(YEAR FROM start_date) = ?
          GROUP BY user_id
        ) lr ON lr.user_id = p.user_id
        WHERE p.status = 'Active' ${profileFilter}
        ORDER BY taken DESC
        LIMIT 5`,
-      pFilterParams
+      [requestedYear, requestedYear, ...pFilterParams]
     );
     const attentionEmployees = attentionRows.map(r => ({
       id: r.id,
@@ -17717,15 +17747,16 @@ app.get("/api/reports/workforce-leave-balance", async (req, res) => {
     const userIds = profiles.map(p => p.user_id);
     const placeholders = userIds.map(() => '?').join(',');
 
-    // 2. Fetch Adjustments for target year (or overall)
+    // 2. Fetch Adjustments for target year
     let adjustments = [];
     if (userIds.length > 0) {
       const [adjRows] = await pool.query(
         `SELECT employee_id, leave_type, SUM(adjustment_days) as total_adj
          FROM leave_balance_adjustments
          WHERE employee_id IN (${placeholders})
+           AND COALESCE(year, EXTRACT(YEAR FROM COALESCE(created_at, CURRENT_TIMESTAMP))::int) = ?
          GROUP BY employee_id, leave_type`,
-        userIds
+        [...userIds, requestedYear]
       );
       adjustments = adjRows;
     }

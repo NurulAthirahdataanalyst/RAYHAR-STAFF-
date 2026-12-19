@@ -561,12 +561,44 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
   const [selectedDept, setSelectedDept] = useState("All");
   const [search, setSearch] = useState("");
   const [leaveDays, setLeaveDays] = useState(14);
-  const [leaveYear, setLeaveYear] = useState("2026");
+  const [leaveYear, setLeaveYear] = useState(() => String(new Date().getFullYear()));
+  const [yearEntitlementMap, setYearEntitlementMap] = useState<Record<string, number>>({});
+  const [loadingYearData, setLoadingYearData] = useState(false);
   const [empSearchOpen, setEmpSearchOpen] = useState(false);
   const [empSearchText, setEmpSearchText] = useState("");
   const [checkedEmployees, setCheckedEmployees] = useState<string[]>([]);
   const [carryToYear, setCarryToYear] = useState<string>(new Date().getFullYear().toString());
   const [isAllocating, setIsAllocating] = useState(false);
+
+  // Fetch each employee's current annual entitlement for the selected Leave Year
+  useEffect(() => {
+    let cancelled = false;
+    const targetYear = parseInt(leaveYear, 10) || new Date().getFullYear();
+    setLoadingYearData(true);
+    fetch(`${API_BASE_URL}/api/reports/workforce-leave-balance?role=hr_admin&branch=All&department=All&monthYear=${encodeURIComponent(`${targetYear}-all`)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        const map: Record<string, number> = {};
+        if (d?.success && Array.isArray(d.employees)) {
+          d.employees.forEach((emp: any) => {
+            if (emp?.user_id && emp?.annual?.entitlement !== undefined && emp?.annual?.entitlement !== null) {
+              map[emp.user_id] = roundLeaveDays(emp.annual.entitlement);
+            }
+          });
+        }
+        setYearEntitlementMap(map);
+      })
+      .catch(() => {
+        if (!cancelled) setYearEntitlementMap({});
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingYearData(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [leaveYear]);
 
   useEffect(() => {
     const cid = sessionStorage.getItem("rayhar_active_company_id") || localStorage.getItem("rayhar_active_company_id") || "1";
@@ -617,13 +649,16 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
   const uniqueDepts = ["All", ...new Set(employees.map(e => e.department).filter(Boolean))];
 
   const handleGrant = async () => {
-    if (isAllocating || filtered.length === 0) return;
+    if (isAllocating || loadingYearData || filtered.length === 0) return;
     setIsAllocating(true);
     try {
+      const targetYearNum = parseInt(leaveYear, 10) || new Date().getFullYear();
       const updates = filtered.map((emp) => {
         const baseEntitlement = Number(emp.annual_leave_entitlement ?? 14);
-        const currentAdj = Number(emp.annual_adj ?? 0);
-        const currentAllocated = roundLeaveDays(baseEntitlement + currentAdj);
+        const currentAllocated =
+          yearEntitlementMap[emp.user_id] !== undefined
+            ? yearEntitlementMap[emp.user_id]
+            : roundLeaveDays(baseEntitlement);
         const delta = roundLeaveDays(leaveDays - currentAllocated);
         return { emp, currentAllocated, delta };
       });
@@ -632,7 +667,7 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
       if (changedUpdates.length === 0) {
         toast({
           title: "Already Up to Date",
-          description: `All ${filtered.length} selected employees already have ${formatLeaveBalance(leaveDays)} allocated.`,
+          description: `All ${filtered.length} selected employees already have ${formatLeaveBalance(leaveDays)} allocated for ${targetYearNum}.`,
         });
         onCancel();
         return;
@@ -646,8 +681,9 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
             body: JSON.stringify({
               leaveType: "Annual Leave",
               adjustmentDays: delta,
-              reason: "Annual Base Allocation",
+              reason: `Annual Base Allocation (${targetYearNum})`,
               approvedBy: "HR Admin",
+              year: targetYearNum,
             }),
           });
           if (!response.ok) {
@@ -666,12 +702,12 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
             branch: emp.branch || "HQ",
             department: emp.department || "",
             leave_type: "Annual & Emergency Leave",
-            action: `Annual Leave Allocation (${leaveYear})`,
+            action: `Annual Leave Allocation (${targetYearNum})`,
             action_type: "Initial Allocation",
             previous_balance: currentAllocated,
             adjustment: delta,
             new_balance: leaveDays,
-            reason: `Base annual entitlement for ${leaveYear}`,
+            reason: `Base annual entitlement for ${targetYearNum}`,
             performed_by: performedByStr,
             performed_role: "HR Admin",
             source_module: "Annual Leave Allocation",
@@ -681,13 +717,14 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
 
       try {
         new BroadcastChannel("rayhar_leave_refresh").postMessage("refresh");
+        window.dispatchEvent(new Event("rayhar_leave_refresh"));
         window.dispatchEvent(new StorageEvent("storage", { key: "rayhar_employee_leave_balances" }));
       } catch (e) {}
       if (onRefresh) await onRefresh();
 
       toast({
         title: "Annual Leave Allocated",
-        description: `Successfully set Annual Leave allocation to ${formatLeaveBalance(leaveDays)} for ${results.length} employee${results.length > 1 ? "s" : ""}.`,
+        description: `Successfully set ${targetYearNum} Annual Leave allocation to ${formatLeaveBalance(leaveDays)} for ${results.length} employee${results.length > 1 ? "s" : ""}.`,
       });
       onCancel();
     } catch (err) {
@@ -769,16 +806,16 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
 
   return (
     <Card className="no-card-anim border-border/60 bg-card/75 shadow-lg">
-      <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 mb-4 bg-sky-500/10 rounded-t-xl">
-        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-sky-500/10 hover:text-sky-600 transition-colors">
+      <CardHeader className="flex flex-row items-center gap-3.5 space-y-0 border-b border-white/10 py-4 px-5 mb-4 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white rounded-t-xl">
+        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-9 h-9 rounded-xl bg-sky-500/10 flex items-center justify-center">
-          <CalendarRange className="w-5 h-5 text-sky-600" />
+        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+          <CalendarRange className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black text-foreground">Annual Leave Allocation</CardTitle>
-          <CardDescription className="text-xs">Setup or reset the annual base leave days for your staff.</CardDescription>
+          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Annual Leave Allocation</CardTitle>
+          <CardDescription className="text-xs text-white/80 font-medium">Setup or reset the annual base leave days for your staff.</CardDescription>
         </div>
       </CardHeader>
       <CardContent className="space-y-4 pt-2">
@@ -1029,19 +1066,29 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
                       <TableHead>Name</TableHead>
                       <TableHead>Branch</TableHead>
                       <TableHead>Department</TableHead>
-                      <TableHead className="text-right">New Balance</TableHead>
+                      <TableHead className="text-right">Current ({leaveYear})</TableHead>
+                      <TableHead className="text-right">New ({leaveYear})</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filtered.map((emp) => (
-                      <TableRow key={emp.user_id}>
-                        <TableCell className="font-medium text-xs">{emp.user_id}</TableCell>
-                        <TableCell className="text-sm font-bold">{emp.full_name}</TableCell>
-                        <TableCell className="text-xs">{emp.branch}</TableCell>
-                        <TableCell className="text-xs">{emp.department || "-"}</TableCell>
-                        <TableCell className="text-right text-xs font-black text-[#942392]">{formatLeaveBalance(leaveDays)}</TableCell>
-                      </TableRow>
-                    ))}
+                    {filtered.map((emp) => {
+                      const currentYearEnt =
+                        yearEntitlementMap[emp.user_id] !== undefined
+                          ? yearEntitlementMap[emp.user_id]
+                          : roundLeaveDays(Number(emp.annual_leave_entitlement ?? 14));
+                      return (
+                        <TableRow key={emp.user_id}>
+                          <TableCell className="font-medium text-xs">{emp.user_id}</TableCell>
+                          <TableCell className="text-sm font-bold">{emp.full_name}</TableCell>
+                          <TableCell className="text-xs">{emp.branch}</TableCell>
+                          <TableCell className="text-xs">{emp.department || "-"}</TableCell>
+                          <TableCell className="text-right text-xs font-semibold text-muted-foreground">
+                            {loadingYearData ? "..." : formatLeaveBalance(currentYearEnt)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs font-black text-[#942392]">{formatLeaveBalance(leaveDays)}</TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -1049,7 +1096,7 @@ function AnnualLeaveAllocationForm({ employees, onCancel, onRefresh }: { employe
 
             <div className="flex justify-end gap-3 border-t pt-4">
               <Button variant="outline" size="sm" onClick={onCancel} disabled={isAllocating} className="text-xs uppercase font-black tracking-wider">Cancel</Button>
-              <Button size="sm" onClick={handleGrant} disabled={isAllocating || filtered.length === 0} className="bg-sky-600 hover:bg-sky-700 text-white text-xs uppercase font-black tracking-wider">
+              <Button size="sm" onClick={handleGrant} disabled={isAllocating || loadingYearData || filtered.length === 0} className="bg-sky-600 hover:bg-sky-700 text-white text-xs uppercase font-black tracking-wider">
                 {isAllocating ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : null}
                 Allocate Base Leave
               </Button>
@@ -1258,8 +1305,9 @@ function CarryForwardLeaveForm({
           body: JSON.stringify({
             leaveType: leaveType,
             adjustmentDays: eligible,
-            reason: "Carry Forward",
-            approvedBy: "HR Admin"
+            reason: `Carry Forward (${leaveYear} -> ${carryToYear})`,
+            approvedBy: "HR Admin",
+            year: parseInt(carryToYear, 10) || new Date().getFullYear()
           })
         });
         return buildHistoryLog({
@@ -1290,16 +1338,16 @@ function CarryForwardLeaveForm({
 
   return (
     <Card className="no-card-anim border-border/60 bg-card/75 shadow-lg">
-      <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 mb-4 bg-emerald-500/10 rounded-t-xl">
-        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-emerald-500/10 hover:text-emerald-600 transition-colors">
+      <CardHeader className="flex flex-row items-center gap-3.5 space-y-0 border-b border-white/10 py-4 px-5 mb-4 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white rounded-t-xl">
+        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center">
-          <RotateCcw className="w-5 h-5 text-emerald-600" />
+        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+          <RotateCcw className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black text-foreground">Carry Forward Leave</CardTitle>
-          <CardDescription className="text-xs">Setup annual roll-over configs and select eligible employees to carry forward unused leaves.</CardDescription>
+          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Carry Forward Leave</CardTitle>
+          <CardDescription className="text-xs text-white/80 font-medium">Setup annual roll-over configs and select eligible employees to carry forward unused leaves.</CardDescription>
         </div>
       </CardHeader>
       <CardContent className="space-y-4 pt-2">
@@ -1709,16 +1757,16 @@ function AdditionalLeaveAllocationForm({ employees, onCancel, onRefresh }: { emp
 
   return (
     <Card className="no-card-anim border-border/60 bg-card/75 shadow-lg max-w-2xl mx-auto">
-      <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 mb-4 bg-violet-500/10 rounded-t-xl">
-        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-violet-500/10 hover:text-violet-600 transition-colors">
+      <CardHeader className="flex flex-row items-center gap-3.5 space-y-0 border-b border-white/10 py-4 px-5 mb-4 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white rounded-t-xl">
+        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-9 h-9 rounded-xl bg-violet-500/10 flex items-center justify-center">
-          <BadgePlus className="w-5 h-5 text-violet-600" />
+        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+          <BadgePlus className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black text-foreground">Additional Leave Allocation</CardTitle>
-          <CardDescription className="text-xs">Grant extra leave days to specific employees as rewards or adjustments.</CardDescription>
+          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Additional Leave Allocation</CardTitle>
+          <CardDescription className="text-xs text-white/80 font-medium">Grant extra leave days to specific employees as rewards or adjustments.</CardDescription>
         </div>
       </CardHeader>
       <CardContent className="space-y-4 pt-2">
@@ -2075,16 +2123,16 @@ function ManualLeaveAdjustmentForm({
 
   return (
     <Card className="no-card-anim border-border/60 bg-card shadow-lg max-w-4xl mx-auto rounded-xl overflow-visible">
-        <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 bg-amber-500/10 rounded-t-xl">
-        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-amber-500/10 hover:text-amber-600 transition-colors">
+        <CardHeader className="flex flex-row items-center gap-3.5 space-y-0 border-b border-white/10 py-4 px-5 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white rounded-t-xl">
+        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center">
-          <ClipboardList className="w-5 h-5 text-amber-600" />
+        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+          <ClipboardList className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black text-foreground">Manage Leave Adjustment</CardTitle>
-          <CardDescription className="text-xs">Adjust employee's leave balance.</CardDescription>
+          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Manage Leave Adjustment</CardTitle>
+          <CardDescription className="text-xs text-white/80 font-medium">Adjust employee's leave balance.</CardDescription>
         </div>
       </CardHeader>
       
@@ -2370,16 +2418,16 @@ function SpecialLeaveCreditsForm({ employees, onCancel }: any) {
 
   return (
     <Card className="no-card-anim border-border/60 bg-card shadow-lg max-w-2xl mx-auto rounded-xl overflow-visible">
-      <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 bg-rose-500/10 rounded-t-xl">
-        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-rose-500/10 hover:text-rose-600 transition-colors">
+      <CardHeader className="flex flex-row items-center gap-3.5 space-y-0 border-b border-white/10 py-4 px-5 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white rounded-t-xl">
+        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-9 h-9 rounded-xl bg-rose-500/10 flex items-center justify-center">
-          <Gift className="w-5 h-5 text-rose-600" />
+        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+          <Gift className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black text-foreground">Special Leave Credits</CardTitle>
-          <CardDescription className="text-xs">Issue special-purpose leave credits.</CardDescription>
+          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Special Leave Credits</CardTitle>
+          <CardDescription className="text-xs text-white/80 font-medium">Issue special-purpose leave credits.</CardDescription>
         </div>
       </CardHeader>
       
@@ -2518,16 +2566,16 @@ function MaternityLeaveForm({ employees, onCancel }: any) {
 
   return (
     <Card className="no-card-anim border-border/60 bg-card shadow-lg max-w-2xl mx-auto rounded-xl overflow-visible">
-      <CardHeader className="flex flex-row items-center gap-3 space-y-0 border-b pb-4 bg-pink-500/10 rounded-t-xl">
-        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-pink-500/10 hover:text-pink-600 transition-colors">
+      <CardHeader className="flex flex-row items-center gap-3.5 space-y-0 border-b border-white/10 py-4 px-5 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white rounded-t-xl">
+        <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="w-9 h-9 rounded-xl bg-pink-500/10 flex items-center justify-center">
-          <Sparkles className="w-5 h-5 text-pink-600" />
+        <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+          <Sparkles className="w-5 h-5 text-white" />
         </div>
         <div>
-          <CardTitle className="text-base sm:text-lg font-black text-foreground">Maternity Leave Allocation</CardTitle>
-          <CardDescription className="text-xs">Manage statutory maternity leave (typically 98 days).</CardDescription>
+          <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Maternity Leave Allocation</CardTitle>
+          <CardDescription className="text-xs text-white/80 font-medium">Manage statutory maternity leave (typically 98 days).</CardDescription>
         </div>
       </CardHeader>
       
@@ -2650,20 +2698,20 @@ function ReplacementLeaveValidationForm({ employees, onCancel }: { employees: an
 
   return (
     <Card className="no-card-anim border-border/60 bg-card shadow-lg max-w-4xl mx-auto rounded-xl overflow-visible">
-      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 border-b pb-4 bg-blue-500/10 rounded-t-xl">
-        <div className="flex flex-row items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full hover:bg-blue-500/10 hover:text-blue-600 transition-colors">
+      <CardHeader className="flex flex-row items-center justify-between gap-3.5 space-y-0 border-b border-white/10 py-4 px-5 bg-gradient-to-r from-[#7b0d75] via-[#942392] to-[#4c065e] text-white rounded-t-xl">
+        <div className="flex flex-row items-center gap-3.5">
+          <Button variant="ghost" size="icon" onClick={onCancel} className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white border border-white/15 transition-all shrink-0">
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <div className="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center">
-            <Clock className="w-5 h-5 text-blue-600" />
+          <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+            <Clock className="w-5 h-5 text-white" />
           </div>
           <div>
-            <CardTitle className="text-base sm:text-lg font-black text-foreground">Replacement Leave Validation</CardTitle>
-            <CardDescription className="text-xs">Manually trigger the validation process to check attendance against Replacement Dates.</CardDescription>
+            <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white">Replacement Leave Validation</CardTitle>
+            <CardDescription className="text-xs text-white/80 font-medium">Manually trigger the validation process to check attendance against Replacement Dates.</CardDescription>
           </div>
         </div>
-        <Button size="sm" onClick={handleValidateNow} disabled={validating || loading} className="bg-blue-600 hover:bg-blue-700 text-white font-bold gap-2">
+        <Button size="sm" onClick={handleValidateNow} disabled={validating || loading} className="bg-white text-[#7b0d75] hover:bg-white/90 font-black gap-2 shadow-sm shrink-0">
           {validating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
           Validate Now
         </Button>
