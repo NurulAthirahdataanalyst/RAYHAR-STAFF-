@@ -12,7 +12,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Loader2, Clock, Fingerprint, Hand, Timer, MapPin, History, Home, SlidersHorizontal, Download, ChevronDown, FileText, FileSpreadsheet, Sparkles, CalendarDays, Coffee } from "lucide-react";
-import { API_BASE_URL } from "@/config/api";
+import { API_BASE_URL, getActiveCompanyId } from "@/config/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { RayharCameraModal } from "@/components/attendance/RayharCameraModal";
 import { AttendanceVerificationModal, getVerificationBadgeProps } from "@/components/attendance/AttendanceVerificationModal";
@@ -1658,7 +1658,11 @@ export default function Attendance() {
           verificationPolicy?.verification_rule === "live_photo"
         );
 
-        const branchInfo = branches.find((b: any) => b.code === targetBranchCode || b.name === targetBranchCode);
+        const workspaceCompanyId = Number(getActiveCompanyId()) || 1;
+        const employeeCompanyId = Number(verificationPolicy?.company_id || (user as any)?.company_id || 1);
+        const branchInfo = workspaceCompanyId === employeeCompanyId
+          ? branches.find((b: any) => (b.code === targetBranchCode || b.name === targetBranchCode) && Number(b.company_id || 1) === employeeCompanyId)
+          : undefined;
 
         if (!skipGeofenceCheck) {
           if (!branchInfo || !branchInfo.latitude || !branchInfo.longitude || String(branchInfo.latitude).trim() === '' || String(branchInfo.longitude).trim() === '') {
