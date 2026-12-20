@@ -1201,6 +1201,7 @@ app.get("/api/permissions", async (req, res) => {
 // ===============================
 
 let roleColumnsEnsured = false;
+let roleColumnsEnsurePromise = null;
 function normalizeApprovalCompanyIds(raw) {
   if (!raw) return [];
   let arr = raw;
@@ -1223,22 +1224,31 @@ function normalizeApprovalCompanyIds(raw) {
 
 async function ensureRoleCopyColumns() {
   if (roleColumnsEnsured) return;
-  try {
-    await pgPool.query(`
-      ALTER TABLE roles ADD COLUMN IF NOT EXISTS role_type VARCHAR(100) DEFAULT 'Operational Role';
-      ALTER TABLE roles ADD COLUMN IF NOT EXISTS copied_from_company_id INT;
-      ALTER TABLE roles ADD COLUMN IF NOT EXISTS copied_from_role_id VARCHAR(100);
-      ALTER TABLE roles ADD COLUMN IF NOT EXISTS copied_from_role_name VARCHAR(150);
-      ALTER TABLE roles ADD COLUMN IF NOT EXISTS attendance_exempt BOOLEAN DEFAULT FALSE;
-      ALTER TABLE roles ADD COLUMN IF NOT EXISTS approval_company_ids JSONB DEFAULT '[]'::jsonb;
-      ALTER TABLE profiles ADD COLUMN IF NOT EXISTS attendance_exempt BOOLEAN DEFAULT FALSE;
-    `);
-    roleColumnsEnsured = true;
-  } catch (e) {
-    console.warn("ensureRoleCopyColumns warning:", e.message);
-  }
+  if (roleColumnsEnsurePromise) return roleColumnsEnsurePromise;
+  roleColumnsEnsurePromise = (async () => {
+    try {
+      const statements = [
+        `ALTER TABLE roles ADD COLUMN IF NOT EXISTS role_type VARCHAR(100) DEFAULT 'Operational Role'`,
+        `ALTER TABLE roles ADD COLUMN IF NOT EXISTS copied_from_company_id INT`,
+        `ALTER TABLE roles ADD COLUMN IF NOT EXISTS copied_from_role_id VARCHAR(100)`,
+        `ALTER TABLE roles ADD COLUMN IF NOT EXISTS copied_from_role_name VARCHAR(150)`,
+        `ALTER TABLE roles ADD COLUMN IF NOT EXISTS attendance_exempt BOOLEAN DEFAULT FALSE`,
+        `ALTER TABLE roles ADD COLUMN IF NOT EXISTS approval_company_ids JSONB DEFAULT '[]'::jsonb`,
+        `ALTER TABLE profiles ADD COLUMN IF NOT EXISTS attendance_exempt BOOLEAN DEFAULT FALSE`,
+      ];
+      for (const sql of statements) {
+        await pgPool.query(sql);
+      }
+      roleColumnsEnsured = true;
+      console.log("✅ Auto-migration for roles/profiles (attendance_exempt, approval_company_ids) completed.");
+    } catch (e) {
+      console.warn("ensureRoleCopyColumns warning:", e.message);
+    } finally {
+      roleColumnsEnsurePromise = null;
+    }
+  })();
+  return roleColumnsEnsurePromise;
 }
-void ensureRoleCopyColumns();
 
 function getAttendanceTrackedProfileSql(alias = "p") {
   const a = alias ? `${alias}.` : "";
@@ -2292,13 +2302,19 @@ const pgPool = connectionString ? new Pool({
   max: 10
 }) : new Pool(dbConfig);
 
+// Ensure role & profile attendance_exempt columns exist now that pgPool is initialized
+ensureRoleCopyColumns().catch(e => console.warn('Initial ensureRoleCopyColumns error:', e.message));
+
 // Initialize company attendance settings cache & user company roles
 if (typeof refreshCompanyAttendanceSettings === 'function') {
   refreshCompanyAttendanceSettings().catch(e => console.warn('Initial refreshCompanyAttendanceSettings error:', e.message));
 }
 
 // Global Workspace / Multi-Company Context Middleware
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
+  if (!roleColumnsEnsured) {
+    await ensureRoleCopyColumns();
+  }
   const rawCompanyId = req.query.company_id || req.query.companyId || req.headers['x-company-id'];
   if (rawCompanyId) {
     const parsed = parseInt(rawCompanyId, 10);
