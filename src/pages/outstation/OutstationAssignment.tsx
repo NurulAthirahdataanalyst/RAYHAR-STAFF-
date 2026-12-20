@@ -798,8 +798,8 @@ export default function OutstationAssignment() {
         </div>
       </PageActions>
 
-      <div className="flex items-center">
-        {selectedEvent ? (
+      {selectedEvent && (
+        <div className="flex items-center">
           <Button
             type="button"
             variant="ghost"
@@ -812,21 +812,8 @@ export default function OutstationAssignment() {
               Back To Outstation Assignment Overview
             </span>
           </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="gap-2 px-0 text-foreground hover:bg-transparent hover:text-[#942392] transition-colors touch-target"
-            onClick={() => navigate("/outstation")}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="text-[10px] font-bold uppercase tracking-widest">
-              Back to Outstation Dashboard
-            </span>
-          </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Main Table Card */}
       <Card className="no-card-anim border border-slate-100 dark:border-slate-800 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] overflow-hidden">
