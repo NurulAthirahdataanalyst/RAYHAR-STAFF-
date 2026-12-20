@@ -2005,7 +2005,7 @@ export default function Dashboard() {
                             if (isFetchingLeave) return;
                             handleLeaveClick(emp.leave_id, emp.leave_type);
                           }}
-                          className={`cursor-pointer rounded-md border border-slate-200 dark:border-slate-800 hover:border-purple-500 hover:ring-1 hover:ring-purple-500 hover:bg-purple-50/50 dark:hover:bg-slate-900/50 transition-all duration-200 p-3 ${isFetchingLeave ? 'opacity-50 pointer-events-none' : ''}`}
+                          className={`cursor-pointer rounded-md border border-slate-200 dark:border-slate-800 hover:border-[#a01497] hover:ring-1 hover:ring-[#a01497] hover:bg-[#a01497]/5 dark:hover:bg-[#a01497]/15 transition-all duration-200 p-3 ${isFetchingLeave ? 'opacity-50 pointer-events-none' : ''}`}
                         >
                           <div className="flex items-start gap-3">
                             <div className="w-10 h-10 rounded bg-purple-100 flex items-center justify-center text-sm font-bold text-[#a01497] shrink-0">
