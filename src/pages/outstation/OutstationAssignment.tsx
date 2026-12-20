@@ -777,45 +777,29 @@ export default function OutstationAssignment() {
 
       {/* Top Action Bar */}
       <PageActions>
-        <div className="flex w-full items-center justify-between gap-3 flex-wrap">
-          {!selectedEvent && (
+        <div className="flex items-center gap-2.5 ml-auto">
+          {selectedEvent && canEditEvent(selectedEvent) && (
             <Button
-              variant="ghost"
-              size="sm"
-              className="gap-2 px-0 text-foreground hover:bg-transparent hover:text-[#942392] transition-colors touch-target"
-              onClick={() => navigate("/outstation")}
+              className="rounded-xl px-3.5 py-2 h-9 text-xs font-black uppercase tracking-wider bg-[#942392] hover:bg-[#5e0080] text-white shadow-md flex items-center gap-1.5 shrink-0"
+              onClick={() => openEditEvent(selectedEvent)}
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">
-                Back to Outstation Dashboard
-              </span>
+              <Edit2 className="w-3.5 h-3.5" />
+              <span>Edit Event & Staff</span>
             </Button>
           )}
 
-          <div className="flex items-center gap-2.5 ml-auto">
-            {selectedEvent && canEditEvent(selectedEvent) && (
-              <Button
-                className="rounded-xl px-3.5 py-2 h-9 text-xs font-black uppercase tracking-wider bg-[#942392] hover:bg-[#5e0080] text-white shadow-md flex items-center gap-1.5 shrink-0"
-                onClick={() => openEditEvent(selectedEvent)}
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-                <span>Edit Event & Staff</span>
-              </Button>
-            )}
-
-            <Button
-              className="rounded-xl px-3.5 py-2 h-9 text-xs font-black uppercase tracking-wider bg-[#942392] hover:bg-[#5e0080] text-white shadow-md flex items-center gap-1.5 shrink-0"
-              onClick={openNew}
-            >
-              <Plane className="w-3.5 h-3.5" />
-              <span>New Assignment</span>
-            </Button>
-          </div>
+          <Button
+            className="rounded-xl px-3.5 py-2 h-9 text-xs font-black uppercase tracking-wider bg-[#942392] hover:bg-[#5e0080] text-white shadow-md flex items-center gap-1.5 shrink-0"
+            onClick={openNew}
+          >
+            <Plane className="w-3.5 h-3.5" />
+            <span>New Assignment</span>
+          </Button>
         </div>
       </PageActions>
 
-      {selectedEvent && (
-        <div className="flex items-center">
+      <div className="flex items-center">
+        {selectedEvent ? (
           <Button
             type="button"
             variant="ghost"
@@ -828,8 +812,21 @@ export default function OutstationAssignment() {
               Back To Outstation Assignment Overview
             </span>
           </Button>
-        </div>
-      )}
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-2 px-0 text-foreground hover:bg-transparent hover:text-[#942392] transition-colors touch-target"
+            onClick={() => navigate("/outstation")}
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span className="text-[10px] font-bold uppercase tracking-widest">
+              Back to Outstation Dashboard
+            </span>
+          </Button>
+        )}
+      </div>
 
       {/* Main Table Card */}
       <Card className="no-card-anim border border-slate-100 dark:border-slate-800 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] rounded-[24px] overflow-hidden">

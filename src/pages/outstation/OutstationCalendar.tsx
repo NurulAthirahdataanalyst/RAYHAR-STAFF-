@@ -141,11 +141,11 @@ export default function OutstationCalendar({ onlyMine = false }: { onlyMine?: bo
             variant="ghost"
             size="sm"
             className="mb-1 gap-2 px-0 text-foreground hover:bg-transparent hover:text-[#942392] transition-colors touch-target"
-            onClick={() => navigate("/outstation/my")}
+            onClick={() => navigate(isMyCalendar ? "/outstation/my" : "/outstation/assignment")}
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="text-[10px] font-bold uppercase tracking-widest">
-              Back to My Outstation
+              {isMyCalendar ? "Back to My Outstation" : "Back to Outstation Assignment"}
             </span>
           </Button>
         </div>
