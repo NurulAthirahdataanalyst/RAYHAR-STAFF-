@@ -367,7 +367,6 @@ async function loadLeaveWorkflowContext(companyIdsInput = []) {
               r.scope_type,
               COALESCE(r.approval_company_ids, '[]'::jsonb) AS approval_company_ids
        FROM profiles p
-       LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
        LEFT JOIN LATERAL (
          SELECT cur1.company_id, cur1.role_id
          FROM company_user_roles cur1
@@ -375,6 +374,13 @@ async function loadLeaveWorkflowContext(companyIdsInput = []) {
          ORDER BY cur1.company_id DESC, cur1.is_default DESC
          LIMIT 1
        ) cur ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT b1.company_id
+         FROM branches b1
+         WHERE UPPER(b1.code) = UPPER(p.branch)
+         ORDER BY CASE WHEN cur.company_id IS NOT NULL AND b1.company_id = cur.company_id THEN 0 WHEN b1.company_id = 1 THEN 1 ELSE 2 END, b1.id ASC
+         LIMIT 1
+       ) b ON TRUE
        LEFT JOIN LATERAL (
          SELECT ur1.role, ur1.role_id
          FROM user_role ur1
@@ -3314,7 +3320,13 @@ process.env.PGTZ = 'Asia/Kuala_Lumpur';
                (SELECT COUNT(*)::int FROM leave_approvals la WHERE la.leave_id = lr.leave_id AND la.status = 'Approved') AS approved_count
         FROM leave_requests lr
         JOIN profiles p ON p.user_id = lr.user_id
-        LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
+        LEFT JOIN LATERAL (
+          SELECT b1.company_id
+          FROM branches b1
+          WHERE UPPER(b1.code) = UPPER(p.branch)
+          ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+          LIMIT 1
+        ) b ON TRUE
         WHERE lr.status LIKE 'Pending %'
       `);
 
@@ -5648,7 +5660,13 @@ async function resolveCompanyNameForEmployee(userId) {
     const [compRows] = await pool.query(
       `SELECT c.company_name
        FROM profiles p
-       LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
+       LEFT JOIN LATERAL (
+         SELECT b1.company_id
+         FROM branches b1
+         WHERE UPPER(b1.code) = UPPER(p.branch)
+         ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+         LIMIT 1
+       ) b ON TRUE
        LEFT JOIN companies c ON c.id = (
          CASE WHEN UPPER(COALESCE(p.branch, '')) LIKE 'RV%' THEN 3
               ELSE COALESCE(
@@ -6097,7 +6115,13 @@ async function syncLeaveRequestTelegramStatus(
     const [compRows] = await pool.query(
       `SELECT c.id AS company_id, c.company_name
        FROM profiles p
-       LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
+       LEFT JOIN LATERAL (
+         SELECT b1.company_id
+         FROM branches b1
+         WHERE UPPER(b1.code) = UPPER(p.branch)
+         ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+         LIMIT 1
+       ) b ON TRUE
        LEFT JOIN companies c ON c.id = (
          CASE WHEN UPPER(COALESCE(p.branch, '')) LIKE 'RV%' THEN 3
               ELSE COALESCE(
@@ -6509,7 +6533,13 @@ async function runStaffOnLeaveTodayDigest(targetDateStr = getMalaysiaTodayDateSt
          lr.end_date
        FROM leave_requests lr
        JOIN profiles p ON p.user_id = lr.user_id
-       LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
+       LEFT JOIN LATERAL (
+         SELECT b1.company_id
+         FROM branches b1
+         WHERE UPPER(b1.code) = UPPER(p.branch)
+         ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+         LIMIT 1
+       ) b ON TRUE
        LEFT JOIN companies c ON c.id = (
          CASE WHEN UPPER(COALESCE(p.branch, '')) LIKE 'RV%' THEN 3
               ELSE COALESCE(
@@ -6738,7 +6768,13 @@ async function resolveEmployeeRestSchedule(userId) {
     const [rows] = await pool.query(
       `SELECT bs.start_time, bs.end_time
          FROM profiles p
-         LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
+         LEFT JOIN LATERAL (
+           SELECT b1.company_id
+           FROM branches b1
+           WHERE UPPER(b1.code) = UPPER(p.branch)
+           ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+           LIMIT 1
+         ) b ON TRUE
          LEFT JOIN work_schedules ws
            ON ws.company_id = COALESCE(
              (SELECT cur.company_id FROM company_user_roles cur WHERE cur.user_id = p.user_id AND cur.status = 'active' ORDER BY cur.is_default DESC, cur.company_id DESC LIMIT 1),
@@ -7735,7 +7771,20 @@ app.get("/api/leave-requests", async (req, res) => {
         ) AS unread_discussion_count
       FROM leave_requests lr
       JOIN profiles p ON p.user_id = lr.user_id
-      LEFT JOIN branches b_comp ON UPPER(b_comp.code) = UPPER(p.branch)
+      LEFT JOIN LATERAL (
+        SELECT b1.company_id
+        FROM branches b1
+        WHERE UPPER(b1.code) = UPPER(p.branch)
+        ORDER BY CASE
+          WHEN EXISTS (
+            SELECT 1 FROM company_user_roles cur_b
+            WHERE cur_b.user_id = p.user_id AND cur_b.status = 'active' AND cur_b.company_id = b1.company_id
+          ) THEN 0
+          WHEN b1.company_id = 1 THEN 1
+          ELSE 2
+        END, b1.id ASC
+        LIMIT 1
+      ) b_comp ON TRUE
       LEFT JOIN companies c_branch ON c_branch.id = b_comp.company_id
       LEFT JOIN user_role ur_approver ON ur_approver.user_id = lr.approver_id
       LEFT JOIN profiles p_appr ON p_appr.user_id = lr.approver_id
@@ -8055,7 +8104,13 @@ app.post("/api/leave-requests/:id/upload-mc", uploadLimiter, upload.single("lamp
           const [compRows] = await pool.query(
             `SELECT c.company_name
              FROM profiles p
-             LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
+             LEFT JOIN LATERAL (
+               SELECT b1.company_id
+               FROM branches b1
+               WHERE UPPER(b1.code) = UPPER(p.branch)
+               ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+               LIMIT 1
+             ) b ON TRUE
              LEFT JOIN companies c ON c.id = (
                CASE WHEN UPPER(COALESCE(p.branch, '')) LIKE 'RV%' THEN 3
                     ELSE COALESCE(
@@ -8340,7 +8395,13 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
         p.role_id
       ) AS role_id
       FROM profiles p
-      LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
+      LEFT JOIN LATERAL (
+        SELECT b1.company_id
+        FROM branches b1
+        WHERE UPPER(b1.code) = UPPER(p.branch)
+        ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+        LIMIT 1
+      ) b ON TRUE
       WHERE p.user_id = ?`,
       [user_id]
     );
@@ -8971,7 +9032,13 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
                     CASE WHEN UPPER(p.branch) = 'RAYRENT' THEN 2 ELSE 1 END
                   )::int AS company_id
            FROM profiles p 
-           LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
+           LEFT JOIN LATERAL (
+             SELECT b1.company_id
+             FROM branches b1
+             WHERE UPPER(b1.code) = UPPER(p.branch)
+             ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+             LIMIT 1
+           ) b ON TRUE
            WHERE p.user_id = ?`,
           [user_id]
         );
@@ -10747,7 +10814,13 @@ app.get("/api/employees/:userId/today-attendance", async (req, res) => {
     const [branchRows] = await pool.query(
       `SELECT p.branch, p.department, p.full_name, b.code, b.name AS branch_name, b.latitude, b.longitude
        FROM profiles p
-       LEFT JOIN branches b ON (UPPER(b.code) = UPPER(p.branch) OR UPPER(b.name) = UPPER(p.branch))
+       LEFT JOIN LATERAL (
+         SELECT b1.code, b1.name, b1.latitude, b1.longitude
+         FROM branches b1
+         WHERE UPPER(b1.code) = UPPER(p.branch) OR UPPER(b1.name) = UPPER(p.branch)
+         ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, CASE WHEN UPPER(b1.code) = UPPER(p.branch) THEN 0 ELSE 1 END, b1.id ASC
+         LIMIT 1
+       ) b ON TRUE
        WHERE LOWER(p.user_id) = LOWER(?)
        LIMIT 1`,
       [userId]
@@ -10981,7 +11054,13 @@ app.post("/api/employees/:userId/today-attendance", async (req, res) => {
     const [bRows] = await pool.query(
       `SELECT b.latitude, b.longitude, b.code, b.name 
        FROM profiles p 
-       LEFT JOIN branches b ON (UPPER(b.code) = UPPER(p.branch) OR UPPER(b.name) = UPPER(p.branch))
+       LEFT JOIN LATERAL (
+         SELECT b1.latitude, b1.longitude, b1.code, b1.name
+         FROM branches b1
+         WHERE UPPER(b1.code) = UPPER(p.branch) OR UPPER(b1.name) = UPPER(p.branch)
+         ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, CASE WHEN UPPER(b1.code) = UPPER(p.branch) THEN 0 ELSE 1 END, b1.id ASC
+         LIMIT 1
+       ) b ON TRUE
        WHERE LOWER(p.user_id) = LOWER(?) LIMIT 1`,
       [userId]
     );
@@ -11998,7 +12077,13 @@ app.get("/api/user-details/:identifier", async (req, res) => {
           END ASC
         LIMIT 1
       ) r ON true
-      LEFT JOIN branches b ON b.code = p.branch
+      LEFT JOIN LATERAL (
+        SELECT b1.*
+        FROM branches b1
+        WHERE b1.code = p.branch
+        ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+        LIMIT 1
+      ) b ON TRUE
       LEFT JOIN (
           SELECT employee_id, 
                  SUM(CASE WHEN UPPER(leave_type) IN ('ANNUAL LEAVE', 'ANNUAL & EMERGENCY LEAVE', 'ANNUAL/EMERGENCY LEAVE', 'CUTI TAHUNAN') THEN adjustment_days ELSE 0 END) AS total_adjustment,
@@ -17472,7 +17557,13 @@ app.get("/api/workforce-stats", async (req, res) => {
     const [branchRows] = await pool.query(
       `SELECT p.branch, b.operating_zone, COUNT(*) as count 
        FROM profiles p 
-       LEFT JOIN branches b ON UPPER(TRIM(p.branch)) = UPPER(TRIM(b.code))
+       LEFT JOIN LATERAL (
+         SELECT b1.operating_zone
+         FROM branches b1
+         WHERE UPPER(TRIM(p.branch)) = UPPER(TRIM(b1.code))
+         ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+         LIMIT 1
+       ) b ON TRUE
        WHERE p.status = 'Active' AND (p.created_at IS NULL OR (p.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ?::date) AND p.branch IS NOT NULL AND p.branch != '' ${profileFilter}
        GROUP BY p.branch, b.operating_zone`,
       [targetDateStr, ...pFilterParams]

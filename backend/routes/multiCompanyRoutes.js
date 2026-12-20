@@ -2544,7 +2544,13 @@ function createMultiCompanyRouter(pgPool) {
             (SELECT COUNT(*)::int FROM leave_approvals la WHERE la.leave_id = lr.leave_id AND la.status = 'Approved') AS approved_count
           FROM leave_requests lr
           JOIN profiles p ON p.user_id = lr.user_id
-          LEFT JOIN branches b_comp ON UPPER(b_comp.code) = UPPER(p.branch)
+          LEFT JOIN LATERAL (
+            SELECT b1.company_id
+            FROM branches b1
+            WHERE UPPER(b1.code) = UPPER(p.branch)
+            ORDER BY CASE WHEN b1.company_id = $1 THEN 0 WHEN b1.company_id = 1 THEN 1 ELSE 2 END, b1.id ASC
+            LIMIT 1
+          ) b_comp ON TRUE
           WHERE lr.status LIKE 'Pending%'
             AND COALESCE(
               (SELECT cur.company_id FROM company_user_roles cur WHERE cur.user_id = lr.user_id AND cur.status = 'active' ORDER BY cur.company_id DESC LIMIT 1),
@@ -2632,7 +2638,7 @@ function createMultiCompanyRouter(pgPool) {
         FROM company_user_roles cur
         JOIN companies c ON cur.company_id = c.id
         LEFT JOIN roles r ON cur.role_id = r.id
-        LEFT JOIN branches b ON cur.branch_id = b.code
+        LEFT JOIN branches b ON cur.branch_id = b.code AND b.company_id = cur.company_id
         WHERE cur.user_id = $1 AND cur.status = 'active'
         ORDER BY cur.is_default DESC, c.id ASC;
       `, [userId]);
