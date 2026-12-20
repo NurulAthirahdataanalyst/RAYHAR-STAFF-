@@ -11339,7 +11339,7 @@ app.get("/api/employees", async (req, res) => {
         LIMIT 1
       ) ur ON true
       LEFT JOIN LATERAL (
-        SELECT r.id, r.name, r.is_system_role, r.scope_type
+        SELECT r.id, r.name, r.is_system_role, r.scope_type, r.attendance_exempt
         FROM roles r
         WHERE r.id = p.role_id
            OR (p.role_id IS NULL AND r.id = ur.role_id)
