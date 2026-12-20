@@ -1,5 +1,7 @@
 import { useRole } from "@/contexts/RoleContext";
 import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
+import { multiCompanyApi } from "@/modules/multi-company/services/multiCompanyApi";
+import type { CompanyBranch, CompanyDepartment } from "@/modules/multi-company/types/multiCompany.types";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "@/config/api";
@@ -53,6 +55,8 @@ export default function DepartmentReports() {
   const isOwnDataOnly = (role || "").toLowerCase().trim() === "employee" || (scopeType || "").toLowerCase().includes("own") || (scopeType || "").toLowerCase().includes("self");
   const [loading, setLoading] = useState(true);
   const [employees, setEmployees] = useState<any[]>([]);
+  const [companyBranches, setCompanyBranches] = useState<CompanyBranch[]>([]);
+  const [companyDepartments, setCompanyDepartments] = useState<CompanyDepartment[]>([]);
   const [selectedBranch, setSelectedBranch] = useState("All");
   const [selectedDept, setSelectedDept] = useState("All");
 
@@ -85,16 +89,36 @@ export default function DepartmentReports() {
   const fetchData = async () => {
     setLoading(true);
     try {
+      const companyId = activeCompany?.id || 1;
       const params = new URLSearchParams({
         role: role || "",
         branch: userBranch || "",
         department: userDepartment || "",
         status: "Active",
       });
-      const res = await fetch(`${API_BASE_URL}/api/employees?${params}`);
-      const data = await res.json();
-      if (data.success) {
-        setEmployees(data.employees);
+
+      const [empResult, branchResult, deptResult] = await Promise.allSettled([
+        fetch(`${API_BASE_URL}/api/employees?${params}`).then((r) => r.json()),
+        multiCompanyApi.getCompanyBranches(companyId),
+        multiCompanyApi.getCompanyDepartments(companyId),
+      ]);
+
+      if (empResult.status === "fulfilled" && empResult.value?.success) {
+        setEmployees(empResult.value.employees || []);
+      } else {
+        setEmployees([]);
+      }
+
+      if (branchResult.status === "fulfilled" && Array.isArray(branchResult.value)) {
+        setCompanyBranches(branchResult.value);
+      } else {
+        setCompanyBranches([]);
+      }
+
+      if (deptResult.status === "fulfilled" && Array.isArray(deptResult.value)) {
+        setCompanyDepartments(deptResult.value);
+      } else {
+        setCompanyDepartments([]);
       }
     } catch (error) {
       console.error("Error fetching department report:", error);
@@ -116,20 +140,67 @@ export default function DepartmentReports() {
     );
   };
 
+  // Merge hardcoded names with dynamically registered company branches
+  const branchNameLookup: Record<string, string> = { ...BRANCH_NAMES };
+  companyBranches.forEach((b) => {
+    const code = (b.code || "").trim();
+    const name = (b.name || b.branch || "").trim();
+    if (code && name) {
+      branchNameLookup[code] = name;
+    }
+  });
+
   // Get unique branches and departments for dropdown filters
-  const branches = ["All", ...new Set(employees.map(e => e.branch || 'HQ').filter(Boolean))];
-  const departments = ["All", ...new Set(employees.map(e => (e.department || '').trim()).filter(d => !isInvalidDepartment(d)))];
+  // Include registered master records so new companies/branches/departments always appear even with 0 employees
+  const branchCodeMap = new Map<string, string>();
+  companyBranches.forEach((b) => {
+    const code = (b.code || "").trim();
+    if (code && !branchCodeMap.has(code.toUpperCase())) {
+      branchCodeMap.set(code.toUpperCase(), code);
+    }
+  });
+  employees.forEach((e) => {
+    const code = (e.branch || "HQ").trim();
+    if (code && !branchCodeMap.has(code.toUpperCase())) {
+      branchCodeMap.set(code.toUpperCase(), code);
+    }
+  });
+  const branches = ["All", ...Array.from(branchCodeMap.values())];
+
+  const deptNameMap = new Map<string, string>();
+  companyDepartments.forEach((d) => {
+    const name = (d.name || "").trim();
+    if (!isInvalidDepartment(name) && !deptNameMap.has(name.toUpperCase())) {
+      deptNameMap.set(name.toUpperCase(), name);
+    }
+  });
+  employees.forEach((e) => {
+    const name = (e.department || "").trim();
+    if (!isInvalidDepartment(name) && !deptNameMap.has(name.toUpperCase())) {
+      deptNameMap.set(name.toUpperCase(), name);
+    }
+  });
+  const departments = ["All", ...Array.from(deptNameMap.values())];
 
   // Filter employees based on selected dropdown options
   const filteredEmployees = employees.filter(e => {
     const matchesBranch = selectedBranch === "All" || (e.branch || 'HQ') === selectedBranch;
-    const matchesDept = selectedDept === "All" || (e.department || '').trim() === selectedDept;
+    const matchesDept = selectedDept === "All" || (e.department || '').trim().toUpperCase() === selectedDept.toUpperCase();
     return matchesBranch && matchesDept;
   });
 
-  // Group by department using filtered employees list (exclude invalid department like '--')
+  // Group by department using registered departments + filtered employees (exclude invalid department like '--')
   // Main company shows HQ departments; subsidiary companies show all departments across branches
-  const deptMap: Record<string, { headcount: number; active: number }> = Object.create(null);
+  const deptMap: Record<string, { label: string; headcount: number; active: number }> = Object.create(null);
+  companyDepartments.forEach((d) => {
+    const deptName = (d.name || "").trim();
+    if (isInvalidDepartment(deptName)) return;
+    if (selectedDept !== "All" && deptName.toUpperCase() !== selectedDept.toUpperCase()) return;
+    const key = deptName.toUpperCase();
+    if (!deptMap[key]) {
+      deptMap[key] = { label: deptName, headcount: 0, active: 0 };
+    }
+  });
   filteredEmployees.forEach(e => {
     const branch = e.branch || 'HQ';
     if (!isSubsidiary && branch !== 'HQ') return;
@@ -137,37 +208,49 @@ export default function DepartmentReports() {
     const deptName = (e.department || '').trim();
     if (isInvalidDepartment(deptName)) return;
 
-    if (!deptMap[deptName]) {
-      deptMap[deptName] = { headcount: 0, active: 0 };
+    const key = deptName.toUpperCase();
+    if (!deptMap[key]) {
+      deptMap[key] = { label: deptName, headcount: 0, active: 0 };
     }
-    deptMap[deptName].headcount += 1;
+    deptMap[key].headcount += 1;
     if (e.status !== 'Inactive') {
-      deptMap[deptName].active += 1;
+      deptMap[key].active += 1;
     }
   });
 
-  const deptStatsList = Object.entries(deptMap).map(([department, stats]) => ({
-    department,
+  const deptStatsList = Object.values(deptMap).map((stats) => ({
+    department: stats.label,
     branch: isSubsidiary ? 'All' : 'HQ',
     headcount: stats.headcount,
     active: stats.active
   }));
 
-  // Aggregate branch list by branch
-  const branchMap: Record<string, any> = Object.create(null);
-  (isSubsidiary ? filteredEmployees : filteredEmployees.filter(e => (e.branch || 'HQ') !== 'HQ')).forEach(e => {
-    const b = e.branch || 'HQ';
-    if (!branchMap[b]) {
-      branchMap[b] = { headcount: 0, active: 0 };
+  // Aggregate branch list by registered branches + filtered employees
+  const branchMap: Record<string, { label: string; headcount: number; active: number }> = Object.create(null);
+  companyBranches.forEach((b) => {
+    const code = (b.code || "").trim();
+    if (!code) return;
+    if (!isSubsidiary && code.toUpperCase() === "HQ") return;
+    if (selectedBranch !== "All" && code.toUpperCase() !== selectedBranch.toUpperCase()) return;
+    const key = code.toUpperCase();
+    if (!branchMap[key]) {
+      branchMap[key] = { label: code, headcount: 0, active: 0 };
     }
-    branchMap[b].headcount += 1;
+  });
+  (isSubsidiary ? filteredEmployees : filteredEmployees.filter(e => (e.branch || 'HQ') !== 'HQ')).forEach(e => {
+    const b = (e.branch || 'HQ').trim();
+    const key = b.toUpperCase();
+    if (!branchMap[key]) {
+      branchMap[key] = { label: b, headcount: 0, active: 0 };
+    }
+    branchMap[key].headcount += 1;
     if (e.status !== 'Inactive') {
-      branchMap[b].active += 1;
+      branchMap[key].active += 1;
     }
   });
   
-  const branchList = Object.entries(branchMap).map(([branch, stats]) => ({
-    branch,
+  const branchList = Object.values(branchMap).map((stats) => ({
+    branch: stats.label,
     headcount: stats.headcount,
     active: stats.active
   }));
@@ -224,7 +307,7 @@ export default function DepartmentReports() {
                 <SelectContent>
                   {branches.map(b => (
                     <SelectItem key={b} value={b} className="text-xs">
-                      {b === "All" ? "All Branches" : (BRANCH_NAMES[b] ? `${b} - ${toProperCase(BRANCH_NAMES[b])}` : b)}
+                      {b === "All" ? "All Branches" : (branchNameLookup[b] ? `${b} - ${toProperCase(branchNameLookup[b])}` : b)}
                     </SelectItem>
                   ))}
                 </SelectContent>
