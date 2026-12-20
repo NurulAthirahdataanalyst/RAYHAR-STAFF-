@@ -20336,20 +20336,21 @@ app.get('/api/outstation', async (req, res) => {
     const role = safeString(req.query.role);
     const branch = safeString(req.query.branch);
     const department = safeString(req.query.department);
-    let user_id = safeString(req.query.user_id || req.query.userId || req.query.requesterId);
-    const resolvedScope = await resolveUserScope(req, user_id, role);
+    const targetUserId = safeString(req.query.user_id || req.query.userId);
+    const requesterId = safeString(req.query.requesterId);
+    const resolvedScope = await resolveUserScope(req, requesterId || targetUserId, role);
 
     let whereClause = 'WHERE 1=1' + getCompanyUserSqlFilter(req, "oa.user_id");
     const params = [];
 
-    if (resolvedScope === 'Own Data Only' && user_id) {
-      params.push(user_id);
+    if (resolvedScope === 'Own Data Only' && (targetUserId || requesterId)) {
+      params.push(targetUserId || requesterId);
       whereClause += ` AND oa.user_id = ?`;
-    } else if (user_id) {
-      params.push(user_id);
+    } else if (targetUserId) {
+      params.push(targetUserId);
       whereClause += ` AND oa.user_id = ?`;
     } else if (resolvedScope === 'Department Data Only' || (role === 'head_of_department' && department && department !== 'all')) {
-      const safeDept = (await resolveRequesterDepartment(req, user_id, department)) || "INVALID_BYPASS";
+      const safeDept = (await resolveRequesterDepartment(req, requesterId, department)) || "INVALID_BYPASS";
       whereClause += ` AND ${getNormalizedDeptSql("COALESCE(NULLIF(TRIM(oa.department), ''), p.department)")}`;
       params.push(safeDept, safeDept);
     } else if ((resolvedScope === 'Branch Data Only' || role === 'branch_leader') && branch && branch !== 'all') {
