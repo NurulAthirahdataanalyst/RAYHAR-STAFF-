@@ -2524,6 +2524,8 @@ async function getCompanyLeaveEntitlements(companyId) {
   const cid = parseInt(companyId, 10) || 1;
   let annual = 14;
   let medical = 14;
+  let replacement = 0;
+  let unpaid = 30;
   try {
     const [rows] = await pool.query(
       "SELECT leave_type, default_entitlement_days FROM leave_settings WHERE company_id = ?",
@@ -2532,17 +2534,25 @@ async function getCompanyLeaveEntitlements(companyId) {
     if (Array.isArray(rows)) {
       const aRow = rows.find((r) => r.leave_type === "Annual Leave");
       const sRow = rows.find((r) => r.leave_type === "Sick Leave");
+      const rRow = rows.find((r) => r.leave_type === "Replacement Leave");
+      const uRow = rows.find((r) => r.leave_type === "Unpaid Leave");
       if (aRow && aRow.default_entitlement_days !== null && aRow.default_entitlement_days !== undefined) {
         annual = Math.round(parseFloat(aRow.default_entitlement_days) * 10) / 10;
       }
       if (sRow && sRow.default_entitlement_days !== null && sRow.default_entitlement_days !== undefined) {
         medical = Math.round(parseFloat(sRow.default_entitlement_days) * 10) / 10;
       }
+      if (rRow && rRow.default_entitlement_days !== null && rRow.default_entitlement_days !== undefined) {
+        replacement = Math.round(parseFloat(rRow.default_entitlement_days) * 10) / 10;
+      }
+      if (uRow && uRow.default_entitlement_days !== null && uRow.default_entitlement_days !== undefined) {
+        unpaid = Math.round(parseFloat(uRow.default_entitlement_days) * 10) / 10;
+      }
     }
   } catch (e) {
     console.warn("Could not read company leave_settings:", e.message);
   }
-  return { annual, medical };
+  return { annual, medical, replacement, unpaid };
 }
 
 // Helper: Resolve effective Authorization Scope for a user
@@ -4989,7 +4999,7 @@ app.post(["/api/signup", "/api/employees"], async (req, res) => {
 
     const initialAnnualEntitlement = customAnnualDays !== null ? customAnnualDays : companyLeaveDefaults.annual;
     const initialMedicalEntitlement = customMedicalDays !== null ? customMedicalDays : companyLeaveDefaults.medical;
-    const initialUnpaidEntitlement = customUnpaidDays !== null ? customUnpaidDays : 30.0;
+    const initialUnpaidEntitlement = customUnpaidDays !== null ? customUnpaidDays : companyLeaveDefaults.unpaid;
 
     await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS custom_leave_allocation BOOLEAN DEFAULT FALSE`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS unpaid_leave_entitlement NUMERIC(5,1) DEFAULT 0.0`).catch(() => {});

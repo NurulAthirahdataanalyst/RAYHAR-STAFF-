@@ -36,6 +36,7 @@ import { CompanyBranch, CompanyDepartment, CompanyRole } from '../../../types/mu
 import { CompanyTransferWizard } from '../../../employee-assignment/CompanyTransferWizard';
 import { EmployeeCompanyHistory } from '../../../employee-assignment/EmployeeCompanyHistory';
 import { formatMyKad, parseMyKad, formatMalaysianPhone, calculateWorkExperience, parseLocalDate, isFutureJoinDate } from '@/utils/mykadUtils';
+import { calculatePolicyLeaveAllocation, CompanyLeavePolicyData } from '@/utils/leavePolicyCalculator';
 
 export const Tab2_EmployeeConfig: React.FC = () => {
   const navigate = useNavigate();
@@ -54,6 +55,8 @@ export const Tab2_EmployeeConfig: React.FC = () => {
   const [medicalLeaveDays, setMedicalLeaveDays] = useState('');
   const [replacementLeaveDays, setReplacementLeaveDays] = useState('');
   const [unpaidLeaveDays, setUnpaidLeaveDays] = useState('');
+  const [companyLeavePolicy, setCompanyLeavePolicy] = useState<CompanyLeavePolicyData | null>(null);
+  const [isLeaveAllocationManual, setIsLeaveAllocationManual] = useState(false);
 
   // Form states - Credentials
   const [email, setEmail] = useState('');
@@ -76,23 +79,38 @@ export const Tab2_EmployeeConfig: React.FC = () => {
   // Real-time dynamic IC calculations (DOB, Age, Gender)
   const parsedIc = useMemo(() => parseMyKad(icNumber), [icNumber]);
   const workExperience = useMemo(() => calculateWorkExperience(joinDate), [joinDate]);
+  const policyLeaveCalc = useMemo(
+    () => calculatePolicyLeaveAllocation(companyLeavePolicy, joinDate),
+    [companyLeavePolicy, joinDate]
+  );
 
-  // When selected company changes, fetch its branches, departments, and roles dynamically
+  useEffect(() => {
+    if (!companyLeavePolicy || isLeaveAllocationManual) return;
+    setAnnualLeaveDays(String(policyLeaveCalc.annualDays));
+    setMedicalLeaveDays(String(policyLeaveCalc.medicalDays));
+    setReplacementLeaveDays(String(policyLeaveCalc.replacementDays));
+    setUnpaidLeaveDays(String(policyLeaveCalc.unpaidDays));
+  }, [companyLeavePolicy, policyLeaveCalc, isLeaveAllocationManual]);
+
+  // When selected company changes, fetch its branches, departments, roles, and leave policy dynamically
   useEffect(() => {
     if (!selectedCompanyId) return;
 
     const loadCompanyData = async () => {
       try {
         setLoadingContext(true);
-        const [bList, dList, rList] = await Promise.all([
+        setIsLeaveAllocationManual(false);
+        const [bList, dList, rList, leavePolicyData] = await Promise.all([
           multiCompanyApi.getCompanyBranches(selectedCompanyId),
           multiCompanyApi.getCompanyDepartments(selectedCompanyId),
-          multiCompanyApi.getCompanyRoles(selectedCompanyId)
+          multiCompanyApi.getCompanyRoles(selectedCompanyId),
+          multiCompanyApi.getLeaveSettings(selectedCompanyId).catch(() => null),
         ]);
 
         setBranches(bList);
         setDepartments(dList);
         setRoles(rList);
+        setCompanyLeavePolicy(leavePolicyData);
 
         if (bList.length > 0) setSelectedBranch(bList[0].code);
         else setSelectedBranch('');
@@ -117,10 +135,19 @@ export const Tab2_EmployeeConfig: React.FC = () => {
     setIcNumber('');
     setPhone('');
     setJoinDate('');
-    setAnnualLeaveDays('');
-    setMedicalLeaveDays('');
-    setReplacementLeaveDays('');
-    setUnpaidLeaveDays('');
+    setIsLeaveAllocationManual(false);
+    if (companyLeavePolicy) {
+      const defaults = calculatePolicyLeaveAllocation(companyLeavePolicy, '');
+      setAnnualLeaveDays(String(defaults.annualDays));
+      setMedicalLeaveDays(String(defaults.medicalDays));
+      setReplacementLeaveDays(String(defaults.replacementDays));
+      setUnpaidLeaveDays(String(defaults.unpaidDays));
+    } else {
+      setAnnualLeaveDays('');
+      setMedicalLeaveDays('');
+      setReplacementLeaveDays('');
+      setUnpaidLeaveDays('');
+    }
     setEmail('');
     setPassword('');
     setEmploymentStatus('Active');
@@ -393,12 +420,40 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                 </div>
               )}
 
-              {/* Manual Leave Allocation */}
+              {/* Policy-Driven Leave Allocation */}
               <div className="p-3.5 rounded-xl border border-border/80 dark:border-neutral-800 bg-background/60 dark:bg-neutral-900/60 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-[#942392]">
-                    Leave Allocation
-                  </span>
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-[#942392]">
+                      Leave Allocation
+                    </span>
+                    {isLeaveAllocationManual ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+                        Manual Override
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                        {policyLeaveCalc.source === 'tenure' && policyLeaveCalc.tierLabel
+                          ? `Auto: Policy (${policyLeaveCalc.tierLabel})`
+                          : 'Auto: Company Policy'}
+                      </span>
+                    )}
+                  </div>
+                  {isLeaveAllocationManual && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsLeaveAllocationManual(false);
+                        setAnnualLeaveDays(String(policyLeaveCalc.annualDays));
+                        setMedicalLeaveDays(String(policyLeaveCalc.medicalDays));
+                        setReplacementLeaveDays(String(policyLeaveCalc.replacementDays));
+                        setUnpaidLeaveDays(String(policyLeaveCalc.unpaidDays));
+                      }}
+                      className="text-[10px] font-extrabold uppercase tracking-wider text-[#942392] hover:underline cursor-pointer"
+                    >
+                      Reset to Policy
+                    </button>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
                   <div className="flex flex-col justify-between gap-1.5">
@@ -412,7 +467,10 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                         min="0"
                         placeholder="0"
                         value={annualLeaveDays}
-                        onChange={(e) => setAnnualLeaveDays(e.target.value)}
+                        onChange={(e) => {
+                          setIsLeaveAllocationManual(true);
+                          setAnnualLeaveDays(e.target.value);
+                        }}
                         className="text-xs h-9 pr-12 bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 font-bold text-black dark:text-white"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
@@ -432,7 +490,10 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                         min="0"
                         placeholder="0"
                         value={medicalLeaveDays}
-                        onChange={(e) => setMedicalLeaveDays(e.target.value)}
+                        onChange={(e) => {
+                          setIsLeaveAllocationManual(true);
+                          setMedicalLeaveDays(e.target.value);
+                        }}
                         className="text-xs h-9 pr-12 bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 font-bold text-black dark:text-white"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
@@ -452,7 +513,10 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                         min="0"
                         placeholder="0"
                         value={replacementLeaveDays}
-                        onChange={(e) => setReplacementLeaveDays(e.target.value)}
+                        onChange={(e) => {
+                          setIsLeaveAllocationManual(true);
+                          setReplacementLeaveDays(e.target.value);
+                        }}
                         className="text-xs h-9 pr-12 bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 font-bold text-black dark:text-white"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
@@ -472,7 +536,10 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                         min="0"
                         placeholder="0"
                         value={unpaidLeaveDays}
-                        onChange={(e) => setUnpaidLeaveDays(e.target.value)}
+                        onChange={(e) => {
+                          setIsLeaveAllocationManual(true);
+                          setUnpaidLeaveDays(e.target.value);
+                        }}
                         className="text-xs h-9 pr-12 bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 font-bold text-black dark:text-white"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">

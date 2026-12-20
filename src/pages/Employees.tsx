@@ -53,6 +53,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, calculateWorkExperience, parseLocalDate, isFutureJoinDate } from "@/utils/mykadUtils";
+import { calculatePolicyLeaveAllocation, CompanyLeavePolicyData } from "@/utils/leavePolicyCalculator";
+import { multiCompanyApi } from "@/modules/multi-company/services/multiCompanyApi";
 import { Calendar } from "@/components/ui/calendar";
 import { CalendarDays } from "lucide-react";
 import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
@@ -363,25 +365,44 @@ export default function Employees() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
-  // Modal specific branches, departments, roles for Add Staff Dialog
+  // Modal specific branches, departments, roles, and leave policy for Add Staff Dialog
   const [modalBranches, setModalBranches] = useState<any[]>([]);
   const [modalDepartments, setModalDepartments] = useState<any[]>([]);
   const [modalRoles, setModalRoles] = useState<any[]>([]);
+  const [modalLeavePolicy, setModalLeavePolicy] = useState<CompanyLeavePolicyData | null>(null);
+  const [isSignupLeaveManual, setIsSignupLeaveManual] = useState<boolean>(false);
   const [loadingModalData, setLoadingModalData] = useState(false);
+
+  const signupPolicyCalc = useMemo(
+    () => calculatePolicyLeaveAllocation(modalLeavePolicy, signupJoinDate),
+    [modalLeavePolicy, signupJoinDate]
+  );
+
+  useEffect(() => {
+    if (!modalLeavePolicy || isSignupLeaveManual) return;
+    setSignupAnnualLeave(String(signupPolicyCalc.annualDays));
+    setSignupMedicalLeave(String(signupPolicyCalc.medicalDays));
+    setSignupReplacementLeave(String(signupPolicyCalc.replacementDays));
+    setSignupUnpaidLeave(String(signupPolicyCalc.unpaidDays));
+  }, [modalLeavePolicy, signupPolicyCalc, isSignupLeaveManual]);
 
   const fetchModalDataForCompany = async (companyId: number) => {
     setLoadingModalData(true);
+    setIsSignupLeaveManual(false);
     try {
-      const [bRes, dRes, rRes] = await Promise.all([
+      const [bRes, dRes, rRes, leavePolicyData] = await Promise.all([
         fetch(`${API_BASE_URL}/api/branches?company_id=${companyId}`),
         fetch(`${API_BASE_URL}/api/departments?company_id=${companyId}`),
         fetch(`${API_BASE_URL}/api/roles?company_id=${companyId}`),
+        multiCompanyApi.getLeaveSettings(companyId).catch(() => null),
       ]);
       const [bData, dData, rData] = await Promise.all([
         bRes.json(),
         dRes.json(),
         rRes.json(),
       ]);
+
+      setModalLeavePolicy(leavePolicyData);
 
       const branches = bData.success && Array.isArray(bData.branches) ? bData.branches : [];
       setModalBranches(branches);
@@ -1044,6 +1065,7 @@ export default function Employees() {
         setSignupMedicalLeave("");
         setSignupReplacementLeave("");
         setSignupUnpaidLeave("");
+        setIsSignupLeaveManual(false);
         setSignupBranch("HQ");
         setSignupDepartment("");
         setSignupRole(""); // reset so placeholder shows
@@ -1112,6 +1134,7 @@ export default function Employees() {
                   setSignupMedicalLeave("");
                   setSignupReplacementLeave("");
                   setSignupUnpaidLeave("");
+                  setIsSignupLeaveManual(false);
                   void fetchModalDataForCompany(currentCid);
                   setIsAddModalOpen(true);
                 }}
@@ -2530,12 +2553,40 @@ export default function Employees() {
                 </div>
               )}
 
-              {/* Manual Leave Allocation Section */}
+              {/* Policy-Driven Leave Allocation Section */}
               <div className="col-span-1 sm:col-span-2 lg:col-span-4 p-3.5 rounded-xl border border-border/80 bg-muted/20 dark:bg-slate-900/40 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#942392]">
-                    Leave Allocation
-                  </span>
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#942392]">
+                      Leave Allocation
+                    </span>
+                    {isSignupLeaveManual ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+                        Manual Override
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                        {signupPolicyCalc.source === "tenure" && signupPolicyCalc.tierLabel
+                          ? `Auto: Policy (${signupPolicyCalc.tierLabel})`
+                          : "Auto: Company Policy"}
+                      </span>
+                    )}
+                  </div>
+                  {isSignupLeaveManual && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsSignupLeaveManual(false);
+                        setSignupAnnualLeave(String(signupPolicyCalc.annualDays));
+                        setSignupMedicalLeave(String(signupPolicyCalc.medicalDays));
+                        setSignupReplacementLeave(String(signupPolicyCalc.replacementDays));
+                        setSignupUnpaidLeave(String(signupPolicyCalc.unpaidDays));
+                      }}
+                      className="text-[10px] font-extrabold uppercase tracking-wider text-[#942392] hover:underline cursor-pointer"
+                    >
+                      Reset to Policy
+                    </button>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
                   <div className="flex flex-col justify-between gap-1.5">
@@ -2550,7 +2601,10 @@ export default function Employees() {
                         min="0"
                         placeholder="0"
                         value={signupAnnualLeave}
-                        onChange={(e) => setSignupAnnualLeave(e.target.value)}
+                        onChange={(e) => {
+                          setIsSignupLeaveManual(true);
+                          setSignupAnnualLeave(e.target.value);
+                        }}
                         className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
@@ -2571,7 +2625,10 @@ export default function Employees() {
                         min="0"
                         placeholder="0"
                         value={signupMedicalLeave}
-                        onChange={(e) => setSignupMedicalLeave(e.target.value)}
+                        onChange={(e) => {
+                          setIsSignupLeaveManual(true);
+                          setSignupMedicalLeave(e.target.value);
+                        }}
                         className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
@@ -2592,7 +2649,10 @@ export default function Employees() {
                         min="0"
                         placeholder="0"
                         value={signupReplacementLeave}
-                        onChange={(e) => setSignupReplacementLeave(e.target.value)}
+                        onChange={(e) => {
+                          setIsSignupLeaveManual(true);
+                          setSignupReplacementLeave(e.target.value);
+                        }}
                         className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
@@ -2613,7 +2673,10 @@ export default function Employees() {
                         min="0"
                         placeholder="0"
                         value={signupUnpaidLeave}
-                        onChange={(e) => setSignupUnpaidLeave(e.target.value)}
+                        onChange={(e) => {
+                          setIsSignupLeaveManual(true);
+                          setSignupUnpaidLeave(e.target.value);
+                        }}
                         className="h-10 px-3 pr-12 bg-background border border-border/80 focus:border-[#942392] rounded-xl text-xs font-bold"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase text-muted-foreground pointer-events-none">
