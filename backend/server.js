@@ -727,14 +727,18 @@ function calculateDailyRestMinsFromClocks(clocks) {
 
 async function getBranchZoneMap(companyId = null) {
   const [rows] = companyId
-    ? await pool.query('SELECT code, operating_zone FROM branches WHERE company_id = ?', [companyId])
+    ? await pool.query('SELECT code, operating_zone, company_id FROM branches WHERE company_id = ?', [companyId])
     : await pool.query('SELECT code, operating_zone, company_id FROM branches ORDER BY CASE WHEN company_id = 1 THEN 1 ELSE 0 END ASC, company_id DESC');
   const map = new Map();
+  let company1HasHq = false;
   for (const r of rows) {
     if (!r.code) continue;
+    if (r.code === 'HQ' && Number(r.company_id) === 1) {
+      company1HasHq = true;
+    }
     map.set(r.code, r.operating_zone || 'ZONE_B');
   }
-  if ((!companyId || Number(companyId) === 1) && !map.has('HQ')) {
+  if ((!companyId || Number(companyId) === 1) && !company1HasHq) {
     map.set('HQ', 'ZONE_A');
   }
   return map;
@@ -3648,7 +3652,7 @@ async function getLiveAttendanceStats(queryDate, role, branch, department, compa
     }
 
 
-    const branchZoneMap = await getBranchZoneMap();
+    const branchZoneMap = await getBranchZoneMap(companyId);
     const dateObj = new Date(dateStr);
     const todayStrKLLive = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().split('T')[0];
     const isFutureDate = dateStr > todayStrKLLive;

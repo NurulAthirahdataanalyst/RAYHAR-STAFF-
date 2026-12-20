@@ -1429,10 +1429,8 @@ export default function AttendanceDashboard() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4 mb-6">
             {(() => {
-              const denom = (liveStats.expectedWorking != null && liveStats.expectedWorking > 0)
-                ? liveStats.expectedWorking
-                : (liveStats.total || 1);
               const totalEmp = liveStats.total || 0;
+              const denom = totalEmp;
               const pct = (count: number, base: number) =>
                 base > 0 ? Math.min(100, Math.max(0, Math.round((count / base) * 100))) : 0;
               const card6 = liveStats.hasCompanyLeave
