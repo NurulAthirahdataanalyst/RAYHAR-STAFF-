@@ -19,14 +19,21 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     sourcemap: false,
+    reportCompressedSize: false,
     chunkSizeWarningLimit: 2000,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ["react", "react-dom", "react-router-dom"],
-          recharts: ["recharts"],
-          leaflet: ["leaflet", "react-leaflet"],
-          lucide: ["lucide-react"],
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("react-dom") || id.includes("react-router") || /[\\/]react[\\/]/.test(id)) return "vendor";
+          if (id.includes("@radix-ui")) return "radix";
+          if (id.includes("recharts") || id.includes("d3-")) return "recharts";
+          if (id.includes("leaflet") || id.includes("maplibre-gl") || id.includes("react-map-gl")) return "maps";
+          if (id.includes("lucide-react")) return "lucide";
+          if (id.includes("jspdf") || id.includes("html2canvas")) return "pdf";
+          if (id.includes("@supabase")) return "supabase";
+          if (id.includes("@tanstack")) return "query";
+          if (id.includes("date-fns")) return "date-fns";
         },
       },
     },

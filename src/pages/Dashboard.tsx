@@ -2083,7 +2083,7 @@ export default function Dashboard() {
                   <button
                     key={tab.key}
                     onClick={() => { setActiveTab(tab.key); setActivityPage(1); }}
-                    className={`pb-2 text-sm font-bold transition-all duration-200 border-b-2 ${
+                    className={`-mb-px pb-2 text-sm font-bold transition-all duration-200 border-b-2 ${
                       activeTab === tab.key
                         ? "border-[#a01497] text-[#a01497]"
                         : "border-transparent text-foreground hover:text-slate-800 dark:text-slate-100"
@@ -2122,7 +2122,7 @@ export default function Dashboard() {
             <CardContent className="p-0">
               {loadingActivities ? (
                 <div className="w-full text-left border-t border-slate-100 dark:border-slate-800">
-                  <div className="grid grid-cols-12 px-4 py-2 bg-slate-50 dark:bg-slate-900/50 text-[10px] font-bold text-foreground uppercase tracking-widest border-b border-slate-100 dark:border-slate-800">
+                  <div className="hidden sm:grid grid-cols-12 gap-2 px-4 py-2 bg-slate-50 dark:bg-slate-900/50 text-[10px] font-bold text-foreground uppercase tracking-widest border-b border-slate-100 dark:border-slate-800">
                     <div className="col-span-2">Type</div>
                     <div className="col-span-2">Timestamp</div>
                     <div className="col-span-6">Description</div>
@@ -2137,21 +2137,37 @@ export default function Dashboard() {
                   ]).map((rowCfg, i) => (
                     <div
                       key={i}
-                      className="grid grid-cols-12 px-4 py-3.5 border-b border-slate-100 dark:border-slate-800/60 items-center"
+                      className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800/60"
                     >
-                      <div className="col-span-2 flex items-center gap-2">
-                        <Skeleton className="w-2.5 h-2.5 rounded-full shrink-0" />
-                        <Skeleton className={`h-3.5 ${rowCfg.typeW} rounded`} />
+                      <div className="hidden sm:grid grid-cols-12 gap-2 items-center">
+                        <div className="col-span-2 flex items-center gap-2 min-w-0">
+                          <Skeleton className="w-2.5 h-2.5 rounded-full shrink-0" />
+                          <Skeleton className={`h-3.5 ${rowCfg.typeW} rounded`} />
+                        </div>
+                        <div className="col-span-2">
+                          <Skeleton className={`h-3 ${rowCfg.timeW} rounded`} />
+                        </div>
+                        <div className="col-span-6 pr-4 space-y-1.5">
+                          <Skeleton className={`h-3.5 ${rowCfg.descW} rounded`} />
+                          <Skeleton className={`h-2.5 ${rowCfg.subW} rounded`} />
+                        </div>
+                        <div className="col-span-2 flex justify-end">
+                          <Skeleton className={`h-5 ${rowCfg.badgeW} rounded`} />
+                        </div>
                       </div>
-                      <div className="col-span-2">
-                        <Skeleton className={`h-3 ${rowCfg.timeW} rounded`} />
-                      </div>
-                      <div className="col-span-6 pr-4 space-y-1.5">
-                        <Skeleton className={`h-3.5 ${rowCfg.descW} rounded`} />
-                        <Skeleton className={`h-2.5 ${rowCfg.subW} rounded`} />
-                      </div>
-                      <div className="col-span-2 flex justify-end">
-                        <Skeleton className={`h-5 ${rowCfg.badgeW} rounded`} />
+                      <div className="sm:hidden space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Skeleton className="w-2 h-2 rounded-full shrink-0" />
+                            <Skeleton className={`h-3 ${rowCfg.typeW} rounded`} />
+                            <Skeleton className={`h-3 ${rowCfg.timeW} rounded`} />
+                          </div>
+                          <Skeleton className={`h-5 ${rowCfg.badgeW} rounded`} />
+                        </div>
+                        <div className="space-y-1">
+                          <Skeleton className={`h-3.5 ${rowCfg.descW} rounded`} />
+                          <Skeleton className={`h-2.5 ${rowCfg.subW} rounded`} />
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -2197,7 +2213,7 @@ export default function Dashboard() {
                 return (
                   <>
                     <div className="w-full text-left border-t border-slate-100 dark:border-slate-800">
-                      <div className="grid grid-cols-12 px-4 py-2 bg-slate-50 dark:bg-slate-900/50 text-[10px] font-bold text-foreground uppercase tracking-widest border-b border-slate-100 dark:border-slate-800">
+                      <div className="hidden sm:grid grid-cols-12 gap-2 px-4 py-2 bg-slate-50 dark:bg-slate-900/50 text-[10px] font-bold text-foreground uppercase tracking-widest border-b border-slate-100 dark:border-slate-800">
                         <div className="col-span-2">Type</div>
                         <div className="col-span-2">Timestamp</div>
                         <div className="col-span-6">Description</div>
@@ -2230,23 +2246,49 @@ export default function Dashboard() {
                         return (
                           <div
                             key={i}
-                            className="grid grid-cols-12 px-4 py-3 border-b border-slate-100 dark:border-slate-800/60 items-center hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors"
+                            className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors"
                           >
-                            <div className="col-span-2 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 capitalize">
-                              <div className={`w-1.5 h-1.5 rounded-full bg-current ${typeIcon[item.type] || 'text-foreground'}`}></div>
-                              {item.type}
+                            {/* Desktop 4-column table row */}
+                            <div className="hidden sm:grid grid-cols-12 gap-2 items-center">
+                              <div className="col-span-2 flex items-center gap-2 min-w-0 text-xs font-bold text-slate-700 dark:text-slate-200 capitalize">
+                                <div className={`w-1.5 h-1.5 rounded-full shrink-0 bg-current ${typeIcon[item.type] || 'text-foreground'}`}></div>
+                                <span className="truncate">{item.type}</span>
+                              </div>
+                              <div className="col-span-2 text-[11px] text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                {item.time}
+                              </div>
+                              <div className="col-span-6 text-[11px] text-slate-800 dark:text-slate-100 pr-2 break-words leading-normal">
+                                <span className="font-bold">{item.actor}</span> {item.action} {item.target && item.target}
+                                {item.context && <span className="block text-slate-600 dark:text-slate-400 mt-0.5 break-words font-normal leading-normal">{item.context}</span>}
+                              </div>
+                              <div className="col-span-2 text-right">
+                                <span className={`inline-block px-2 py-0.5 text-[9px] font-bold uppercase rounded border whitespace-nowrap ${badgeCls}`}>
+                                  {item.badge}
+                                </span>
+                              </div>
                             </div>
-                            <div className="col-span-2 text-[11px] text-slate-600 dark:text-slate-400">
-                              {item.time}
-                            </div>
-                            <div className="col-span-6 text-[11px] text-slate-800 dark:text-slate-100 pr-4 break-words leading-normal">
-                              <span className="font-bold">{item.actor}</span> {item.action} {item.target && item.target}
-                              {item.context && <span className="block text-slate-600 dark:text-slate-400 mt-0.5 break-words font-normal leading-normal">{item.context}</span>}
-                            </div>
-                            <div className="col-span-2 text-right">
-                              <span className={`inline-block px-2 py-0.5 text-[9px] font-bold uppercase rounded border ${badgeCls}`}>
-                                {item.badge}
-                              </span>
+
+                            {/* Mobile stacked row */}
+                            <div className="sm:hidden space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 capitalize shrink-0">
+                                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 bg-current ${typeIcon[item.type] || 'text-foreground'}`} />
+                                    {item.type}
+                                  </span>
+                                  <span className="text-slate-300 dark:text-slate-600">•</span>
+                                  <span className="text-[11px] text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                    {item.time}
+                                  </span>
+                                </div>
+                                <span className={`inline-block px-2 py-0.5 text-[9px] font-bold uppercase rounded border whitespace-nowrap shrink-0 ${badgeCls}`}>
+                                  {item.badge}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-800 dark:text-slate-100 break-words leading-normal">
+                                <span className="font-bold">{item.actor}</span> {item.action} {item.target && item.target}
+                                {item.context && <span className="block text-slate-600 dark:text-slate-400 mt-0.5 break-words font-normal leading-normal">{item.context}</span>}
+                              </div>
                             </div>
                           </div>
                         );

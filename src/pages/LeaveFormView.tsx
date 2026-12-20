@@ -478,7 +478,7 @@ export default function LeaveFormView() {
       <Card className="no-card-anim border-none shadow-[0_20px_50px_rgba(0,0,0,0.04)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.2)] bg-card/80 backdrop-blur-md rounded-[24px] sm:rounded-[32px] overflow-hidden">
         <CardContent className="p-0">
           <div className="px-4 sm:px-6 pt-3 sm:pt-4 border-b border-gray-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 sm:gap-4">
-            <div className="flex items-end gap-2 sm:gap-6 overflow-x-auto w-full sm:w-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+            <div className="flex items-stretch gap-2 sm:gap-6 overflow-x-auto w-full sm:w-auto sm:-mb-px relative z-10 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
               {([
                 { key: "history" as FormTabFilter, label: "History", count: monthFilteredForms.length, color: "text-[#942392]", border: "border-[#942392]", hoverText: "hover:text-[#942392]", hoverBorder: "hover:border-[#942392]", bgBadge: "bg-[#942392]", hoverBadge: "group-hover:bg-[#942392]", activeBadgeText: "text-white" },
                 { key: "pending" as FormTabFilter, label: "Pending", count: pendingCount, color: "text-amber-600 dark:text-[#ffff00]", border: "border-amber-500 dark:border-[#ffff00]", hoverText: "hover:text-amber-600 dark:hover:text-[#ffff00]", hoverBorder: "hover:border-amber-500 dark:hover:border-[#ffff00]", bgBadge: "bg-amber-500 dark:bg-[#ffff00]", hoverBadge: "group-hover:bg-amber-500 dark:group-hover:bg-[#ffff00]", activeBadgeText: "text-white dark:text-slate-950" },
@@ -489,7 +489,7 @@ export default function LeaveFormView() {
                   key={tab.key}
                   role="tab"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`group inline-flex items-center justify-center w-auto sm:w-[155px] flex-shrink-0 h-10 sm:h-11 pb-2.5 sm:pb-3 px-3 sm:px-2 text-xs sm:text-sm font-black uppercase tracking-widest transition-colors border-b-[3px] -mb-px whitespace-nowrap ${
+                  className={`group inline-flex items-center justify-center w-auto sm:w-[155px] flex-shrink-0 h-10 sm:h-11 pb-2.5 sm:pb-3 px-3 sm:px-2 text-xs sm:text-sm font-black uppercase tracking-widest transition-colors border-b-[3px] whitespace-nowrap ${
                     activeTab === tab.key 
                       ? `${tab.color} ${tab.border}`
                       : `text-foreground border-transparent ${tab.hoverText} ${tab.hoverBorder}`
