@@ -2329,16 +2329,16 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent className="p-4">
               <div className="grid grid-cols-2 gap-3">
-                <div onClick={() => navigate("/attendance")} className="cursor-pointer flex flex-col items-center justify-center p-4 border border-slate-200 dark:border-slate-800 rounded-md hover:border-purple-500 hover:ring-1 hover:ring-purple-500 hover:bg-purple-50/50 dark:hover:bg-slate-900/50 transition-all duration-200">
+                <div onClick={() => navigate("/attendance")} className="cursor-pointer flex flex-col items-center justify-center p-4 border border-slate-200 dark:border-slate-800 rounded-md hover:border-[#a01497] hover:ring-1 hover:ring-[#a01497] hover:bg-[#a01497]/5 dark:hover:bg-[#a01497]/15 transition-all duration-200">
                   <Clock className="w-6 h-6 text-[#a01497] mb-2" />
                   <span className="text-[10px] font-bold text-slate-600 dark:text-white uppercase text-center">Clock In/Out</span>
                 </div>
-                <div onClick={() => navigate("/leave/apply")} className="cursor-pointer flex flex-col items-center justify-center p-4 border border-slate-200 dark:border-slate-800 rounded-md hover:border-purple-500 hover:ring-1 hover:ring-purple-500 hover:bg-purple-50/50 dark:hover:bg-slate-900/50 transition-all duration-200">
+                <div onClick={() => navigate("/leave/apply")} className="cursor-pointer flex flex-col items-center justify-center p-4 border border-slate-200 dark:border-slate-800 rounded-md hover:border-[#a01497] hover:ring-1 hover:ring-[#a01497] hover:bg-[#a01497]/5 dark:hover:bg-[#a01497]/15 transition-all duration-200">
                   <CalendarCheck className="w-6 h-6 text-[#a01497] mb-2" />
                   <span className="text-[10px] font-bold text-slate-600 dark:text-white uppercase text-center">Apply Leave</span>
                 </div>
                 {["hr_admin", "managing_director", "operation_manager", "head_of_department", "branch_leader", "assure_leader"].includes(role) && (
-                  <div onClick={() => navigate("/outstation/my?tab=active")} className="cursor-pointer flex flex-col items-center justify-center p-4 border border-slate-200 dark:border-slate-800 rounded-md hover:border-purple-500 hover:ring-1 hover:ring-purple-500 hover:bg-purple-50/50 dark:hover:bg-slate-900/50 transition-all duration-200 col-span-2">
+                  <div onClick={() => navigate("/outstation/my?tab=active")} className="cursor-pointer flex flex-col items-center justify-center p-4 border border-slate-200 dark:border-slate-800 rounded-md hover:border-[#a01497] hover:ring-1 hover:ring-[#a01497] hover:bg-[#a01497]/5 dark:hover:bg-[#a01497]/15 transition-all duration-200 col-span-2">
                     <MapPin className="w-6 h-6 text-[#a01497] mb-2" />
                     <span className="text-[10px] font-bold text-slate-600 dark:text-white uppercase text-center">Outstation</span>
                   </div>

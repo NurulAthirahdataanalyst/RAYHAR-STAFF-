@@ -295,13 +295,13 @@ export default function MyOutstation() {
         </div>
 
         {/* Tabs & Export inside Card Header */}
-        <div className="px-4 sm:px-6 pt-2 sm:pt-4 border-b border-gray-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-          <div className="flex items-stretch gap-4 sm:gap-6 w-full sm:w-auto overflow-x-auto scrollbar-none sm:-mb-px relative z-10">
+        <div className="px-4 sm:px-6 pt-3 sm:pt-4 border-b border-gray-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 sm:gap-4">
+          <div className="flex items-stretch gap-2 sm:gap-6 w-full sm:w-auto overflow-x-auto scrollbar-none sm:-mb-px relative z-10">
             {([
-              { key: "Upcoming" as const, color: "text-[#ffff00]", border: "border-[#ffff00]", hoverText: "hover:text-[#ffff00]", hoverBorder: "hover:border-[#ffff00]", bgBadge: "bg-[#ffff00]", hoverBadge: "group-hover:bg-[#ffff00]" },
-              { key: "Active" as const, color: "text-[#e4007c]", border: "border-[#e4007c]", hoverText: "hover:text-[#e4007c]", hoverBorder: "hover:border-[#e4007c]", bgBadge: "bg-[#e4007c]", hoverBadge: "group-hover:bg-[#e4007c]" },
-              { key: "Completed" as const, color: "text-[#228b22]", border: "border-[#228b22]", hoverText: "hover:text-[#228b22]", hoverBorder: "hover:border-[#228b22]", bgBadge: "bg-[#228b22]", hoverBadge: "group-hover:bg-[#228b22]" },
-              { key: "Cancelled" as const, color: "text-[#ff0000]", border: "border-[#ff0000]", hoverText: "hover:text-[#ff0000]", hoverBorder: "hover:border-[#ff0000]", bgBadge: "bg-[#ff0000]", hoverBadge: "group-hover:bg-[#ff0000]" }
+              { key: "Upcoming" as const, color: "text-amber-600 dark:text-[#ffff00]", border: "border-amber-500 dark:border-[#ffff00]", hoverText: "hover:text-amber-600 dark:hover:text-[#ffff00]", hoverBorder: "hover:border-amber-500 dark:hover:border-[#ffff00]", bgBadge: "bg-amber-500 dark:bg-[#ffff00]", hoverBadge: "group-hover:bg-amber-500 dark:group-hover:bg-[#ffff00]", activeBadgeText: "text-white dark:text-slate-950" },
+              { key: "Active" as const, color: "text-[#e4007c]", border: "border-[#e4007c]", hoverText: "hover:text-[#e4007c]", hoverBorder: "hover:border-[#e4007c]", bgBadge: "bg-[#e4007c]", hoverBadge: "group-hover:bg-[#e4007c]", activeBadgeText: "text-white" },
+              { key: "Completed" as const, color: "text-[#228b22]", border: "border-[#228b22]", hoverText: "hover:text-[#228b22]", hoverBorder: "hover:border-[#228b22]", bgBadge: "bg-[#228b22]", hoverBadge: "group-hover:bg-[#228b22]", activeBadgeText: "text-white" },
+              { key: "Cancelled" as const, color: "text-[#ff0000]", border: "border-[#ff0000]", hoverText: "hover:text-[#ff0000]", hoverBorder: "hover:border-[#ff0000]", bgBadge: "bg-[#ff0000]", hoverBadge: "group-hover:bg-[#ff0000]", activeBadgeText: "text-white" }
             ]).map((item) => {
               const s = item.key;
               return (
@@ -309,7 +309,7 @@ export default function MyOutstation() {
                   key={s}
                   role="tab"
                   onClick={() => { setTab(s); setSearchParams({ tab: s.toLowerCase() }); }}
-                  className={`group inline-flex items-center justify-center w-[150px] sm:w-[155px] flex-shrink-0 h-11 pb-3 px-2 text-sm font-black uppercase tracking-widest transition-colors border-b-[3px] whitespace-nowrap ${
+                  className={`group inline-flex items-center justify-center w-auto sm:w-[155px] flex-shrink-0 h-10 sm:h-11 pb-2.5 sm:pb-3 px-3 sm:px-2 text-xs sm:text-sm font-black uppercase tracking-widest transition-colors border-b-[3px] whitespace-nowrap ${
                     tab === s 
                       ? `${item.color} ${item.border}`
                       : `text-foreground border-transparent ${item.hoverText} ${item.hoverBorder}`
@@ -317,9 +317,9 @@ export default function MyOutstation() {
                 >
                   {s}
                   {counts[s] > 0 && (
-                    <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    <span className={`ml-1.5 sm:ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                       tab === s 
-                        ? `${item.bgBadge} text-white`
+                        ? `${item.bgBadge} ${item.activeBadgeText}`
                         : `bg-muted-foreground/20 text-foreground transition-colors ${item.hoverBadge} group-hover:text-white`
                     }`}>
                       {counts[s]}
