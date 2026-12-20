@@ -1048,7 +1048,7 @@ export const TabPersonnelEntity: React.FC = () => {
                       <CalendarDays className="w-4 h-4 text-foreground/60" />
                     </button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden z-[80]" align="start">
+                  <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-y-auto z-[80]" align="start" collisionPadding={12}>
                     <Calendar
                       mode="single"
                       selected={signupJoinDate ? new Date(signupJoinDate) : undefined}

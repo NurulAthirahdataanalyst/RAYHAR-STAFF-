@@ -481,7 +481,7 @@ export default function PresenceFeed({ isCollapsed = false }: PresenceFeedProps)
                 {isToday(selectedDate) ? "Today" : format(selectedDate, "MMM d, yyyy")}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0 z-[100]" align="end">
+            <PopoverContent className="w-auto p-0 overflow-y-auto z-[100]" align="end" collisionPadding={12}>
               <Calendar
                 mode="single"
                 selected={selectedDate}

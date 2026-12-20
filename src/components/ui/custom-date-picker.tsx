@@ -84,9 +84,10 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
         </button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-auto p-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl bg-card z-[100000]"
+        className="w-auto p-0 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl bg-card z-[100000]"
         style={{ zIndex: 100000 }}
         align="start"
+        collisionPadding={12}
       >
         <Calendar
           mode="single"

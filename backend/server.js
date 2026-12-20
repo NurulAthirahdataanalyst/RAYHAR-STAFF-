@@ -725,10 +725,15 @@ function calculateDailyRestMinsFromClocks(clocks) {
   return totalRestMins;
 }
 
-async function getBranchZoneMap() {
-  const [rows] = await pool.query('SELECT code, operating_zone FROM branches');
+async function getBranchZoneMap(companyId = null) {
+  const [rows] = companyId
+    ? await pool.query('SELECT code, operating_zone FROM branches WHERE company_id = ?', [companyId])
+    : await pool.query('SELECT code, operating_zone, company_id FROM branches ORDER BY CASE WHEN company_id = 1 THEN 1 ELSE 0 END ASC, company_id DESC');
   const map = new Map();
-  for (const r of rows) map.set(r.code, r.operating_zone || 'ZONE_B');
+  for (const r of rows) {
+    if (!r.code) continue;
+    map.set(r.code, r.operating_zone || 'ZONE_B');
+  }
   return map;
 }
 
@@ -14400,7 +14405,7 @@ app.get("/api/dashboard-stats", async (req, res) => {
              FROM attendances WHERE DATE(clock_in) = ${dateCondition} ${attendanceFilter}`,
             onLeaveParams
           ),
-          getBranchZoneMap(),
+          getBranchZoneMap(companyId),
         ]);
 
         const totalDayAttendances = parseInt(attendanceCheck[0].count || 0);
@@ -14445,7 +14450,7 @@ app.get("/api/dashboard-stats", async (req, res) => {
         const userZone = branchZoneMap.get(p.branch) || 'ZONE_B';
         const isRestDay = checkIsWeekend(userZone, queryDateObj);
         
-        if (isRestDay && !isPersonalLeave && !isOutstation && !isRejectedOrExpired) {
+        if (isRestDay && !isClockedIn && !isPersonalLeave && !isOutstation && !isRejectedOrExpired) {
           restDayCount++;
         }
 

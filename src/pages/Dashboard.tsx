@@ -1016,7 +1016,7 @@ export default function Dashboard() {
               </Button>
             </PopoverTrigger>
             <PopoverContent
-              className="w-auto p-0 overflow-hidden border-none shadow-xl z-[100]"
+              className="w-auto p-0 overflow-y-auto border-none shadow-xl z-[100]"
               align={isMobile ? "start" : "end"}
               collisionPadding={16}
               sideOffset={8}
