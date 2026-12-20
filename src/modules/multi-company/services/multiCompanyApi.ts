@@ -138,8 +138,9 @@ export const multiCompanyApi = {
     return data.branch;
   },
 
-  async updateBranch(code: string, branch: Partial<CompanyBranch>): Promise<CompanyBranch> {
-    const res = await fetch(`${API_BASE_URL}/api/branches/${encodeURIComponent(code)}`, {
+  async updateBranch(idOrCode: number | string, branch: Partial<CompanyBranch>, companyId?: number): Promise<CompanyBranch> {
+    const qs = companyId && typeof idOrCode === 'string' ? `?company_id=${encodeURIComponent(companyId)}` : '';
+    const res = await fetch(`${API_BASE_URL}/api/branches/${encodeURIComponent(String(idOrCode))}${qs}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(branch)
@@ -149,8 +150,9 @@ export const multiCompanyApi = {
     return data.branch;
   },
 
-  async deleteBranch(code: string): Promise<boolean> {
-    const res = await fetch(`${API_BASE_URL}/api/branches/${encodeURIComponent(code)}`, {
+  async deleteBranch(idOrCode: number | string, companyId?: number): Promise<boolean> {
+    const qs = companyId && typeof idOrCode === 'string' ? `?company_id=${encodeURIComponent(companyId)}` : '';
+    const res = await fetch(`${API_BASE_URL}/api/branches/${encodeURIComponent(String(idOrCode))}${qs}`, {
       method: 'DELETE',
     });
     const data = await res.json();
@@ -158,8 +160,9 @@ export const multiCompanyApi = {
     return true;
   },
 
-  async setBranchGeofenceMode(code: string, payload: { mode: string; radius_meter: number; active_from?: string; active_until?: string }): Promise<any> {
-    const res = await fetch(`${API_BASE_URL}/api/branches/${encodeURIComponent(code)}/geofence`, {
+  async setBranchGeofenceMode(idOrCode: number | string, payload: { mode: string; radius_meter: number; active_from?: string; active_until?: string; company_id?: number }): Promise<any> {
+    const qs = payload.company_id && typeof idOrCode === 'string' ? `?company_id=${encodeURIComponent(payload.company_id)}` : '';
+    const res = await fetch(`${API_BASE_URL}/api/branches/${encodeURIComponent(String(idOrCode))}/geofence${qs}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)

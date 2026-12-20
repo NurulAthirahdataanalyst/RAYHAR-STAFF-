@@ -26,6 +26,7 @@ export interface GeofenceSetting {
 }
 
 export interface CompanyBranch {
+  id?: number;
   code: string;
   name: string;
   branch?: string;

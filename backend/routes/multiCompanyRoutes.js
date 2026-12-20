@@ -887,10 +887,10 @@ function createMultiCompanyRouter(pgPool) {
             ) FILTER (WHERE bgs.id IS NOT NULL), '[]'::json
           ) AS geofence_settings
         FROM branches b
-        LEFT JOIN branch_geofence_settings bgs ON b.code = bgs.branch_code
+        LEFT JOIN branch_geofence_settings bgs ON b.code = bgs.branch_code AND b.company_id = bgs.company_id
         WHERE (b.company_id = $1 OR ($1 = 1 AND b.company_id IS NULL))
-        GROUP BY b.code, b.name, b.branch, b.location, b.operating_zone, b.latitude, b.longitude, b.radius, b.company_id
-        ORDER BY b.name ASC;
+        GROUP BY b.id, b.code, b.name, b.branch, b.location, b.operating_zone, b.latitude, b.longitude, b.radius, b.company_id
+        ORDER BY CASE WHEN UPPER(b.code) = 'HQ' THEN 0 ELSE 1 END, b.name ASC;
       `, [companyId]);
 
       res.json({ success: true, branches: branchesRes.rows });
@@ -921,31 +921,35 @@ function createMultiCompanyRouter(pgPool) {
 
       const branchCode = safeCode.toUpperCase();
       const normZone = normalizeZoneCode(operating_zone) || 'ZONE_B';
+      const targetCompanyId = parseInt(companyId, 10) || 1;
+
+      const existingSameComp = await pgPool.query(
+        `SELECT id FROM branches WHERE company_id = $1 AND UPPER(code) = $2 LIMIT 1`,
+        [targetCompanyId, branchCode]
+      );
+      if (existingSameComp.rows.length > 0) {
+        return res.status(409).json({
+          success: false,
+          error: `Branch code '${branchCode}' already exists in this company.`
+        });
+      }
 
       const insBranch = await pgPool.query(`
         INSERT INTO branches (code, branch, name, location, operating_zone, latitude, longitude, radius, company_id)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-        ON CONFLICT (code) DO UPDATE SET
-          name = EXCLUDED.name,
-          location = EXCLUDED.location,
-          operating_zone = EXCLUDED.operating_zone,
-          latitude = EXCLUDED.latitude,
-          longitude = EXCLUDED.longitude,
-          radius = EXCLUDED.radius,
-          company_id = EXCLUDED.company_id
         RETURNING *;
-      `, [branchCode, safeName, safeName, cleanString(location), normZone, latitude, longitude, radius, companyId]);
+      `, [branchCode, safeName, safeName, cleanString(location), normZone, latitude, longitude, radius, targetCompanyId]);
 
-      // Ensure normal geofence record exists
+      // Ensure normal geofence record exists for this company + branch code
       await pgPool.query(`
         INSERT INTO branch_geofence_settings (branch_code, company_id, mode, radius_meter)
         VALUES ($1, $2, 'normal', $3)
-        ON CONFLICT (branch_code, mode) DO UPDATE SET radius_meter = EXCLUDED.radius_meter;
-      `, [branchCode, companyId, radius]);
+        ON CONFLICT (company_id, branch_code, mode) DO UPDATE SET radius_meter = EXCLUDED.radius_meter;
+      `, [branchCode, targetCompanyId, radius]);
 
-      await syncBranchToWorkSchedules(companyId, branchCode, normZone);
+      await syncBranchToWorkSchedules(targetCompanyId, branchCode, normZone);
 
-      await logAudit(req, 'BRANCH_CREATE', `Created branch ${name} (${branchCode}) for company ${companyId}`, null, insBranch.rows[0], companyId);
+      await logAudit(req, 'BRANCH_CREATE', `Created branch ${name} (${branchCode}) for company ${targetCompanyId}`, null, insBranch.rows[0], targetCompanyId);
 
       res.status(201).json({ success: true, branch: insBranch.rows[0] });
     } catch (err) {
@@ -973,22 +977,37 @@ function createMultiCompanyRouter(pgPool) {
     };
 
     try {
-      const oldCode = req.params.code.trim().toUpperCase();
+      const identifier = String(req.params.code || '').trim();
+      const isNumericId = /^\d+$/.test(identifier);
       const { code: rawNewCode, name, location, operating_zone, latitude, longitude, radius, company_id } = req.body;
-      const newCode = (rawNewCode ? String(rawNewCode).trim().toUpperCase() : oldCode) || oldCode;
+      const queryCompanyId = req.query.company_id || req.query.companyId;
+      const lookupCompanyId = company_id || queryCompanyId ? parseInt(company_id || queryCompanyId, 10) : null;
       const normZone = operating_zone ? normalizeZoneCode(operating_zone) : null;
 
-      const existingRes = await client.query('SELECT * FROM branches WHERE UPPER(code) = $1', [oldCode]);
+      let existingRes;
+      if (isNumericId) {
+        existingRes = await client.query('SELECT * FROM branches WHERE id = $1', [parseInt(identifier, 10)]);
+      } else if (lookupCompanyId) {
+        existingRes = await client.query('SELECT * FROM branches WHERE UPPER(code) = $1 AND company_id = $2', [identifier.toUpperCase(), lookupCompanyId]);
+      } else {
+        existingRes = await client.query('SELECT * FROM branches WHERE UPPER(code) = $1 ORDER BY company_id ASC LIMIT 1', [identifier.toUpperCase()]);
+      }
       if (existingRes.rows.length === 0) {
         return res.status(404).json({ success: false, error: 'Branch not found' });
       }
       const existingBranch = existingRes.rows[0];
-      const targetCompanyId = company_id || existingBranch.company_id || 1;
+      const existingId = existingBranch.id;
+      const oldCode = String(existingBranch.code || '').trim().toUpperCase();
+      const newCode = (rawNewCode ? String(rawNewCode).trim().toUpperCase() : oldCode) || oldCode;
+      const targetCompanyId = company_id ? parseInt(company_id, 10) : (existingBranch.company_id || 1);
 
-      if (newCode !== oldCode) {
-        const conflictRes = await client.query('SELECT code FROM branches WHERE UPPER(code) = $1 AND UPPER(code) != $2', [newCode, oldCode]);
+      if (newCode !== oldCode || targetCompanyId !== (existingBranch.company_id || 1)) {
+        const conflictRes = await client.query(
+          'SELECT id, code FROM branches WHERE company_id = $1 AND UPPER(code) = $2 AND id != $3',
+          [targetCompanyId, newCode, existingId]
+        );
         if (conflictRes.rows.length > 0) {
-          return res.status(400).json({ success: false, error: `Branch code '${newCode}' is already in use by another branch.` });
+          return res.status(409).json({ success: false, error: `Branch code '${newCode}' is already in use by another branch in this company.` });
         }
       }
 
@@ -1014,21 +1033,23 @@ function createMultiCompanyRouter(pgPool) {
         ]);
         updatedBranch = insertRes.rows[0];
 
-        // Cascade code updates to all referencing tables using SAVEPOINTs so optional tables/constraints never abort the transaction
-        await safeClientQuery('UPDATE profiles SET branch = $1 WHERE UPPER(branch) = $2', [newCode, oldCode]);
-        await safeClientQuery('UPDATE company_user_roles SET branch_id = $1 WHERE UPPER(branch_id) = $2', [newCode, oldCode]);
-        await safeClientQuery('DELETE FROM branch_geofence_settings WHERE UPPER(branch_code) = $1', [newCode]);
-        await safeClientQuery('UPDATE branch_geofence_settings SET branch_code = $1 WHERE UPPER(branch_code) = $2', [newCode, oldCode]);
-        await safeClientQuery('UPDATE employee_work_assignment SET location = $1 WHERE UPPER(location) = $2', [newCode, oldCode]);
-        await safeClientQuery('UPDATE employee_allowed_locations SET allowed_branch = $1 WHERE UPPER(allowed_branch) = $2', [newCode, oldCode]);
-        await safeClientQuery('UPDATE outstation_assignments SET branch = $1 WHERE UPPER(branch) = $2', [newCode, oldCode]);
-        await safeClientQuery('UPDATE employee_company_history SET new_branch = $1 WHERE UPPER(new_branch) = $2', [newCode, oldCode]);
-        await safeClientQuery('UPDATE employee_company_history SET previous_branch = $1 WHERE UPPER(previous_branch) = $2', [newCode, oldCode]);
-        await safeClientQuery('UPDATE attendances SET location = $1 WHERE UPPER(location) = $2', [newCode, oldCode]);
-        await safeClientQuery('UPDATE company_leave_calendar SET branch_id = $1 WHERE UPPER(branch_id) = $2', [newCode, oldCode]);
+        // Cascade code updates to company-scoped referencing tables
+        await safeClientQuery('UPDATE company_user_roles SET branch_id = $1 WHERE UPPER(branch_id) = $2 AND company_id = $3', [newCode, oldCode, existingBranch.company_id || 1]);
+        await safeClientQuery('DELETE FROM branch_geofence_settings WHERE UPPER(branch_code) = $1 AND company_id = $2', [newCode, targetCompanyId]);
+        await safeClientQuery('UPDATE branch_geofence_settings SET branch_code = $1, company_id = $2 WHERE UPPER(branch_code) = $3 AND company_id = $4', [newCode, targetCompanyId, oldCode, existingBranch.company_id || 1]);
+        if ((existingBranch.company_id || 1) === 1) {
+          await safeClientQuery('UPDATE profiles SET branch = $1 WHERE UPPER(branch) = $2', [newCode, oldCode]);
+          await safeClientQuery('UPDATE employee_work_assignment SET location = $1 WHERE UPPER(location) = $2', [newCode, oldCode]);
+          await safeClientQuery('UPDATE employee_allowed_locations SET allowed_branch = $1 WHERE UPPER(allowed_branch) = $2', [newCode, oldCode]);
+          await safeClientQuery('UPDATE outstation_assignments SET branch = $1 WHERE UPPER(branch) = $2', [newCode, oldCode]);
+          await safeClientQuery('UPDATE employee_company_history SET new_branch = $1 WHERE UPPER(new_branch) = $2', [newCode, oldCode]);
+          await safeClientQuery('UPDATE employee_company_history SET previous_branch = $1 WHERE UPPER(previous_branch) = $2', [newCode, oldCode]);
+          await safeClientQuery('UPDATE attendances SET location = $1 WHERE UPPER(location) = $2', [newCode, oldCode]);
+          await safeClientQuery('UPDATE company_leave_calendar SET branch_id = $1 WHERE UPPER(branch_id) = $2', [newCode, oldCode]);
+        }
 
-        // Cascade in work schedules
-        const schedRes = await safeClientQuery('SELECT id, branch_ids, branch_id FROM work_schedules');
+        // Cascade in work schedules for this company only
+        const schedRes = await safeClientQuery('SELECT id, branch_ids, branch_id FROM work_schedules WHERE company_id = $1', [existingBranch.company_id || 1]);
         if (schedRes && Array.isArray(schedRes.rows)) {
           for (const ws of schedRes.rows) {
             let codes = parseBranchIds(ws.branch_ids, ws.branch_id);
@@ -1043,18 +1064,18 @@ function createMultiCompanyRouter(pgPool) {
           }
         }
 
-        // Cascade in approval workflow routing / scope
+        // Cascade in approval workflow routing / scope for this company only
         await safeClientQuery(`
           UPDATE approval_workflow 
           SET branch_scope = CASE 
             WHEN UPPER(branch_scope) = $1 THEN $2 
             ELSE REPLACE(branch_scope, $1, $2) 
           END 
-          WHERE branch_scope ILIKE $3
-        `, [oldCode, newCode, `%${oldCode}%`]);
+          WHERE company_id = $4 AND branch_scope ILIKE $3
+        `, [oldCode, newCode, `%${oldCode}%`, existingBranch.company_id || 1]);
 
-        // Delete old branch record safely now that all FKs have moved
-        await client.query('DELETE FROM branches WHERE UPPER(code) = $1', [oldCode]);
+        // Delete only the old branch row by id
+        await client.query('DELETE FROM branches WHERE id = $1', [existingId]);
       } else {
         const updateRes = await client.query(`
           UPDATE branches
@@ -1067,9 +1088,9 @@ function createMultiCompanyRouter(pgPool) {
             longitude = COALESCE($5, longitude),
             radius = COALESCE($6, radius),
             company_id = COALESCE($7, company_id)
-          WHERE UPPER(code) = $8
+          WHERE id = $8
           RETURNING *;
-        `, [name ? name.trim() : null, location, normZone, latitude, longitude, radius, targetCompanyId, oldCode]);
+        `, [name ? name.trim() : null, location, normZone, latitude, longitude, radius, targetCompanyId, existingId]);
         updatedBranch = updateRes.rows[0];
       }
 
@@ -1077,7 +1098,7 @@ function createMultiCompanyRouter(pgPool) {
         await safeClientQuery(`
           INSERT INTO branch_geofence_settings (branch_code, company_id, mode, radius_meter)
           VALUES ($1, $2, 'normal', $3)
-          ON CONFLICT (branch_code, mode) DO UPDATE SET radius_meter = EXCLUDED.radius_meter;
+          ON CONFLICT (company_id, branch_code, mode) DO UPDATE SET radius_meter = EXCLUDED.radius_meter;
         `, [newCode, updatedBranch.company_id || 1, radius]);
       }
 
@@ -1113,24 +1134,37 @@ function createMultiCompanyRouter(pgPool) {
     }
   });
 
-  // DELETE branch
+  // DELETE branch (by id preferred, or by code + optional company_id)
   router.delete('/branches/:code', async (req, res) => {
     try {
-      const code = req.params.code.toUpperCase();
-      const bRes = await pgPool.query('SELECT name, company_id FROM branches WHERE UPPER(code) = $1', [code]);
+      const identifier = String(req.params.code || '').trim();
+      const isNumericId = /^\d+$/.test(identifier);
+      const queryCompanyId = req.query.company_id || req.query.companyId;
+      const lookupCompanyId = queryCompanyId ? parseInt(queryCompanyId, 10) : null;
+
+      let bRes;
+      if (isNumericId) {
+        bRes = await pgPool.query('SELECT id, code, name, company_id FROM branches WHERE id = $1', [parseInt(identifier, 10)]);
+      } else if (lookupCompanyId) {
+        bRes = await pgPool.query('SELECT id, code, name, company_id FROM branches WHERE UPPER(code) = $1 AND company_id = $2', [identifier.toUpperCase(), lookupCompanyId]);
+      } else {
+        bRes = await pgPool.query('SELECT id, code, name, company_id FROM branches WHERE UPPER(code) = $1 ORDER BY company_id ASC LIMIT 1', [identifier.toUpperCase()]);
+      }
       if (bRes.rows.length === 0) {
         return res.status(404).json({ success: false, error: 'Branch not found' });
       }
-      const branchName = bRes.rows[0].name || code;
-      const companyId = bRes.rows[0].company_id || 1;
+      const targetBranch = bRes.rows[0];
+      const code = String(targetBranch.code || '').toUpperCase();
+      const branchName = targetBranch.name || code;
+      const companyId = targetBranch.company_id || 1;
 
-      // 1. Delete geofence settings
-      await pgPool.query('DELETE FROM branch_geofence_settings WHERE UPPER(branch_code) = $1', [code]).catch(e => console.warn(e.message));
+      // 1. Delete geofence settings for this company + branch only
+      await pgPool.query('DELETE FROM branch_geofence_settings WHERE UPPER(branch_code) = $1 AND company_id = $2', [code, companyId]).catch(e => console.warn(e.message));
 
-      // 2. Delete branch
-      await pgPool.query('DELETE FROM branches WHERE UPPER(code) = $1', [code]);
+      // 2. Delete only this branch row by id
+      await pgPool.query('DELETE FROM branches WHERE id = $1', [targetBranch.id]);
 
-      // 3. Remove from work schedules
+      // 3. Remove from work schedules of this company only
       const schedRes = await pgPool.query('SELECT id, branch_ids, branch_id FROM work_schedules WHERE company_id = $1', [companyId]);
       for (const ws of schedRes.rows) {
         let currentCodes = parseBranchIds(ws.branch_ids, ws.branch_id);
@@ -1143,7 +1177,7 @@ function createMultiCompanyRouter(pgPool) {
         }
       }
 
-      await logAudit(req, 'BRANCH_DELETE', `Deleted branch ${branchName} (${code})`, null, null, companyId);
+      await logAudit(req, 'BRANCH_DELETE', `Deleted branch ${branchName} (${code}, id=${targetBranch.id})`, null, null, companyId);
 
       res.json({ success: true, message: `Branch ${code} deleted successfully` });
     } catch (err) {
@@ -1155,20 +1189,32 @@ function createMultiCompanyRouter(pgPool) {
   // POST update / add specific geofence mode (normal, night_shift, emergency, temporary)
   router.post('/branches/:code/geofence', async (req, res) => {
     try {
-      const code = req.params.code.toUpperCase();
-      const { mode, radius_meter, active_from, active_until, is_active = true } = req.body;
+      const identifier = String(req.params.code || '').trim();
+      const isNumericId = /^\d+$/.test(identifier);
+      const { mode, radius_meter, active_from, active_until, is_active = true, company_id } = req.body;
+      const queryCompanyId = req.query.company_id || req.query.companyId;
+      const lookupCompanyId = company_id || queryCompanyId ? parseInt(company_id || queryCompanyId, 10) : null;
 
-      const branchRes = await pgPool.query('SELECT company_id FROM branches WHERE UPPER(code) = $1', [code]);
+      let branchRes;
+      if (isNumericId) {
+        branchRes = await pgPool.query('SELECT id, code, company_id FROM branches WHERE id = $1', [parseInt(identifier, 10)]);
+      } else if (lookupCompanyId) {
+        branchRes = await pgPool.query('SELECT id, code, company_id FROM branches WHERE UPPER(code) = $1 AND company_id = $2', [identifier.toUpperCase(), lookupCompanyId]);
+      } else {
+        branchRes = await pgPool.query('SELECT id, code, company_id FROM branches WHERE UPPER(code) = $1 ORDER BY company_id ASC LIMIT 1', [identifier.toUpperCase()]);
+      }
       if (branchRes.rows.length === 0) {
         return res.status(404).json({ success: false, error: 'Branch not found' });
       }
 
-      const companyId = branchRes.rows[0].company_id || 1;
+      const targetBranch = branchRes.rows[0];
+      const code = String(targetBranch.code || '').toUpperCase();
+      const companyId = targetBranch.company_id || 1;
 
       const insResult = await pgPool.query(`
         INSERT INTO branch_geofence_settings (branch_code, company_id, mode, radius_meter, active_from, active_until, is_active)
         VALUES ($1, $2, $3, $4, $5, $6, $7)
-        ON CONFLICT (branch_code, mode) DO UPDATE SET
+        ON CONFLICT (company_id, branch_code, mode) DO UPDATE SET
           radius_meter = EXCLUDED.radius_meter,
           active_from = EXCLUDED.active_from,
           active_until = EXCLUDED.active_until,
@@ -1176,9 +1222,9 @@ function createMultiCompanyRouter(pgPool) {
         RETURNING *;
       `, [code, companyId, mode, radius_meter, active_from || null, active_until || null, is_active]);
 
-      // If updating 'normal' mode, also sync branches.radius for backward compatibility
+      // If updating 'normal' mode, also sync branches.radius for this specific branch id
       if (mode === 'normal') {
-        await pgPool.query('UPDATE branches SET radius = $1 WHERE UPPER(code) = $2', [radius_meter, code]);
+        await pgPool.query('UPDATE branches SET radius = $1 WHERE id = $2', [radius_meter, targetBranch.id]);
       }
 
       res.json({ success: true, geofence: insResult.rows[0] });

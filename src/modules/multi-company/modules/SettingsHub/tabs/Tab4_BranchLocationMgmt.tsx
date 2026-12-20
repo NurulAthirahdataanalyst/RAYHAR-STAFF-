@@ -221,7 +221,8 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
   const [deletingBranch, setDeletingBranch] = useState(false);
 
   const handleOpenDeleteModal = (b: CompanyBranch) => {
-    if ((b?.code || '').toUpperCase() === 'HQ') {
+    const isMainCompanyHQ = (Number(b?.company_id) || 1) === 1 && (b?.code || '').toUpperCase() === 'HQ';
+    if (isMainCompanyHQ) {
       toast.error('Cannot delete default Rayhar HQ branch');
       return;
     }
@@ -234,7 +235,7 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
     try {
       setDeletingBranch(true);
       const deletedCode = branchToDelete.code;
-      await multiCompanyApi.deleteBranch(deletedCode);
+      await multiCompanyApi.deleteBranch(branchToDelete.id ?? deletedCode, branchToDelete.company_id);
       toast.success(`Branch ${deletedCode} deleted successfully`);
       setDeleteModalOpen(false);
       setBranchToDelete(null);
@@ -584,11 +585,12 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
     if (directMapBranch) {
       try {
         setSavingMapCoords(true);
-        await multiCompanyApi.updateBranch(directMapBranch.code, {
+        await multiCompanyApi.updateBranch(directMapBranch.id ?? directMapBranch.code, {
           latitude: latNum,
           longitude: lngNum,
-          location: mapAddress || directMapBranch.location
-        });
+          location: mapAddress || directMapBranch.location,
+          company_id: directMapBranch.company_id
+        }, directMapBranch.company_id);
         toast.success(`Coordinates saved for ${directMapBranch.name || directMapBranch.code}!`);
         setIsMapModalOpen(false);
         setDirectMapBranch(null);
@@ -631,7 +633,7 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
 
       const cleanNewCode = branchCode.trim().toUpperCase();
       if (editingBranch) {
-        await multiCompanyApi.updateBranch(editingBranch.code, payload);
+        await multiCompanyApi.updateBranch(editingBranch.id ?? editingBranch.code, payload, editingBranch.company_id);
         toast.success(`Updated branch ${branchName} successfully!`);
         if (
           branchParam &&
@@ -676,15 +678,17 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
     try {
       setSaving(true);
       await Promise.all([
-        multiCompanyApi.setBranchGeofenceMode(selectedBranchForModes.code, {
+        multiCompanyApi.setBranchGeofenceMode(selectedBranchForModes.id ?? selectedBranchForModes.code, {
           mode: 'night_shift',
           radius_meter: nightShiftRadius,
           active_from: '20:00:00',
-          active_until: '06:00:00'
+          active_until: '06:00:00',
+          company_id: selectedBranchForModes.company_id
         }),
-        multiCompanyApi.setBranchGeofenceMode(selectedBranchForModes.code, {
+        multiCompanyApi.setBranchGeofenceMode(selectedBranchForModes.id ?? selectedBranchForModes.code, {
           mode: 'emergency',
-          radius_meter: emergencyRadius
+          radius_meter: emergencyRadius,
+          company_id: selectedBranchForModes.company_id
         })
       ]);
 

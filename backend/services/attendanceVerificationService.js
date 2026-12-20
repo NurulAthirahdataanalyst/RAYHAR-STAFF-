@@ -124,7 +124,6 @@ async function getEffectiveCompanyPolicy(pgPool, userId, fallbackCompanyId = nul
       s.gps_required,
       s.geofence_enforcement
     FROM profiles p
-    LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
     LEFT JOIN LATERAL (
       SELECT cur1.company_id
         FROM company_user_roles cur1
@@ -132,6 +131,18 @@ async function getEffectiveCompanyPolicy(pgPool, userId, fallbackCompanyId = nul
        ORDER BY cur1.is_default DESC, cur1.company_id DESC
        LIMIT 1
     ) cur ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT b1.company_id
+        FROM branches b1
+       WHERE UPPER(b1.code) = UPPER(p.branch)
+       ORDER BY CASE
+         WHEN cur.company_id IS NOT NULL AND b1.company_id = cur.company_id THEN 0
+         WHEN $2::int IS NOT NULL AND b1.company_id = $2::int THEN 1
+         WHEN b1.company_id = 1 THEN 2
+         ELSE 3
+       END, b1.id ASC
+       LIMIT 1
+    ) b ON TRUE
     LEFT JOIN companies c ON c.id = COALESCE(cur.company_id, b.company_id, $2::int, 1)
     LEFT JOIN attendance_settings s ON s.company_id = c.id
     WHERE p.user_id = $1
@@ -178,7 +189,7 @@ async function getEffectiveCompanyPolicy(pgPool, userId, fallbackCompanyId = nul
   };
 }
 
-async function verifyBranchGeofence(pgPool, branchCode, latitude, longitude) {
+async function verifyBranchGeofence(pgPool, branchCode, latitude, longitude, companyId = null) {
   if (!branchCode || latitude == null || longitude == null) {
     return { ok: false, reason: 'Branch coordinates or GPS location missing.' };
   }
@@ -188,12 +199,20 @@ async function verifyBranchGeofence(pgPool, branchCode, latitude, longitude) {
     return { ok: false, reason: 'Invalid GPS coordinates provided.' };
   }
 
+  const targetCompanyId = companyId ? parseInt(companyId, 10) : null;
   const bRes = await pgPool.query(
-    `SELECT code, name, latitude, longitude, COALESCE(radius, 50) AS radius
+    `SELECT id, code, name, company_id, latitude, longitude, COALESCE(radius, 50) AS radius
        FROM branches
       WHERE UPPER(code) = UPPER($1) OR UPPER(name) = UPPER($1)
+      ORDER BY CASE
+        WHEN $2::int IS NOT NULL AND company_id = $2::int THEN 0
+        WHEN company_id = 1 THEN 1
+        ELSE 2
+      END,
+      CASE WHEN UPPER(code) = UPPER($1) THEN 0 ELSE 1 END,
+      id ASC
       LIMIT 1`,
-    [String(branchCode).trim()]
+    [String(branchCode).trim(), targetCompanyId]
   );
   const b = bRes.rows?.[0];
   if (!b || b.latitude == null || b.longitude == null) {

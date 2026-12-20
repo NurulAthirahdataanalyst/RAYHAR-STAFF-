@@ -252,12 +252,16 @@ export default function Attendance() {
   }, [user?.user_id, user?.id]);
 
   const fetchBranches = useCallback(() => {
-    fetch(`${API_BASE_URL}/api/branches`)
+    const compId = verificationPolicy?.company_id || (user as any)?.company_id;
+    const url = compId
+      ? `${API_BASE_URL}/api/branches?company_id=${encodeURIComponent(compId)}`
+      : `${API_BASE_URL}/api/branches`;
+    fetch(url)
       .then(res => res.json())
       .then(data => {
         if(data.success && data.branches) setBranches(data.branches);
       }).catch(console.error);
-  }, []);
+  }, [verificationPolicy?.company_id, (user as any)?.company_id]);
 
   useEffect(() => {
     fetchBranches();

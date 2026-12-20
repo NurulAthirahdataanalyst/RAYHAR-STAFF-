@@ -12862,7 +12862,7 @@ app.post("/api/attendance", async (req, res) => {
 
     let verifiedDist = distance ?? null;
     if (!isOutstation && policy.verification_rule === 'geofence_photo') {
-      const geo = await attendanceVerificationService.verifyBranchGeofence(pgPool, finalLocation, latitude, longitude);
+      const geo = await attendanceVerificationService.verifyBranchGeofence(pgPool, finalLocation, latitude, longitude, policy.company_id);
       if (!geo.ok) {
         return res.status(400).json({
           success: false,
@@ -13130,7 +13130,7 @@ app.post("/api/clock-out", async (req, res) => {
     let verifiedDist = distance;
     if (!isOutstation && policy.verification_rule === 'geofence_photo') {
       const targetBranch = activeRow?.location || policy.branch;
-      const geo = await attendanceVerificationService.verifyBranchGeofence(pgPool, targetBranch, latitude, longitude);
+      const geo = await attendanceVerificationService.verifyBranchGeofence(pgPool, targetBranch, latitude, longitude, policy.company_id);
       if (!geo.ok) {
         return res.status(400).json({
           success: false,
@@ -18223,48 +18223,72 @@ app.get("/api/outstation/history/:user_id", async (req, res) => {
 app.put("/api/branches/:code", async (req, res) => {
   try {
     const codeParam = safeString(req.params.code);
-    const oldCode = codeParam ? codeParam.trim().toUpperCase() : "";
+    const isNumericId = /^\d+$/.test(codeParam.trim());
     const rawNewCode = req.body?.code ? safeString(req.body.code).trim().toUpperCase() : "";
-    const newCode = (rawNewCode || oldCode) || oldCode;
     const name = safeString(req.body?.name);
     const location = safeString(req.body?.location);
     const zone = safeString(req.body?.zone);
     const operating_zone = safeString(req.body?.operating_zone);
-    const rawCompanyId = req.body?.company_id || req.body?.companyId;
+    const rawCompanyId = req.body?.company_id || req.body?.companyId || req.query?.company_id || req.query?.companyId;
     const company_id = rawCompanyId ? parseInt(rawCompanyId, 10) : null;
     const { latitude, longitude, radius } = req.body || {};
-    if (!oldCode || !name) {
+    if (!codeParam || !name) {
       return res.status(400).json({ success: false, error: "Invalid input format" });
     }
     const finalZone = zone || operating_zone || 'ZONE_B';
 
+    let existingRows;
+    if (isNumericId) {
+      [existingRows] = await pool.query(`SELECT id, code, company_id FROM branches WHERE id = ? LIMIT 1`, [parseInt(codeParam.trim(), 10)]);
+    } else if (company_id) {
+      [existingRows] = await pool.query(`SELECT id, code, company_id FROM branches WHERE UPPER(code) = ? AND company_id = ? LIMIT 1`, [codeParam.trim().toUpperCase(), company_id]);
+    } else {
+      [existingRows] = await pool.query(`SELECT id, code, company_id FROM branches WHERE UPPER(code) = ? ORDER BY company_id ASC LIMIT 1`, [codeParam.trim().toUpperCase()]);
+    }
+    if (!existingRows || existingRows.length === 0) {
+      return res.status(404).json({ success: false, error: "Branch not found" });
+    }
+    const existingBranch = existingRows[0];
+    const oldCode = String(existingBranch.code || '').trim().toUpperCase();
+    const newCode = (rawNewCode || oldCode) || oldCode;
+    const effectiveCompanyId = company_id || existingBranch.company_id || 1;
+
     if (newCode !== oldCode) {
+      const [conflict] = await pool.query(
+        `SELECT id FROM branches WHERE company_id = ? AND UPPER(code) = ? AND id != ? LIMIT 1`,
+        [effectiveCompanyId, newCode, existingBranch.id]
+      );
+      if (conflict && conflict.length > 0) {
+        return res.status(409).json({ success: false, error: `Branch code '${newCode}' already exists in this company.` });
+      }
       await pool.query(
-        `INSERT INTO branches (code, name, branch, location, latitude, longitude, radius, operating_zone, company_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 1))`,
-        [newCode, name, name, location, latitude || null, longitude || null, radius || 50, finalZone, company_id]
+        `INSERT INTO branches (code, name, branch, location, latitude, longitude, radius, operating_zone, company_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [newCode, name, name, location, latitude || null, longitude || null, radius || 50, finalZone, effectiveCompanyId]
       ).catch(() => {});
-      await pool.query(`UPDATE profiles SET branch = ? WHERE UPPER(branch) = ?`, [newCode, oldCode]).catch(() => {});
-      await pool.query(`UPDATE company_user_roles SET branch_id = ? WHERE UPPER(branch_id) = ?`, [newCode, oldCode]).catch(() => {});
-      await pool.query(`DELETE FROM branch_geofence_settings WHERE UPPER(branch_code) = ?`, [newCode]).catch(() => {});
-      await pool.query(`UPDATE branch_geofence_settings SET branch_code = ? WHERE UPPER(branch_code) = ?`, [newCode, oldCode]).catch(() => {});
-      await pool.query(`UPDATE employee_work_assignment SET location = ? WHERE UPPER(location) = ?`, [newCode, oldCode]).catch(() => {});
-      await pool.query(`UPDATE employee_allowed_locations SET allowed_branch = ? WHERE UPPER(allowed_branch) = ?`, [newCode, oldCode]).catch(() => {});
-      await pool.query(`UPDATE outstation_assignments SET branch = ? WHERE UPPER(branch) = ?`, [newCode, oldCode]).catch(() => {});
-      await pool.query(`UPDATE employee_company_history SET new_branch = ? WHERE UPPER(new_branch) = ?`, [newCode, oldCode]).catch(() => {});
-      await pool.query(`UPDATE employee_company_history SET previous_branch = ? WHERE UPPER(previous_branch) = ?`, [newCode, oldCode]).catch(() => {});
-      await pool.query(`UPDATE attendances SET location = ? WHERE UPPER(location) = ?`, [newCode, oldCode]).catch(() => {});
-      await pool.query(`UPDATE company_leave_calendar SET branch_id = ? WHERE UPPER(branch_id) = ?`, [newCode, oldCode]).catch(() => {});
-      await pool.query(`DELETE FROM branches WHERE UPPER(code) = ?`, [oldCode]).catch(() => {});
+      await pool.query(`UPDATE company_user_roles SET branch_id = ? WHERE UPPER(branch_id) = ? AND company_id = ?`, [newCode, oldCode, existingBranch.company_id || 1]).catch(() => {});
+      await pool.query(`DELETE FROM branch_geofence_settings WHERE UPPER(branch_code) = ? AND company_id = ?`, [newCode, effectiveCompanyId]).catch(() => {});
+      await pool.query(`UPDATE branch_geofence_settings SET branch_code = ?, company_id = ? WHERE UPPER(branch_code) = ? AND company_id = ?`, [newCode, effectiveCompanyId, oldCode, existingBranch.company_id || 1]).catch(() => {});
+      if ((existingBranch.company_id || 1) === 1) {
+        await pool.query(`UPDATE profiles SET branch = ? WHERE UPPER(branch) = ?`, [newCode, oldCode]).catch(() => {});
+        await pool.query(`UPDATE employee_work_assignment SET location = ? WHERE UPPER(location) = ?`, [newCode, oldCode]).catch(() => {});
+        await pool.query(`UPDATE employee_allowed_locations SET allowed_branch = ? WHERE UPPER(allowed_branch) = ?`, [newCode, oldCode]).catch(() => {});
+        await pool.query(`UPDATE outstation_assignments SET branch = ? WHERE UPPER(branch) = ?`, [newCode, oldCode]).catch(() => {});
+        await pool.query(`UPDATE employee_company_history SET new_branch = ? WHERE UPPER(new_branch) = ?`, [newCode, oldCode]).catch(() => {});
+        await pool.query(`UPDATE employee_company_history SET previous_branch = ? WHERE UPPER(previous_branch) = ?`, [newCode, oldCode]).catch(() => {});
+        await pool.query(`UPDATE attendances SET location = ? WHERE UPPER(location) = ?`, [newCode, oldCode]).catch(() => {});
+        await pool.query(`UPDATE company_leave_calendar SET branch_id = ? WHERE UPPER(branch_id) = ?`, [newCode, oldCode]).catch(() => {});
+      }
+      await pool.query(`DELETE FROM branches WHERE id = ?`, [existingBranch.id]).catch(() => {});
     } else {
       await pool.query(
-        `UPDATE branches SET name = ?, location = ?, latitude = ?, longitude = ?, radius = ?, operating_zone = ?, company_id = COALESCE(?, company_id) WHERE code = ?`,
-        [name, location, latitude || null, longitude || null, radius || 50, finalZone, company_id, oldCode]
+        `UPDATE branches SET name = ?, location = ?, latitude = ?, longitude = ?, radius = ?, operating_zone = ?, company_id = COALESCE(?, company_id) WHERE id = ?`,
+        [name, location, latitude || null, longitude || null, radius || 50, finalZone, company_id, existingBranch.id]
       );
     }
 
     // Sync branch to work schedules if company_id / operating_zone changed
     try {
-      const [bRows] = await pool.query("SELECT company_id, operating_zone FROM branches WHERE code = ?", [newCode]);
+      const [bRows] = await pool.query("SELECT company_id, operating_zone FROM branches WHERE company_id = ? AND UPPER(code) = ? LIMIT 1", [effectiveCompanyId, newCode]);
       if (bRows[0]) {
         const effectiveCompId = bRows[0].company_id || 1;
         const effectiveZone = bRows[0].operating_zone || 'ZONE_B';
@@ -18337,6 +18361,7 @@ app.get("/api/branches", async (req, res) => {
 
     const queryStr = `
       SELECT 
+        b.id,
         b.code, 
         b.name,
         b.location,
@@ -18436,16 +18461,16 @@ app.post("/api/branches", async (req, res) => {
 
   try {
     const cleanCode = safeCode;
-    const [existing] = await pool.query("SELECT code FROM branches WHERE code = ?", [cleanCode]);
+    const branchCompanyId = parseInt(company_id || req.companyId || req.query?.company_id || 1, 10) || 1;
+    const [existing] = await pool.query("SELECT id, code FROM branches WHERE company_id = ? AND UPPER(code) = ?", [branchCompanyId, cleanCode]);
     if (existing.length > 0) {
-      return res.status(409).json({ success: false, error: "Branch code already exists" });
+      return res.status(409).json({ success: false, error: `Branch code '${cleanCode}' already exists in this company` });
     }
 
     const branchLocation = safeString(location) || 'RAYHAR BRANCH';
     const rawZone = safeString(operating_zone) || 'ZONE_B';
     const upperZone = rawZone.trim().toUpperCase().replace(/\s+/g, '_');
     const zone = upperZone === 'ZONE_A' ? 'ZONE_A' : upperZone === 'ZONE_B' ? 'ZONE_B' : rawZone.trim();
-    const branchCompanyId = parseInt(company_id || req.companyId || req.query?.company_id || 1, 10) || 1;
     const latVal = latitude !== undefined && latitude !== null && latitude !== '' ? parseFloat(latitude) : null;
     const lngVal = longitude !== undefined && longitude !== null && longitude !== '' ? parseFloat(longitude) : null;
     const radVal = radius !== undefined && radius !== null && radius !== '' ? parseFloat(radius) : 50;
@@ -18501,16 +18526,31 @@ app.post("/api/branches", async (req, res) => {
 });
 
 app.delete("/api/branches/:id", async (req, res) => {
-  const id = safeString(req.params.id).toUpperCase();
+  const identifier = safeString(req.params.id).trim();
+  const isNumericId = /^\d+$/.test(identifier);
+  const queryCompanyId = req.query.company_id || req.query.companyId;
+  const lookupCompanyId = queryCompanyId ? parseInt(queryCompanyId, 10) : null;
   const operatorName = safeString(req.query.operatorName) || 'HR';
   try {
-    const [branchRow] = await pool.query("SELECT name, company_id FROM branches WHERE UPPER(code) = ?", [id]);
-    const branchName = branchRow.length > 0 ? branchRow[0].name : id;
-    const branchCompId = branchRow.length > 0 ? (branchRow[0].company_id || 1) : 1;
+    let branchRow;
+    if (isNumericId) {
+      [branchRow] = await pool.query("SELECT id, code, name, company_id FROM branches WHERE id = ?", [parseInt(identifier, 10)]);
+    } else if (lookupCompanyId) {
+      [branchRow] = await pool.query("SELECT id, code, name, company_id FROM branches WHERE UPPER(code) = ? AND company_id = ?", [identifier.toUpperCase(), lookupCompanyId]);
+    } else {
+      [branchRow] = await pool.query("SELECT id, code, name, company_id FROM branches WHERE UPPER(code) = ? ORDER BY company_id ASC LIMIT 1", [identifier.toUpperCase()]);
+    }
+    if (!branchRow || branchRow.length === 0) {
+      return res.status(404).json({ success: false, error: "Branch not found" });
+    }
+    const targetBranch = branchRow[0];
+    const id = String(targetBranch.code || identifier).toUpperCase();
+    const branchName = targetBranch.name || id;
+    const branchCompId = targetBranch.company_id || 1;
     
-    // Note: The param name is code
-    await pool.query("DELETE FROM branch_geofence_settings WHERE UPPER(branch_code) = ?", [id]).catch(e => console.warn(e.message));
-    await pool.query("DELETE FROM branches WHERE UPPER(code) = ?", [id]);
+    // Delete geofence settings and branch scoped to this company + id only
+    await pool.query("DELETE FROM branch_geofence_settings WHERE UPPER(branch_code) = ? AND company_id = ?", [id, branchCompId]).catch(e => console.warn(e.message));
+    await pool.query("DELETE FROM branches WHERE id = ?", [targetBranch.id]);
 
     // Remove deleted branch code from work_schedules.branch_ids
     try {
