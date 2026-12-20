@@ -734,6 +734,9 @@ async function getBranchZoneMap(companyId = null) {
     if (!r.code) continue;
     map.set(r.code, r.operating_zone || 'ZONE_B');
   }
+  if ((!companyId || Number(companyId) === 1) && !map.has('HQ')) {
+    map.set('HQ', 'ZONE_A');
+  }
   return map;
 }
 
