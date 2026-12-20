@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MonthPicker } from "@/components/shared/MonthPicker";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
@@ -2718,30 +2719,18 @@ export default function Attendance() {
               {/* Date Filter */}
               <div className="relative w-[calc(50%-0.25rem)] sm:w-auto shrink-0">
                 {viewMode === "day" ? (
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <button className="appearance-none flex items-center justify-between sm:justify-center w-full sm:w-auto px-3 sm:px-4 py-2 bg-muted/50 border border-border text-foreground text-[11px] font-black rounded-md shadow-sm outline-none cursor-pointer uppercase tracking-widest h-[34px] gap-2 hover:bg-muted/80">
-                        {new Date(selectedDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()} <CalendarDays className="w-4 h-4 text-foreground shrink-0" />
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 overflow-hidden border-none shadow-xl" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={new Date(selectedDate)}
-                        onSelect={(d) => {
-                          if (d) setSelectedDate(new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0]);
-                        }}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                  <CustomDatePicker
+                    value={selectedDate}
+                    onChange={setSelectedDate}
+                    className="w-full sm:w-auto sm:min-w-[140px]"
+                  />
                 ) : (
                   <MonthPicker
                     monthYear={`${selectedYear}-${String(selectedMonth).padStart(2, '0')}`}
                     onSelectMonthYear={(val) => {
                       setSelectedDate(`${val}-01`);
                     }}
-                    className="appearance-none flex items-center justify-between sm:justify-center w-full sm:w-auto h-[34px] px-3 sm:px-4 py-2 bg-muted/50 border border-border text-foreground text-[11px] font-black rounded-md shadow-sm outline-none cursor-pointer uppercase tracking-widest"
+                    className="w-full sm:w-auto sm:min-w-[140px]"
                   />
                 )}
               </div>

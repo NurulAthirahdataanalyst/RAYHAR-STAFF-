@@ -2,6 +2,7 @@ import React from 'react';
 import { useState, useEffect, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableScrollTopButton } from "@/components/shared/TableScrollTopButton";
+import { CustomDatePicker as SharedCustomDatePicker } from "@/components/ui/custom-date-picker";
 
 // HR Notification Helper
 const createHRNotification = async (userId: string, title: string, message: string) => {
@@ -528,26 +529,13 @@ function EmployeeSearchSelector({
 
 function CustomDatePicker({ value, onChange, placeholder, disabled }: { value: string, onChange: (val: string) => void, placeholder?: string, disabled?: boolean }) {
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button type="button" disabled={disabled} className="appearance-none flex items-center justify-between w-full px-3 h-9 bg-card border border-input text-foreground text-xs font-bold rounded-md shadow-sm outline-none cursor-pointer tracking-wider hover:border-[#942392]/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-          <span className="font-bold text-foreground">
-            {value ? format(new Date(value), "dd MMM yyyy").toUpperCase() : (placeholder || "Select Date")}
-          </span>
-          <CalendarDays className="w-3.5 h-3.5 text-foreground opacity-70" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 overflow-hidden border-none shadow-xl" align="start">
-        <CalendarWidget
-          mode="single"
-          selected={value ? new Date(value) : undefined}
-          onSelect={(d) => {
-            if (d) onChange(new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0]);
-          }}
-          initialFocus
-        />
-      </PopoverContent>
-    </Popover>
+    <SharedCustomDatePicker
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder || "Select date"}
+      disabled={disabled}
+      className="w-full"
+    />
   );
 }
 

@@ -916,7 +916,7 @@ export default function OutstationAssignment() {
                         if (val) setFilterMonthYear(val);
                         else setFilterMonthYear(`${currentDate.getFullYear()}-all`);
                       }}
-                      className="appearance-none flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-foreground dark:text-slate-100 text-xs font-black rounded-md shadow-sm outline-none cursor-pointer h-8 gap-2 hover:border-[#942392]/40 w-[calc(50%-0.25rem)] sm:w-auto shrink-0"
+                      className="w-[calc(50%-0.25rem)] sm:w-auto shrink-0"
                     />
                   ) : (
                     <YearPopover

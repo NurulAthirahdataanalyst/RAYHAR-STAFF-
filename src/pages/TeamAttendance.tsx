@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MonthPicker } from "@/components/shared/MonthPicker";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { Calendar as CalendarWidget } from "@/components/ui/calendar";
 import { calculateTotalWorkingHoursFormatted } from "@/utils/workingHoursCalculator";
 
@@ -537,30 +538,18 @@ export default function TeamAttendance() {
                 {/* Date Filter */}
                 <div className="relative w-full sm:w-auto shrink-0">
                   {dateViewMode === "DAY" ? (
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button className="appearance-none flex items-center justify-between sm:justify-center w-full sm:w-auto px-3 sm:px-4 py-2 bg-card border border-border text-foreground text-[11px] font-black rounded-md shadow-sm outline-none cursor-pointer uppercase tracking-widest h-[34px] gap-2 hover:border-[#942392] hover:ring-1 hover:ring-[#942392] transition-all">
-                          {new Date(selectedDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()} <CalendarDays className="w-4 h-4 text-foreground shrink-0" />
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 overflow-hidden border-none shadow-xl" align="start">
-                        <CalendarWidget
-                          mode="single"
-                          selected={new Date(selectedDate)}
-                          onSelect={(d) => {
-                            if (d) setSelectedDate(new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0]);
-                          }}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
+                    <CustomDatePicker
+                      value={selectedDate}
+                      onChange={setSelectedDate}
+                      className="w-full sm:w-auto sm:min-w-[140px]"
+                    />
                   ) : (
                     <MonthPicker
                       monthYear={`${new Date(selectedDate).getFullYear()}-${String(new Date(selectedDate).getMonth() + 1).padStart(2, '0')}`}
                       onSelectMonthYear={(val) => {
                         setSelectedDate(`${val}-01`);
                       }}
-                      className="appearance-none flex items-center justify-between gap-2 w-full sm:w-auto sm:min-w-[140px] px-3 sm:px-4 py-2 bg-card border border-border text-foreground text-[11px] font-black rounded-md shadow-sm outline-none focus:border-[#942392] focus:ring-1 focus:ring-[#942392] uppercase tracking-widest h-[34px]"
+                      className="w-full sm:w-auto sm:min-w-[140px]"
                     />
                   )}
                 </div>

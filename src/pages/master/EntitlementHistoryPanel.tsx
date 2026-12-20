@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { CustomDatePicker as SharedCustomDatePicker } from "@/components/ui/custom-date-picker";
 import { getHistoryLogs, EntitlementHistoryLog } from "@/lib/entitlementHistory";
 import { EntitlementDetailModal } from "./EntitlementDetailModal";
 import { getBadge, formatRelativeDate, ACTION_BADGE } from "./EntitlementActivityCard";
@@ -84,21 +85,12 @@ function inRange(dateStr: string, range: DateRange, customFrom: string, customTo
 
 function CustomDatePicker({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder: string; className?: string }) {
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline" className={`justify-between text-left font-bold text-xs uppercase border-border/60 bg-card ${!value && "text-muted-foreground"} ${className}`}>
-          <div className="flex items-center gap-2 overflow-hidden min-w-0">
-            <CalendarDays className="h-4 w-4 shrink-0 text-[#942392]" />
-            <span className="truncate">
-              {value ? format(new Date(value), "d MMMM yyyy").toUpperCase() : placeholder}
-            </span>
-          </div>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <CalendarWidget mode="single" selected={value ? new Date(value) : undefined} onSelect={(d) => onChange(d ? format(d, 'yyyy-MM-dd') : '')} initialFocus />
-      </PopoverContent>
-    </Popover>
+    <SharedCustomDatePicker
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      className={className}
+    />
   );
 }
 
