@@ -284,10 +284,9 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [settingsData, rolesData, mainRolesData, branchData, deptData, empRes] = await Promise.all([
+        const [settingsData, rolesData, branchData, deptData, empRes] = await Promise.all([
           multiCompanyApi.getLeaveSettings(companyId),
-          multiCompanyApi.getCompanyRoles(companyId),
-          companyId !== 1 ? multiCompanyApi.getCompanyRoles(1) : Promise.resolve([]),
+          multiCompanyApi.getCompanyRoles(companyId, true),
           multiCompanyApi.getCompanyBranches(companyId).catch(() => []),
           multiCompanyApi.getCompanyDepartments(companyId).catch(() => []),
           fetch(`${API_BASE_URL}/api/employees?company_id=${companyId}&status=Active`)
@@ -295,16 +294,7 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
             .catch(() => ({ employees: [] }))
         ]);
 
-        const combinedRoles = [
-          ...rolesData,
-          ...mainRolesData.filter(
-            (r) =>
-              r.scope_type === 'Parent Group Access' ||
-              r.scope_type === 'Parent Group Data' ||
-              ['managing director', 'operation manager', 'hr admin'].includes((r.name || '').toLowerCase())
-          )
-        ];
-        const uniqueRoles = Array.from(new Map(combinedRoles.map((r) => [r.id, r])).values());
+        const uniqueRoles = Array.from(new Map(rolesData.map((r) => [r.id, r])).values());
         setAvailableRoles(uniqueRoles);
 
         const currentBranches: CompanyBranch[] = Array.isArray(branchData) && branchData.length > 0 
@@ -321,7 +311,41 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
           : Array.isArray(empRes?.data)
           ? empRes.data
           : [];
-        setStaffList(rawEmps);
+
+        // Also fetch active staff from cross-company role source companies so live approver coverage resolves them
+        const crossCompanySourceIds = Array.from(
+          new Set(
+            uniqueRoles
+              .map((r) => Number(r.company_id || 1))
+              .filter((cid) => Number.isFinite(cid) && cid > 0 && cid !== companyId)
+          )
+        );
+        let mergedEmps: StaffMember[] = [...rawEmps];
+        if (crossCompanySourceIds.length > 0) {
+          const crossEmpResults = await Promise.all(
+            crossCompanySourceIds.map((srcCid) =>
+              fetch(`${API_BASE_URL}/api/employees?company_id=${srcCid}&status=Active`)
+                .then((r) => r.json())
+                .catch(() => ({ employees: [] }))
+            )
+          );
+          const seenIds = new Set(mergedEmps.map((e) => String(e.user_id || '').toLowerCase()));
+          for (const res of crossEmpResults) {
+            const list: StaffMember[] = Array.isArray(res?.employees)
+              ? res.employees
+              : Array.isArray(res?.data)
+              ? res.data
+              : [];
+            for (const emp of list) {
+              const uid = String(emp.user_id || '').toLowerCase();
+              if (uid && !seenIds.has(uid)) {
+                seenIds.add(uid);
+                mergedEmps.push(emp);
+              }
+            }
+          }
+        }
+        setStaffList(mergedEmps);
 
         const rawSteps: ApprovalWorkflowStep[] = settingsData.approval_workflow || [];
 
@@ -1503,9 +1527,11 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
                                     {approverEligibleRoles.map((r) => (
                                       <SelectItem key={r.id} value={r.id} className="text-xs font-medium">
                                         {r.name}{' '}
-                                        {r.scope_type === 'Parent Group Access' || r.scope_type === 'Parent Group Data'
-                                          ? '(Group Exec)'
-                                          : ''}
+                                        {r.company_id && Number(r.company_id) !== Number(companyId) && r.source_company_name
+                                          ? `(${r.source_company_name})`
+                                          : r.scope_type === 'Parent Group Access' || r.scope_type === 'Parent Group Data'
+                                            ? '(Group Exec)'
+                                            : ''}
                                       </SelectItem>
                                     ))}
                                     {(() => {

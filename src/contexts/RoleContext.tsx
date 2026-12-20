@@ -281,6 +281,12 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
             role_id: resolvedRId,
             is_system_role: resolvedIsSys,
             scope_type: resolvedScopeType,
+            attendance_exempt: Boolean(data.attendance_exempt ?? data.profile?.attendance_exempt ?? false),
+            approval_company_ids: Array.isArray(data.approval_company_ids)
+              ? data.approval_company_ids
+              : Array.isArray(data.profile?.approval_company_ids)
+                ? data.profile.approval_company_ids
+                : [],
             permissions: fetchedPerms
           });
         }

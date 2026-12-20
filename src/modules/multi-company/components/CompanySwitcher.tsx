@@ -108,14 +108,36 @@ export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({
     );
   }, [currentScopeType, user?.scope_type, userActiveRole?.scope_type, userCompanies, isParentGroupAdmin, isHR, activeCompany?.company_type, resolvedRole]);
 
-  const canSwitchCompany = hasParentGroupScope;
+  const authorizedCompanyIds = useMemo(() => {
+    const ids = new Set<number>();
+    userCompanies.forEach((uc) => {
+      const n = Number(uc.company_id);
+      if (Number.isFinite(n) && n > 0) ids.add(n);
+    });
+    if (Array.isArray((user as any)?.approval_company_ids)) {
+      (user as any).approval_company_ids.forEach((v: any) => {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > 0) ids.add(n);
+      });
+    }
+    if ((user as any)?.company_id) {
+      const n = Number((user as any).company_id);
+      if (Number.isFinite(n) && n > 0) ids.add(n);
+    }
+    return ids;
+  }, [userCompanies, user]);
+
+  const canSwitchCompany = hasParentGroupScope || authorizedCompanyIds.size > 1;
 
   const filteredCompanies = useMemo(() => {
-    return companies.filter(c => 
+    const baseList = hasParentGroupScope
+      ? companies
+      : companies.filter((c) => authorizedCompanyIds.has(c.id));
+    return baseList.filter(c => 
       c.company_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.email.toLowerCase().includes(searchTerm.toLowerCase())
+      (c.email || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [companies, searchTerm]);
+  }, [companies, searchTerm, hasParentGroupScope, authorizedCompanyIds]);
 
   const handleSelectCompany = (id: number, name: string, e?: React.MouseEvent<HTMLElement>) => {
     if (!canSwitchCompany) {

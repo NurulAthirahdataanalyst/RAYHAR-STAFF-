@@ -1379,13 +1379,24 @@ function createMultiCompanyRouter(pgPool) {
     return map;
   }
 
-  // GET roles by company
+  // GET roles by company (optionally including cross-company roles authorized to approve for this company)
   router.get('/companies/:companyId/roles', async (req, res) => {
     try {
       const companyId = parseInt(req.params.companyId, 10) || 1;
+      const includeCrossCompany = String(req.query.include_cross_company || '').toLowerCase() === 'true';
+      const whereClause = includeCrossCompany
+        ? `WHERE (
+             r.company_id = $1
+             OR ($1 = 1 AND r.company_id IS NULL AND LOWER(r.name) NOT LIKE '%ray rent%')
+             OR r.scope_type IN ('Parent Group Access', 'Parent Group Data')
+             OR (r.approval_company_ids IS NOT NULL AND r.approval_company_ids @> to_jsonb($1::int))
+           )`
+        : `WHERE (r.company_id = $1 OR ($1 = 1 AND r.company_id IS NULL AND LOWER(r.name) NOT LIKE '%ray rent%'))`;
+
       const rolesRes = await pgPool.query(`
         SELECT 
           r.*,
+          c_src.company_name AS source_company_name,
           (SELECT COUNT(DISTINCT cur.user_id)::int FROM company_user_roles cur JOIN profiles p ON p.user_id = cur.user_id WHERE cur.role_id = r.id AND cur.status = 'active' AND LOWER(TRIM(COALESCE(p.status, 'active'))) = 'active' AND p.email NOT LIKE '%_deleted_%' AND p.user_id NOT LIKE '%_deleted_%') AS total_users,
           COALESCE(
             json_agg(p.permission_key) FILTER (WHERE p.permission_key IS NOT NULL), '[]'::json
@@ -1405,10 +1416,11 @@ function createMultiCompanyRouter(pgPool) {
             ) FILTER (WHERE p.id IS NOT NULL), '[]'::json
           ) AS permissions_detail
         FROM roles r
+        LEFT JOIN companies c_src ON c_src.id = COALESCE(r.company_id, 1)
         LEFT JOIN role_permissions rp ON r.id = rp.role_id
         LEFT JOIN permissions p ON rp.permission_id = p.id
-        WHERE (r.company_id = $1 OR ($1 = 1 AND r.company_id IS NULL AND LOWER(r.name) NOT LIKE '%ray rent%'))
-        GROUP BY r.id
+        ${whereClause}
+        GROUP BY r.id, c_src.company_name
         ORDER BY r.name ASC;
       `, [companyId]);
 
@@ -1442,8 +1454,19 @@ function createMultiCompanyRouter(pgPool) {
         permission_levels = {},
         copied_from_company_id = null,
         copied_from_role_id = null,
-        copied_from_role_name = null
+        copied_from_role_name = null,
+        attendance_exempt = false,
+        approval_company_ids = []
       } = req.body;
+
+      await pgPool.query(`
+        ALTER TABLE roles ADD COLUMN IF NOT EXISTS attendance_exempt BOOLEAN DEFAULT FALSE;
+        ALTER TABLE roles ADD COLUMN IF NOT EXISTS approval_company_ids JSONB DEFAULT '[]'::jsonb;
+      `).catch(() => {});
+
+      const parsedApprovalCompanyIds = Array.isArray(approval_company_ids)
+        ? Array.from(new Set(approval_company_ids.map((v) => parseInt(v, 10)).filter((n) => Number.isFinite(n) && n > 0)))
+        : [];
 
       const safeRoleName = cleanString(role_name);
       if (!safeRoleName) {
@@ -1463,8 +1486,8 @@ function createMultiCompanyRouter(pgPool) {
       }
 
       const roleRes = await pgPool.query(`
-        INSERT INTO roles (name, description, role_type, scope_type, company_id, is_system_role, status, copied_from_company_id, copied_from_role_id, copied_from_role_name)
-        VALUES ($1, $2, $3, $4, $5, FALSE, 'Active', $6, $7, $8)
+        INSERT INTO roles (name, description, role_type, scope_type, company_id, is_system_role, status, copied_from_company_id, copied_from_role_id, copied_from_role_name, attendance_exempt, approval_company_ids)
+        VALUES ($1, $2, $3, $4, $5, FALSE, 'Active', $6, $7, $8, $9, $10::jsonb)
         RETURNING *;
       `, [
         safeRoleName,
@@ -1474,7 +1497,9 @@ function createMultiCompanyRouter(pgPool) {
         companyId,
         copied_from_company_id ? parseInt(copied_from_company_id, 10) : null,
         copied_from_role_id ? String(copied_from_role_id) : null,
-        copied_from_role_name ? String(copied_from_role_name) : null
+        copied_from_role_name ? String(copied_from_role_name) : null,
+        Boolean(attendance_exempt),
+        JSON.stringify(parsedApprovalCompanyIds)
       ]);
 
       const newRole = roleRes.rows[0];
@@ -1516,8 +1541,21 @@ function createMultiCompanyRouter(pgPool) {
         permission_levels = {},
         copied_from_company_id,
         copied_from_role_id,
-        copied_from_role_name
+        copied_from_role_name,
+        attendance_exempt,
+        approval_company_ids
       } = req.body;
+
+      await pgPool.query(`
+        ALTER TABLE roles ADD COLUMN IF NOT EXISTS attendance_exempt BOOLEAN DEFAULT FALSE;
+        ALTER TABLE roles ADD COLUMN IF NOT EXISTS approval_company_ids JSONB DEFAULT '[]'::jsonb;
+      `).catch(() => {});
+
+      const hasAttendanceExempt = Object.prototype.hasOwnProperty.call(req.body || {}, 'attendance_exempt');
+      const hasApprovalCompanyIds = Object.prototype.hasOwnProperty.call(req.body || {}, 'approval_company_ids');
+      const parsedApprovalCompanyIds = hasApprovalCompanyIds && Array.isArray(approval_company_ids)
+        ? Array.from(new Set(approval_company_ids.map((v) => parseInt(v, 10)).filter((n) => Number.isFinite(n) && n > 0)))
+        : null;
 
       const safeName = cleanString(name);
       if (safeName) {
@@ -1544,6 +1582,8 @@ function createMultiCompanyRouter(pgPool) {
           copied_from_company_id = COALESCE($7, copied_from_company_id),
           copied_from_role_id = COALESCE($8, copied_from_role_id),
           copied_from_role_name = COALESCE($9, copied_from_role_name),
+          attendance_exempt = COALESCE($10, attendance_exempt),
+          approval_company_ids = COALESCE($11::jsonb, approval_company_ids),
           updated_at = CURRENT_TIMESTAMP
         WHERE id = $6
         RETURNING *;
@@ -1556,7 +1596,9 @@ function createMultiCompanyRouter(pgPool) {
         roleId,
         copied_from_company_id !== undefined && copied_from_company_id !== null ? parseInt(copied_from_company_id, 10) : null,
         copied_from_role_id !== undefined && copied_from_role_id !== null ? String(copied_from_role_id) : null,
-        copied_from_role_name !== undefined && copied_from_role_name !== null ? String(copied_from_role_name) : null
+        copied_from_role_name !== undefined && copied_from_role_name !== null ? String(copied_from_role_name) : null,
+        hasAttendanceExempt ? Boolean(attendance_exempt) : null,
+        parsedApprovalCompanyIds !== null ? JSON.stringify(parsedApprovalCompanyIds) : null
       ]);
 
       if (updateRes.rows.length === 0) {
@@ -2538,6 +2580,8 @@ function createMultiCompanyRouter(pgPool) {
           r.name AS role_name,
           r.role_type,
           r.scope_type,
+          COALESCE(r.attendance_exempt, FALSE) AS attendance_exempt,
+          COALESCE(r.approval_company_ids, '[]'::jsonb) AS approval_company_ids,
           b.name AS branch_name
         FROM company_user_roles cur
         JOIN companies c ON cur.company_id = c.id
@@ -2547,7 +2591,53 @@ function createMultiCompanyRouter(pgPool) {
         ORDER BY cur.is_default DESC, c.id ASC;
       `, [userId]);
 
-      res.json({ success: true, user_companies: result.rows });
+      const rows = [...(result.rows || [])];
+      const existingCompIds = new Set(rows.map((row) => Number(row.company_id)));
+
+      // Collect any cross-company approval target company IDs from the user's active role(s)
+      const extraTargetCompIds = new Set();
+      let sourceRoleRow = rows[0] || null;
+      for (const row of rows) {
+        const ids = Array.isArray(row.approval_company_ids) ? row.approval_company_ids : [];
+        for (const cid of ids) {
+          const num = parseInt(cid, 10);
+          if (Number.isFinite(num) && num > 0 && !existingCompIds.has(num)) {
+            extraTargetCompIds.add(num);
+            if (!sourceRoleRow) sourceRoleRow = row;
+          }
+        }
+      }
+
+      if (extraTargetCompIds.size > 0 && sourceRoleRow) {
+        const extraComps = await pgPool.query(
+          `SELECT id, company_name, company_type, logo_url FROM companies WHERE id = ANY($1::int[]) AND status = 'active' ORDER BY id ASC`,
+          [Array.from(extraTargetCompIds)]
+        );
+        for (const comp of extraComps.rows || []) {
+          rows.push({
+            id: -comp.id,
+            user_id: userId,
+            company_id: comp.id,
+            company_name: comp.company_name,
+            company_type: comp.company_type,
+            logo_url: comp.logo_url,
+            role_id: sourceRoleRow.role_id,
+            role_name: sourceRoleRow.role_name,
+            role_type: sourceRoleRow.role_type,
+            scope_type: sourceRoleRow.scope_type,
+            attendance_exempt: Boolean(sourceRoleRow.attendance_exempt),
+            approval_company_ids: sourceRoleRow.approval_company_ids || [],
+            branch_id: sourceRoleRow.branch_id,
+            branch_name: sourceRoleRow.branch_name,
+            department_id: sourceRoleRow.department_id,
+            is_default: false,
+            is_approval_target: true,
+            status: 'active',
+          });
+        }
+      }
+
+      res.json({ success: true, user_companies: rows });
     } catch (err) {
       res.status(500).json({ success: false, error: err.message });
     }

@@ -74,6 +74,9 @@ export interface CompanyRole {
   copied_from_company_id?: number | null;
   copied_from_role_id?: string | null;
   copied_from_role_name?: string | null;
+  attendance_exempt?: boolean;
+  approval_company_ids?: number[];
+  source_company_name?: string | null;
   created_at?: string;
 }
 
@@ -135,6 +138,9 @@ export interface UserCompanyRole {
   role_name: string;
   role_type?: RoleType;
   scope_type?: ScopeType;
+  attendance_exempt?: boolean;
+  approval_company_ids?: number[];
+  is_approval_target?: boolean;
   branch_id?: string;
   branch_name?: string;
   department_id?: string;

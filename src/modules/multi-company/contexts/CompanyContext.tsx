@@ -190,6 +190,7 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       // Scope-based authorization:
       // - "Parent Group Data": can see all multiple company workspaces with switcher dropdown
+      // - Cross-company approval role (approval_company_ids): can switch among assigned + approval target companies
       // - "Company Staff Data" (or Branch/Own): strictly 1 company workspace (no dropdown)
       const hasParentGroupScope = 
         isParentScope(effectiveScope) ||
@@ -197,6 +198,14 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         isParentScope(cachedScope) ||
         uCompanies.some(uc => isParentScope(uc.scope_type)) ||
         (!isCompanyRestrictedScope(effectiveScope) && (isHR || ['managing_director'].includes(normUserRole)));
+
+      const approvalTargetIds = new Set<number>([
+        ...uCompanies.map(uc => Number(uc.company_id)).filter(n => Number.isFinite(n) && n > 0),
+        ...(Array.isArray((user as any)?.approval_company_ids)
+          ? (user as any).approval_company_ids.map((v: any) => Number(v)).filter((n: number) => Number.isFinite(n) && n > 0)
+          : []),
+      ]);
+      const hasScopedMultiCompanyAccess = approvalTargetIds.size > 1;
 
       // Determine initial active company
       const cachedId = sessionStorage.getItem(STORAGE_ACTIVE_COMPANY_KEY);
@@ -213,11 +222,14 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setHomeCompany(resolvedHome);
       }
 
-      // If user has single-company scope (Company Staff Data), strictly lock to assigned company
-      if (!hasParentGroupScope && userAssignedCompId) {
+      // If user has single-company scope and no cross-company approval targets, strictly lock to assigned company
+      if (!hasParentGroupScope && !hasScopedMultiCompanyAccess && userAssignedCompId) {
         selected = activeList.find(c => c.id === userAssignedCompId);
-      } else if (hasParentGroupScope && cachedId) {
-        selected = activeList.find(c => c.id === parseInt(cachedId, 10));
+      } else if ((hasParentGroupScope || hasScopedMultiCompanyAccess) && cachedId) {
+        const parsedCachedId = parseInt(cachedId, 10);
+        if (hasParentGroupScope || approvalTargetIds.has(parsedCachedId)) {
+          selected = activeList.find(c => c.id === parsedCachedId);
+        }
       }
 
       // Default to user's assigned default company
@@ -266,8 +278,16 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       userCompanies.some(uc => isParentScope(uc.scope_type)) ||
       (!isCompanyRestrictedScope(effectiveScope) && (isHR || ['managing_director'].includes(normUserRole)));
 
-    if (!hasParentGroupScope) {
-      console.warn('Switching company context is restricted to roles with Parent Group Data authorization scope.');
+    const allowedTargetIds = new Set<number>([
+      ...userCompanies.map(uc => Number(uc.company_id)).filter(n => Number.isFinite(n) && n > 0),
+      ...(Array.isArray((user as any)?.approval_company_ids)
+        ? (user as any).approval_company_ids.map((v: any) => Number(v)).filter((n: number) => Number.isFinite(n) && n > 0)
+        : []),
+    ]);
+    const isAuthorizedCrossCompanyTarget = allowedTargetIds.has(companyId);
+
+    if (!hasParentGroupScope && !isAuthorizedCrossCompanyTarget) {
+      console.warn('Switching company context is restricted to authorized companies.');
       return;
     }
     const target = companies.find(c => c.id === companyId);

@@ -2024,6 +2024,18 @@ export default function Attendance() {
                 )}
               </div>
 
+              {/* Attendance Exempt Banner */}
+              {!initialFetch && attendanceStatus && attendanceStatus.type === "ATTENDANCE_EXEMPT" && !activeSession && (
+                <div className="w-full mb-4 px-3 py-2.5 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-900/50 rounded-lg text-center shadow-inner">
+                  <p className="text-xs font-bold text-teal-700 dark:text-teal-300">
+                    Attendance Exempt (Approver Only)
+                  </p>
+                  <p className="text-[10px] font-medium text-teal-600/90 dark:text-teal-400/80 mt-0.5">
+                    Clock-in and clock-out are not required for your role, and you are excluded from Absent reports.
+                  </p>
+                </div>
+              )}
+
               {/* Company Leave Banner */}
               {!initialFetch && attendanceStatus && attendanceStatus.type === "COMPANY_LEAVE" && !activeSession && (
                 <div className="w-full mb-4 px-3 py-2 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900/50 rounded-lg text-center shadow-inner">

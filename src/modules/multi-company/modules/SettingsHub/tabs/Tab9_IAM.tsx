@@ -107,6 +107,8 @@ export const Tab9_IAM: React.FC = () => {
   const [roleType, setRoleType] = useState<RoleType>('Operational Role');
   const [scopeType, setScopeType] = useState<ScopeType>('Current Company Only');
   const [roleStatus, setRoleStatus] = useState<'Active' | 'Inactive'>('Active');
+  const [attendanceExempt, setAttendanceExempt] = useState<boolean>(false);
+  const [approvalCompanyIds, setApprovalCompanyIds] = useState<number[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState('blank');
   const [copySourceCompanyId, setCopySourceCompanyId] = useState<number>(1);
   const [copySourceRoleId, setCopySourceRoleId] = useState<string>('');
@@ -253,6 +255,8 @@ export const Tab9_IAM: React.FC = () => {
     setRoleType('Operational Role');
     setScopeType('Own Data Only');
     setRoleStatus('Active');
+    setAttendanceExempt(false);
+    setApprovalCompanyIds([]);
     setCopySourceCompanyId(1);
     setCopySourceRoleId('');
     setSelectedTemplate('blank');
@@ -283,6 +287,12 @@ export const Tab9_IAM: React.FC = () => {
     }
     setScopeType(sType);
     setRoleStatus(r.status || 'Active');
+    setAttendanceExempt(Boolean(r.attendance_exempt));
+    setApprovalCompanyIds(
+      Array.isArray(r.approval_company_ids)
+        ? r.approval_company_ids.map((id) => Number(id)).filter((n) => Number.isFinite(n) && n > 0)
+        : []
+    );
 
     const allowedCompanyPerms = new Set(
       visibleModules.flatMap(m => (m.permissions || []).map(p => p.permission_key))
@@ -505,7 +515,9 @@ export const Tab9_IAM: React.FC = () => {
         company_id: selectedCompanyId,
         copied_from_company_id: copySourceRoleId && copySourceRoleId !== 'blank' ? copySourceCompanyId : null,
         copied_from_role_id: copySourceRoleId && copySourceRoleId !== 'blank' ? String(copiedSourceRole?.id || copySourceRoleId) : null,
-        copied_from_role_name: copySourceRoleId && copySourceRoleId !== 'blank' ? String(copiedSourceRole?.name || selectedTemplate || '') : null
+        copied_from_role_name: copySourceRoleId && copySourceRoleId !== 'blank' ? String(copiedSourceRole?.name || selectedTemplate || '') : null,
+        attendance_exempt: attendanceExempt,
+        approval_company_ids: approvalCompanyIds
       };
 
       let savedRole: CompanyRole | null = null;
@@ -614,12 +626,28 @@ export const Tab9_IAM: React.FC = () => {
                     <tr key={r.id} className="hover:bg-muted/40 dark:hover:bg-neutral-800/40 transition-colors">
                       {/* Role Name */}
                       <td className="px-4 py-3.5">
-                        <div className="flex flex-col">
+                        <div className="flex flex-col gap-1">
                           <span className="text-sm font-bold text-black dark:text-white">
                             {r.name}
                           </span>
                           {r.description && (
                             <span className="text-xs text-muted-foreground truncate max-w-xs">{r.description}</span>
+                          )}
+                          {(r.attendance_exempt || (Array.isArray(r.approval_company_ids) && r.approval_company_ids.length > 0)) && (
+                            <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                              {r.attendance_exempt && (
+                                <span className="inline-flex items-center px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider rounded-full border border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300">
+                                  Attendance Exempt
+                                </span>
+                              )}
+                              {Array.isArray(r.approval_company_ids) && r.approval_company_ids.length > 0 && (
+                                <span className="inline-flex items-center px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider rounded-full border border-[#942392]/30 bg-[#942392]/10 text-[#942392] dark:text-[#f885d5]">
+                                  Approves: {r.approval_company_ids
+                                    .map((cid) => companies.find((c) => c.id === Number(cid))?.company_name || `Company #${cid}`)
+                                    .join(', ')}
+                                </span>
+                              )}
+                            </div>
                           )}
                         </div>
                       </td>
@@ -901,6 +929,82 @@ export const Tab9_IAM: React.FC = () => {
                       placeholder="Responsibilities for this role..."
                       className="h-10 text-xs font-medium placeholder:font-normal rounded-xl border-border/60 bg-background text-black dark:text-white"
                     />
+                  </div>
+
+                  {/* Attendance Exemption (Approver-Only / No Clock-In) */}
+                  <div className="sm:col-span-2 md:col-span-3 pt-2 border-t border-border/50 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="rounded-xl border border-border/60 bg-background p-3.5 flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-teal-600" />
+                          Exempt from Attendance Tracking
+                        </Label>
+                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                          Users with this role do not need to clock in/out and are automatically excluded from Absent counts, Live Presence absentees, and Attendance Reports.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={attendanceExempt}
+                        onClick={() => setAttendanceExempt((prev) => !prev)}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                          attendanceExempt ? 'bg-teal-600' : 'bg-muted-foreground/30'
+                        }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                            attendanceExempt ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {/* Cross-Company Leave Approval Targets */}
+                    <div className="rounded-xl border border-border/60 bg-background p-3.5 space-y-2">
+                      <div className="space-y-0.5">
+                        <Label className="text-xs font-black uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
+                          <Building2 className="w-3.5 h-3.5 text-[#942392]" />
+                          Cross-Company Leave Approval Access
+                        </Label>
+                        <p className="text-[11px] text-muted-foreground">
+                          Allow holders of this role to switch into and approve leave requests for selected other companies:
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {companies
+                          .filter((c) => c.id !== selectedCompanyId)
+                          .map((comp) => {
+                            const isSelected = approvalCompanyIds.includes(comp.id);
+                            return (
+                              <button
+                                key={comp.id}
+                                type="button"
+                                onClick={() => {
+                                  setApprovalCompanyIds((prev) =>
+                                    prev.includes(comp.id)
+                                      ? prev.filter((id) => id !== comp.id)
+                                      : [...prev, comp.id]
+                                  );
+                                }}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-[#942392] text-white border-[#942392] shadow-xs'
+                                    : 'bg-muted/40 text-foreground border-border hover:border-[#942392]/50'
+                                }`}
+                              >
+                                {isSelected && <Check className="w-3 h-3" />}
+                                <span>{comp.company_name}</span>
+                              </button>
+                            );
+                          })}
+                        {companies.filter((c) => c.id !== selectedCompanyId).length === 0 && (
+                          <span className="text-[11px] italic text-muted-foreground">
+                            No other companies registered yet.
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -69,6 +69,7 @@ export const Tab2_EmployeeConfig: React.FC = () => {
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedRoleId, setSelectedRoleId] = useState('');
   const [employmentStatus, setEmploymentStatus] = useState('Active');
+  const [attendanceExempt, setAttendanceExempt] = useState(false);
   const [loadingContext, setLoadingContext] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -123,6 +124,7 @@ export const Tab2_EmployeeConfig: React.FC = () => {
     setEmail('');
     setPassword('');
     setEmploymentStatus('Active');
+    setAttendanceExempt(false);
     toast.info('Onboarding form cleared');
   };
 
@@ -169,6 +171,7 @@ export const Tab2_EmployeeConfig: React.FC = () => {
           medical_leave_days: medicalLeaveDays.trim() !== '' ? Number(medicalLeaveDays) : null,
           replacement_leave_days: replacementLeaveDays.trim() !== '' ? Number(replacementLeaveDays) : null,
           unpaid_leave_days: unpaidLeaveDays.trim() !== '' ? Number(unpaidLeaveDays) : null,
+          attendance_exempt: attendanceExempt,
         })
       });
 
@@ -617,6 +620,48 @@ export const Tab2_EmployeeConfig: React.FC = () => {
                 </Select>
               </div>
             </div>
+
+            {/* Attendance Exemption Toggle */}
+            {(() => {
+              const selectedRoleObj = roles.find((r) => r.id === selectedRoleId);
+              const inheritedFromRole = Boolean(selectedRoleObj?.attendance_exempt);
+              const isExemptActive = inheritedFromRole || attendanceExempt;
+              return (
+                <div className="p-3.5 rounded-xl border border-border/60 bg-background/80 dark:bg-neutral-900/60 flex items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-black dark:text-white">
+                        Exempt from Attendance Tracking (No Clock-In Required)
+                      </span>
+                      {inheritedFromRole && (
+                        <span className="inline-flex items-center px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider rounded-full border border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300">
+                          Inherited from Role
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      When enabled, this user will not be required to clock in/out and will not appear as Absent in attendance reports or dashboard KPIs.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isExemptActive}
+                    disabled={inheritedFromRole}
+                    onClick={() => setAttendanceExempt((prev) => !prev)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors ${
+                      inheritedFromRole ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+                    } ${isExemptActive ? 'bg-teal-600' : 'bg-muted-foreground/30'}`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                        isExemptActive ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              );
+            })()}
 
             {/* Actions */}
             <div className="flex items-center justify-between pt-3 border-t border-border/40 dark:border-neutral-800">

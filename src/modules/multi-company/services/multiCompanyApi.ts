@@ -188,8 +188,9 @@ export const multiCompanyApi = {
   },
 
   // Roles & IAM
-  async getCompanyRoles(companyId: number): Promise<CompanyRole[]> {
-    const res = await fetch(`${API_BASE_URL}/api/companies/${companyId}/roles`);
+  async getCompanyRoles(companyId: number, includeCrossCompany = false): Promise<CompanyRole[]> {
+    const query = includeCrossCompany ? '?include_cross_company=true' : '';
+    const res = await fetch(`${API_BASE_URL}/api/companies/${companyId}/roles${query}`);
     const data = await res.json();
     return data.success ? data.roles : [];
   },

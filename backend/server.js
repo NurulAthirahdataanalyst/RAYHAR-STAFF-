@@ -342,9 +342,12 @@ async function loadLeaveWorkflowContext(companyIdsInput = []) {
       [uniqueIds]
     ),
     pgPool.query(
-      `SELECT id, name, company_id, role_type, scope_type, copied_from_role_name
+      `SELECT id, name, company_id, role_type, scope_type, copied_from_role_name, COALESCE(approval_company_ids, '[]'::jsonb) AS approval_company_ids
        FROM roles
-       WHERE company_id = ANY($1::int[]) OR company_id IS NULL`,
+       WHERE company_id = ANY($1::int[])
+          OR company_id IS NULL
+          OR scope_type IN ('Parent Group Access', 'Parent Group Data')
+          OR (approval_company_ids IS NOT NULL AND jsonb_array_length(approval_company_ids) > 0)`,
       [uniqueIds]
     ),
     pgPool.query(
@@ -361,7 +364,8 @@ async function loadLeaveWorkflowContext(companyIdsInput = []) {
               COALESCE(ur.role, p.role, '') AS role,
               r.copied_from_role_name,
               r.role_type,
-              r.scope_type
+              r.scope_type,
+              COALESCE(r.approval_company_ids, '[]'::jsonb) AS approval_company_ids
        FROM profiles p
        LEFT JOIN branches b ON UPPER(b.code) = UPPER(p.branch)
        LEFT JOIN LATERAL (
@@ -398,8 +402,9 @@ function buildCompanyWorkflowResolution(ctx, companyId, applicant) {
     (r) =>
       Number(r.company_id) === cId ||
       (cId === 1 && !r.company_id) ||
-      (Number(r.company_id) === 1 &&
-        (r.scope_type === "Parent Group Access" || r.scope_type === "Parent Group Data"))
+      r.scope_type === "Parent Group Access" ||
+      r.scope_type === "Parent Group Data" ||
+      normalizeApprovalCompanyIds(r.approval_company_ids).includes(cId)
   );
   const companyDepts = ctx.departments.filter(
     (d) => Number(d.company_id) === cId || (cId === 1 && !d.company_id)
@@ -407,8 +412,9 @@ function buildCompanyWorkflowResolution(ctx, companyId, applicant) {
   const eligibleStaff = ctx.activeStaff.filter(
     (s) =>
       Number(s.company_id) === cId ||
-      (Number(s.company_id) === 1 &&
-        (s.scope_type === "Parent Group Access" || s.scope_type === "Parent Group Data"))
+      s.scope_type === "Parent Group Access" ||
+      s.scope_type === "Parent Group Data" ||
+      normalizeApprovalCompanyIds(s.approval_company_ids).includes(cId)
   );
 
   return resolveEffectiveWorkflowForApplicant({
@@ -1195,6 +1201,26 @@ app.get("/api/permissions", async (req, res) => {
 // ===============================
 
 let roleColumnsEnsured = false;
+function normalizeApprovalCompanyIds(raw) {
+  if (!raw) return [];
+  let arr = raw;
+  if (typeof raw === "string") {
+    try {
+      arr = JSON.parse(raw);
+    } catch (_) {
+      arr = raw.split(",");
+    }
+  }
+  if (!Array.isArray(arr)) return [];
+  return Array.from(
+    new Set(
+      arr
+        .map((v) => parseInt(v, 10))
+        .filter((n) => Number.isFinite(n) && n > 0)
+    )
+  );
+}
+
 async function ensureRoleCopyColumns() {
   if (roleColumnsEnsured) return;
   try {
@@ -1203,11 +1229,31 @@ async function ensureRoleCopyColumns() {
       ALTER TABLE roles ADD COLUMN IF NOT EXISTS copied_from_company_id INT;
       ALTER TABLE roles ADD COLUMN IF NOT EXISTS copied_from_role_id VARCHAR(100);
       ALTER TABLE roles ADD COLUMN IF NOT EXISTS copied_from_role_name VARCHAR(150);
+      ALTER TABLE roles ADD COLUMN IF NOT EXISTS attendance_exempt BOOLEAN DEFAULT FALSE;
+      ALTER TABLE roles ADD COLUMN IF NOT EXISTS approval_company_ids JSONB DEFAULT '[]'::jsonb;
+      ALTER TABLE profiles ADD COLUMN IF NOT EXISTS attendance_exempt BOOLEAN DEFAULT FALSE;
     `);
     roleColumnsEnsured = true;
   } catch (e) {
     console.warn("ensureRoleCopyColumns warning:", e.message);
   }
+}
+void ensureRoleCopyColumns();
+
+function getAttendanceTrackedProfileSql(alias = "p") {
+  const a = alias ? `${alias}.` : "";
+  return `AND COALESCE(${a}attendance_exempt, FALSE) = FALSE AND NOT EXISTS (
+    SELECT 1 FROM roles r_ex
+    WHERE COALESCE(r_ex.attendance_exempt, FALSE) = TRUE
+      AND (
+        r_ex.id = ${a}role_id
+        OR r_ex.id IN (
+          SELECT cur_ex.role_id FROM company_user_roles cur_ex
+          WHERE cur_ex.user_id = ${a}user_id AND cur_ex.status = 'active' AND cur_ex.role_id IS NOT NULL
+        )
+        OR LOWER(TRIM(r_ex.name)) = LOWER(TRIM(COALESCE(${a}role, '')))
+      )
+  )`;
 }
 
 // GET /api/roles — List all roles with user count and permission keys
@@ -1335,6 +1381,8 @@ app.post("/api/roles", async (req, res) => {
   const copied_from_company_id = req.body?.copied_from_company_id ? parseInt(req.body.copied_from_company_id, 10) : null;
   const copied_from_role_id = safeString(req.body?.copied_from_role_id) || null;
   const copied_from_role_name = safeString(req.body?.copied_from_role_name) || null;
+  const attendance_exempt = Boolean(req.body?.attendance_exempt);
+  const approval_company_ids = normalizeApprovalCompanyIds(req.body?.approval_company_ids);
   const permissions = Array.isArray(req.body?.permissions) ? req.body.permissions : [];
 
   if (!name) {
@@ -1357,10 +1405,10 @@ app.post("/api/roles", async (req, res) => {
 
     // Insert custom role
     const insertRoleRes = await client.query(
-      `INSERT INTO roles (name, description, is_system_role, status, role_type, scope_type, company_id, copied_from_company_id, copied_from_role_id, copied_from_role_name, created_at, updated_at)
-       VALUES ($1, $2, FALSE, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
+      `INSERT INTO roles (name, description, is_system_role, status, role_type, scope_type, company_id, copied_from_company_id, copied_from_role_id, copied_from_role_name, attendance_exempt, approval_company_ids, created_at, updated_at)
+       VALUES ($1, $2, FALSE, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, NOW(), NOW())
        RETURNING *`,
-      [name, description || null, status, role_type, scope_type, company_id, copied_from_company_id, copied_from_role_id, copied_from_role_name]
+      [name, description || null, status, role_type, scope_type, company_id, copied_from_company_id, copied_from_role_id, copied_from_role_name, attendance_exempt, JSON.stringify(approval_company_ids)]
     );
     const newRole = insertRoleRes.rows[0];
 
@@ -1428,6 +1476,10 @@ app.put("/api/roles/:id", async (req, res) => {
     : null;
   const copied_from_role_id = safeString(req.body?.copied_from_role_id) || null;
   const copied_from_role_name = safeString(req.body?.copied_from_role_name) || null;
+  const hasAttendanceExempt = Object.prototype.hasOwnProperty.call(req.body || {}, "attendance_exempt");
+  const attendance_exempt = hasAttendanceExempt ? Boolean(req.body.attendance_exempt) : null;
+  const hasApprovalCompanyIds = Object.prototype.hasOwnProperty.call(req.body || {}, "approval_company_ids");
+  const approval_company_ids = hasApprovalCompanyIds ? normalizeApprovalCompanyIds(req.body.approval_company_ids) : null;
   const permissions = Array.isArray(req.body?.permissions) ? req.body.permissions : null;
 
   if (!name) {
@@ -1478,6 +1530,8 @@ app.put("/api/roles/:id", async (req, res) => {
            copied_from_company_id = COALESCE($7, copied_from_company_id),
            copied_from_role_id = COALESCE($8, copied_from_role_id),
            copied_from_role_name = COALESCE($9, copied_from_role_name),
+           attendance_exempt = COALESCE($10, attendance_exempt),
+           approval_company_ids = COALESCE($11::jsonb, approval_company_ids),
            updated_at = NOW() 
        WHERE id = $4 
        RETURNING *`,
@@ -1490,7 +1544,9 @@ app.put("/api/roles/:id", async (req, res) => {
         role_type || null,
         copied_from_company_id,
         copied_from_role_id,
-        copied_from_role_name
+        copied_from_role_name,
+        attendance_exempt,
+        approval_company_ids !== null ? JSON.stringify(approval_company_ids) : null
       ]
     );
 
@@ -3479,9 +3535,9 @@ async function getLiveAttendanceStats(queryDate, role, branch, department, compa
       paramsTotal = [];
     }
 
-    // Total active employees
+    // Total active employees (excluding attendance-exempt approver-only staff)
     const [allProfiles] = await pool.query(
-      `SELECT user_id, full_name, branch, department, role FROM profiles p WHERE status = 'Active' AND (created_at IS NULL OR (created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ?::date) ${filterP}`,
+      `SELECT user_id, full_name, branch, department, role FROM profiles p WHERE status = 'Active' AND (created_at IS NULL OR (created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ?::date) ${getAttendanceTrackedProfileSql("p")} ${filterP}`,
       [dateStr, ...paramsTotal]
     );
     const total = allProfiles.length;
@@ -4151,9 +4207,9 @@ async function getWorkforceLiveFeed(dateStr, role, branch, department, targetMon
     outstationTodayMap.set(row.user_id, row.destination);
   }
 
-  // Get all active profiles to determine absentees
+  // Get all active profiles to determine absentees (excluding attendance-exempt staff)
   const [allProfiles] = await pool.query(
-    `SELECT user_id, full_name, branch, department, role FROM profiles p WHERE status = 'Active' ${filterP}`,
+    `SELECT user_id, full_name, branch, department, role FROM profiles p WHERE status = 'Active' ${getAttendanceTrackedProfileSql("p")} ${filterP}`,
     paramsBase
   );
 
@@ -4938,18 +4994,20 @@ app.post(["/api/signup", "/api/employees"], async (req, res) => {
     await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS custom_leave_allocation BOOLEAN DEFAULT FALSE`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS unpaid_leave_entitlement NUMERIC(5,1) DEFAULT 0.0`).catch(() => {});
     await connection.query(`ALTER TABLE profiles ALTER COLUMN unpaid_leave_entitlement SET DEFAULT 0.0`).catch(() => {});
+    await connection.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS attendance_exempt BOOLEAN DEFAULT FALSE`).catch(() => {});
 
     const safeDob = dob && /^\d{4}-\d{2}-\d{2}$/.test(dob) ? dob : null;
     const safeJoinDate = join_date && /^\d{4}-\d{2}-\d{2}$/.test(join_date) ? join_date : null;
+    const profileAttendanceExempt = Boolean(req.body?.attendance_exempt);
 
     await connection.query(
       `INSERT INTO profiles (
         user_id, full_name, email, password, branch, department, status, role, role_id,
         ic_number, phone, gender, dob, join_date,
         annual_leave_entitlement, medical_leave_entitlement, unpaid_leave_entitlement, custom_leave_allocation,
-        created_at
+        attendance_exempt, created_at
       )
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
       [
         userId,
         full_name,
@@ -4969,6 +5027,7 @@ app.post(["/api/signup", "/api/employees"], async (req, res) => {
         initialMedicalEntitlement,
         initialUnpaidEntitlement,
         hasCustomLeaveAllocation,
+        profileAttendanceExempt,
       ]
     );
 
@@ -7218,6 +7277,7 @@ app.get("/api/leave-requests", async (req, res) => {
     let viewerDbBranch = "";
     let viewerDbDept = "";
     let hasLeaveApprovalPerm = false;
+    let viewerApprovalCompanyIds = [];
 
     if (!userId && viewerId) {
       try {
@@ -7225,7 +7285,9 @@ app.get("/api/leave-requests", async (req, res) => {
           `SELECT p.user_id, p.branch, p.department, p.role AS profile_role,
                   r_p.name AS profile_role_name, r_p.copied_from_role_name AS profile_copied_from,
                   r_p.role_type AS profile_role_type, r_p.scope_type AS profile_scope_type,
-                  ur.role AS ur_role, r_ur.name AS ur_role_name, r_ur.scope_type AS ur_scope_type
+                  r_p.approval_company_ids AS profile_approval_company_ids,
+                  ur.role AS ur_role, r_ur.name AS ur_role_name, r_ur.scope_type AS ur_scope_type,
+                  r_ur.approval_company_ids AS ur_approval_company_ids
              FROM profiles p
              LEFT JOIN roles r_p ON r_p.id = p.role_id
              LEFT JOIN LATERAL (
@@ -7253,12 +7315,15 @@ app.get("/api/leave-requests", async (req, res) => {
           viewerCopiedFromRoleName = safeString(vp.profile_copied_from);
           viewerRoleType = safeString(vp.profile_role_type);
           viewerDbScope = safeString(vp.profile_scope_type || vp.ur_scope_type);
+          viewerApprovalCompanyIds = normalizeApprovalCompanyIds(
+            vp.profile_approval_company_ids || vp.ur_approval_company_ids
+          );
         }
 
         const [vCurRows] = Number.isFinite(companyId)
           ? await pool.query(
               `SELECT cur.company_id, cur.branch_id, cur.department_id, r.name AS role_name,
-                      r.copied_from_role_name, r.role_type, r.scope_type
+                      r.copied_from_role_name, r.role_type, r.scope_type, r.approval_company_ids
                  FROM company_user_roles cur
                  JOIN roles r ON r.id = cur.role_id
                 WHERE cur.user_id = ? AND cur.status = 'active'
@@ -7267,7 +7332,7 @@ app.get("/api/leave-requests", async (req, res) => {
             )
           : await pool.query(
               `SELECT cur.company_id, cur.branch_id, cur.department_id, r.name AS role_name,
-                      r.copied_from_role_name, r.role_type, r.scope_type
+                      r.copied_from_role_name, r.role_type, r.scope_type, r.approval_company_ids
                  FROM company_user_roles cur
                  JOIN roles r ON r.id = cur.role_id
                 WHERE cur.user_id = ? AND cur.status = 'active'
@@ -7281,6 +7346,10 @@ app.get("/api/leave-requests", async (req, res) => {
           const activeCurs = matchedCur.length > 0 ? matchedCur : [vCurRows[0]];
           for (const cr of activeCurs) {
             if (cr.role_name) rSet.add(safeString(cr.role_name));
+            const curApprovalIds = normalizeApprovalCompanyIds(cr.approval_company_ids);
+            if (curApprovalIds.length > 0) {
+              viewerApprovalCompanyIds = Array.from(new Set([...viewerApprovalCompanyIds, ...curApprovalIds]));
+            }
           }
           const pCur = activeCurs[0];
           if (pCur) {
@@ -7316,7 +7385,12 @@ app.get("/api/leave-requests", async (req, res) => {
       normRole.includes("head of department") ||
       normRole === "hod";
 
+    const isCrossCompanyApproverForTarget = Boolean(
+      Number.isFinite(companyId) && viewerApprovalCompanyIds.includes(Number(companyId))
+    );
+
     const isGroupWideLeaveRole =
+      isCrossCompanyApproverForTarget ||
       resolvedScope === "Parent Group Data" ||
       resolvedScope === "Company Staff Data" ||
       [
@@ -10375,6 +10449,9 @@ app.get("/api/employees/:userId", async (req, res) => {
     const [rows] = await pool.query(
       `SELECT p.user_id, p.full_name as name, p.full_name, p.email, p.ic_number, p.phone, p.gender, p.dob, p.join_date,
               p.branch, p.department, p.status, p.created_at, p.updated_at,
+              COALESCE(p.attendance_exempt, FALSE) AS attendance_exempt,
+              (COALESCE(p.attendance_exempt, FALSE) OR COALESCE(r.attendance_exempt, FALSE)) AS effective_attendance_exempt,
+              COALESCE(r.attendance_exempt, FALSE) AS role_attendance_exempt,
               ${getEffectiveAnnualEntitlementSql("p")} AS annual_leave_entitlement,
               ${getEffectiveMedicalEntitlementSql("p")} AS medical_leave_entitlement,
               COALESCE(p.unpaid_leave_entitlement, 0)::float AS unpaid_leave_entitlement,
@@ -10386,6 +10463,7 @@ app.get("/api/employees/:userId", async (req, res) => {
                   AND UPPER(lba.leave_type) IN ('REPLACEMENT LEAVE', 'CUTI GANTI')
               ), 0)::float AS replacement_leave_entitlement
        FROM profiles p
+       LEFT JOIN roles r ON r.id = p.role_id
        WHERE LOWER(p.user_id) = LOWER(?) OR LOWER(p.email) = LOWER(?)
        LIMIT 1`,
       [userId, userId]
@@ -10443,6 +10521,7 @@ app.put("/api/employees/:userId/personal-info", async (req, res) => {
     await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP`).catch(() => {});
     await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS custom_leave_allocation BOOLEAN DEFAULT FALSE`).catch(() => {});
     await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS unpaid_leave_entitlement NUMERIC(5,1) DEFAULT 0.0`).catch(() => {});
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS attendance_exempt BOOLEAN DEFAULT FALSE`).catch(() => {});
 
     const setClauses = ["updated_at = CURRENT_TIMESTAMP"];
     const setParams = [];
@@ -10482,6 +10561,10 @@ app.put("/api/employees/:userId/personal-info", async (req, res) => {
     if (status) {
       setClauses.push("status = ?");
       setParams.push(status);
+    }
+    if (hasField("attendance_exempt")) {
+      setClauses.push("attendance_exempt = ?");
+      setParams.push(Boolean(body.attendance_exempt));
     }
 
     let touchedCustomLeave = false;
@@ -11175,6 +11258,9 @@ app.get("/api/employees", async (req, res) => {
         temp_ewa.temp_branch AS temp_branch,
         ${companyId ? 'COALESCE(cur_scope.department_id, p.department)' : 'p.department'} AS department,
         p.status, p.created_at, p.updated_at,
+        COALESCE(p.attendance_exempt, FALSE) AS profile_attendance_exempt,
+        ${companyId ? "COALESCE(r_comp.attendance_exempt, r.attendance_exempt, FALSE)" : "COALESCE(r.attendance_exempt, FALSE)"} AS role_attendance_exempt,
+        (COALESCE(p.attendance_exempt, FALSE) OR ${companyId ? "COALESCE(r_comp.attendance_exempt, r.attendance_exempt, FALSE)" : "COALESCE(r.attendance_exempt, FALSE)"}) AS attendance_exempt,
         (
           SELECT COALESCE(json_agg(json_build_object('company_id', c2.id, 'company_name', c2.company_name, 'company_type', c2.company_type, 'is_default', cur2.is_default)), '[]'::json)
           FROM company_user_roles cur2
@@ -11701,7 +11787,7 @@ app.post("/api/login", async (req, res) => {
 
     // get role and role_id from user_role and roles table
     const [roleRows] = await pool.query(
-      `SELECT ur.role, ur.role_id, r.name as role_name, r.is_system_role, r.scope_type 
+      `SELECT ur.role, ur.role_id, r.name as role_name, r.is_system_role, r.scope_type, r.attendance_exempt AS role_attendance_exempt, r.approval_company_ids 
        FROM user_role ur 
        LEFT JOIN roles r ON r.id = ur.role_id OR LOWER(r.name) = LOWER(ur.role) OR LOWER(REPLACE(r.name, ' ', '_')) = LOWER(ur.role)
        WHERE ur.user_id = ? OR ur.user_id = ?
@@ -11725,7 +11811,7 @@ app.post("/api/login", async (req, res) => {
     // Resolve scope_type reliably for login response
     let roleScopeType = roleRows[0]?.scope_type || null;
     const [curLoginRows] = await pool.query(
-      "SELECT cur.company_id, cur.role_id, r.scope_type FROM company_user_roles cur LEFT JOIN roles r ON cur.role_id = r.id WHERE cur.user_id = ? AND cur.status = 'active' ORDER BY cur.is_default DESC LIMIT 1",
+      "SELECT cur.company_id, cur.role_id, r.scope_type, r.attendance_exempt AS role_attendance_exempt, r.approval_company_ids FROM company_user_roles cur LEFT JOIN roles r ON cur.role_id = r.id WHERE cur.user_id = ? AND cur.status = 'active' ORDER BY cur.is_default DESC LIMIT 1",
       [user.user_id]
     );
     if (!roleScopeType && curLoginRows[0]?.scope_type) {
@@ -11770,10 +11856,18 @@ app.post("/api/login", async (req, res) => {
 
     // Fetch additional profile fields needed by the frontend
     const [profileRows] = await pool.query(
-      "SELECT full_name, email, branch, department, status, role_id, created_at FROM profiles WHERE user_id = ? LIMIT 1",
+      "SELECT full_name, email, branch, department, status, role_id, COALESCE(attendance_exempt, FALSE) AS attendance_exempt, created_at FROM profiles WHERE user_id = ? LIMIT 1",
       [user.user_id]
     );
     const profile = profileRows[0] || {};
+    const effectiveAttendanceExempt = Boolean(
+      profile.attendance_exempt ||
+      curLoginRows[0]?.role_attendance_exempt ||
+      roleRows[0]?.role_attendance_exempt
+    );
+    const approvalCompanyIds = normalizeApprovalCompanyIds(
+      curLoginRows[0]?.approval_company_ids || roleRows[0]?.approval_company_ids
+    );
 
     const [curRows] = await pool.query(
       "SELECT company_id FROM company_user_roles WHERE user_id = ? AND status = 'active' ORDER BY is_default DESC LIMIT 1",
@@ -11799,6 +11893,8 @@ app.post("/api/login", async (req, res) => {
         role_name: roleName,
         is_system_role: isSystemRole,
         scope_type: roleScopeType,
+        attendance_exempt: effectiveAttendanceExempt,
+        approval_company_ids: approvalCompanyIds,
         permissions: userPerms,
         created_at: profile.created_at
       }
@@ -11838,7 +11934,10 @@ app.get("/api/user-details/:identifier", async (req, res) => {
         COALESCE(r.name, ur.role, p.role, 'Employee') AS role_name,
         r.copied_from_role_name AS copied_from_role_name,
         COALESCE(r.is_system_role, TRUE) AS is_system_role,
-        r.scope_type AS scope_type
+        r.scope_type AS scope_type,
+        COALESCE(p.attendance_exempt, FALSE) AS profile_attendance_exempt,
+        COALESCE(r.attendance_exempt, FALSE) AS role_attendance_exempt,
+        r.approval_company_ids AS role_approval_company_ids
       FROM profiles p
       LEFT JOIN LATERAL (
         SELECT ur.role, ur.role_id, ur.department
@@ -11848,7 +11947,7 @@ app.get("/api/user-details/:identifier", async (req, res) => {
         LIMIT 1
       ) ur ON true
       LEFT JOIN LATERAL (
-        SELECT r.id, r.name, r.is_system_role, r.scope_type, r.copied_from_role_name
+        SELECT r.id, r.name, r.is_system_role, r.scope_type, r.copied_from_role_name, r.attendance_exempt, r.approval_company_ids
         FROM roles r
         WHERE r.id = p.role_id
            OR (p.role_id IS NULL AND r.id = ur.role_id)
@@ -11890,14 +11989,22 @@ app.get("/api/user-details/:identifier", async (req, res) => {
     const normUserRole = safeLower(user.role).replace(/\s+/g, "_");
     const [uCompRows] = Number.isFinite(companyId)
       ? await pool.query(
-          "SELECT cur.company_id, cur.role_id, r.name AS role_name, r.is_system_role, r.scope_type, r.copied_from_role_name FROM company_user_roles cur LEFT JOIN roles r ON cur.role_id = r.id WHERE cur.user_id = ? AND cur.status = 'active' ORDER BY (CASE WHEN cur.company_id = ? THEN 0 ELSE 1 END), cur.is_default DESC, cur.company_id DESC LIMIT 1",
+          "SELECT cur.company_id, cur.role_id, r.name AS role_name, r.is_system_role, r.scope_type, r.copied_from_role_name, r.attendance_exempt AS role_attendance_exempt, r.approval_company_ids FROM company_user_roles cur LEFT JOIN roles r ON cur.role_id = r.id WHERE cur.user_id = ? AND cur.status = 'active' ORDER BY (CASE WHEN cur.company_id = ? THEN 0 ELSE 1 END), cur.is_default DESC, cur.company_id DESC LIMIT 1",
           [user.user_id, companyId]
         )
       : await pool.query(
-          "SELECT cur.company_id, cur.role_id, r.name AS role_name, r.is_system_role, r.scope_type, r.copied_from_role_name FROM company_user_roles cur LEFT JOIN roles r ON cur.role_id = r.id WHERE cur.user_id = ? AND cur.status = 'active' ORDER BY cur.company_id DESC, cur.is_default DESC LIMIT 1",
+          "SELECT cur.company_id, cur.role_id, r.name AS role_name, r.is_system_role, r.scope_type, r.copied_from_role_name, r.attendance_exempt AS role_attendance_exempt, r.approval_company_ids FROM company_user_roles cur LEFT JOIN roles r ON cur.role_id = r.id WHERE cur.user_id = ? AND cur.status = 'active' ORDER BY cur.company_id DESC, cur.is_default DESC LIMIT 1",
           [user.user_id]
         );
     const assignedCompanyId = uCompRows[0]?.company_id || (user.branch === 'RAYRENT' ? 2 : 1);
+    const finalAttendanceExempt = Boolean(
+      user.profile_attendance_exempt ||
+      uCompRows[0]?.role_attendance_exempt ||
+      user.role_attendance_exempt
+    );
+    const finalApprovalCompanyIds = normalizeApprovalCompanyIds(
+      uCompRows[0]?.approval_company_ids || user.role_approval_company_ids
+    );
     const finalRoleId = uCompRows[0]?.role_id || user.role_id;
     const finalRoleName = uCompRows[0]?.role_name || user.role_name;
     const finalCopiedFromRoleName = uCompRows[0]?.copied_from_role_name || user.copied_from_role_name || null;
@@ -11950,7 +12057,9 @@ app.get("/api/user-details/:identifier", async (req, res) => {
         role_name: finalRoleName,
         copied_from_role_name: finalCopiedFromRoleName,
         is_system_role: finalIsSystemRole,
-        scope_type: resolvedScopeType
+        scope_type: resolvedScopeType,
+        attendance_exempt: finalAttendanceExempt,
+        approval_company_ids: finalApprovalCompanyIds
       },
       company_id: assignedCompanyId,
       role: user.role,
@@ -11959,6 +12068,8 @@ app.get("/api/user-details/:identifier", async (req, res) => {
       copied_from_role_name: finalCopiedFromRoleName,
       is_system_role: finalIsSystemRole,
       scope_type: resolvedScopeType,
+      attendance_exempt: finalAttendanceExempt,
+      approval_company_ids: finalApprovalCompanyIds,
       permissions: userPermsDetail.keys,
       permission_levels: userPermsDetail.levels
     });
@@ -11977,11 +12088,41 @@ app.get("/api/attendance-status", async (req, res) => {
     return res.status(400).json({ success: false, error: "Missing empId" });
   }
   try {
-    const compFilter = getCompanyUserSqlFilter(req, "user_id");
+    const compFilter = getCompanyUserSqlFilter(req, "p.user_id");
     const [empProfile] = await pool.query(
-      `SELECT branch, department FROM profiles WHERE user_id = ? ${compFilter}`,
+      `SELECT p.branch, p.department,
+              (COALESCE(p.attendance_exempt, FALSE) OR EXISTS (
+                SELECT 1 FROM roles r_ex
+                WHERE COALESCE(r_ex.attendance_exempt, FALSE) = TRUE
+                  AND (
+                    r_ex.id = p.role_id
+                    OR r_ex.id IN (
+                      SELECT cur_ex.role_id FROM company_user_roles cur_ex
+                      WHERE cur_ex.user_id = p.user_id AND cur_ex.status = 'active' AND cur_ex.role_id IS NOT NULL
+                    )
+                    OR LOWER(TRIM(r_ex.name)) = LOWER(TRIM(COALESCE(p.role, '')))
+                  )
+              )) AS effective_attendance_exempt
+       FROM profiles p
+       WHERE p.user_id = ? ${compFilter}`,
       [empId]
     );
+    if (empProfile.length > 0 && empProfile[0].effective_attendance_exempt) {
+      return res.json({
+        success: true,
+        active: false,
+        record: null,
+        isOnLeave: false,
+        isOutstation: false,
+        attendanceExempt: true,
+        attendanceStatus: {
+          type: "ATTENDANCE_EXEMPT",
+          name: "Attendance Exempt (No Clock-In Required)",
+          attendanceRequired: false,
+          clockInAllowed: false
+        }
+      });
+    }
     if (empProfile.length === 0) {
       return res.json({
         success: true,
@@ -14225,7 +14366,7 @@ app.get("/api/dashboard-stats", async (req, res) => {
             [queryDate]
           ),
           pool.query(
-            `SELECT user_id, branch, department FROM profiles WHERE status = 'Active' AND (created_at IS NULL OR (created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ${dateCondition}::date) ${profileFilter}`,
+            `SELECT user_id, branch, department FROM profiles WHERE status = 'Active' AND (created_at IS NULL OR (created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ${dateCondition}::date) ${getAttendanceTrackedProfileSql("")} ${profileFilter}`,
             profileQueryParams
           ),
           pool.query(
@@ -15095,6 +15236,7 @@ app.get("/api/reports/absent-employees", async (req, res) => {
         AND ewa.status = 'Active' 
         AND ?::date BETWEEN (ewa.start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND COALESCE((ewa.end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date, '2099-12-31'::date)
       WHERE p.status = 'Active'
+      ${getAttendanceTrackedProfileSql("p")}
       AND (p.created_at IS NULL OR (p.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ?::date)
       -- 1. No valid (non-rejected/non-expired) attendance record today
       AND NOT EXISTS (
@@ -15272,7 +15414,7 @@ app.get("/api/reports/monthly-attendance", async (req, res) => {
       `SELECT p.user_id, p.full_name, p.branch, p.department, p.created_at, COALESCE(ur.role, 'employee') AS role
        FROM profiles p
        LEFT JOIN user_role ur ON ur.user_id = p.user_id
-       WHERE p.status = 'Active' AND (p.created_at IS NULL OR (p.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ?::date) ${profileFilter}
+       WHERE p.status = 'Active' ${getAttendanceTrackedProfileSql("p")} AND (p.created_at IS NULL OR (p.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ?::date) ${profileFilter}
        ORDER BY p.full_name ASC`,
       [endDate, ...queryParams.slice(2)]
     );
@@ -15726,7 +15868,7 @@ app.get("/api/reports/daily-attendance", async (req, res) => {
       `SELECT p.user_id, p.full_name, p.branch, p.department, p.created_at, COALESCE(ur.role, 'employee') AS role
        FROM profiles p
        LEFT JOIN user_role ur ON ur.user_id = p.user_id
-       WHERE p.status = 'Active' AND (p.created_at IS NULL OR (p.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ?::date) ${profileFilter}
+       WHERE p.status = 'Active' ${getAttendanceTrackedProfileSql("p")} AND (p.created_at IS NULL OR (p.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ?::date) ${profileFilter}
        ORDER BY p.full_name ASC`,
       [queryDate, ...queryParams]
     );
@@ -16232,8 +16374,8 @@ app.get("/api/reports/employee-rank", async (req, res) => {
 
     const rankIndex = rankings.findIndex(r => r.user_id === userId);
     
-    // Also get total active employees for "of 58"
-    const [empRows] = await pool.query(`SELECT COUNT(*) as total_active FROM profiles WHERE status = 'Active' ${companyUserFilter}`);
+    // Also get total active employees (excluding attendance-exempt staff)
+    const [empRows] = await pool.query(`SELECT COUNT(*) as total_active FROM profiles WHERE status = 'Active' ${getAttendanceTrackedProfileSql("")} ${companyUserFilter}`);
     const totalActive = parseInt(empRows[0].total_active || rankings.length);
     
     if (rankIndex === -1) {
@@ -16296,7 +16438,7 @@ app.get("/api/reports/analytics", async (req, res) => {
       LEFT JOIN attendances a ON p.user_id = a.user_id 
         AND EXTRACT(MONTH FROM a.clock_in) = ? 
         AND EXTRACT(YEAR FROM a.clock_in) = ?
-      WHERE p.status = 'Active' AND (p.created_at IS NULL OR (p.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ?::date) ${profileFilter}
+      WHERE p.status = 'Active' ${getAttendanceTrackedProfileSql("p")} AND (p.created_at IS NULL OR (p.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ?::date) ${profileFilter}
       GROUP BY p.branch
       `,
       [requestedDateStr, requestedMonth, requestedYear, requestedDateStr, ...pFilterParams]
@@ -18774,8 +18916,9 @@ app.get("/api/reports/generator", async (req, res) => {
     let whereClause = filters.length > 0 ? "WHERE " + filters.join(" AND ") : "";
     
     if (type === 'trends' || type === 'stability') {
-      // 1. Fetch matching employee profiles based on filters & role scoping
-      let profFilters = companyClause ? [companyClause] : [];
+      // 1. Fetch matching employee profiles based on filters & role scoping (excluding attendance-exempt staff)
+      let profFilters = [getAttendanceTrackedProfileSql("p").replace(/^\s*AND\s+/i, "")];
+      if (companyClause) profFilters.push(companyClause);
       let profParams = companyClause ? [...companyParams] : [];
       
       if (branch && branch !== 'all') {
