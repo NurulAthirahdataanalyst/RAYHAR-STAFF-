@@ -326,7 +326,7 @@ export default function LeaveReports() {
                     setSelectedMonth(parseInt(mm).toString());
                   }
                 }}
-                className="appearance-none flex items-center justify-between px-3 py-2 bg-card border border-slate-300 dark:border-slate-700 text-foreground text-[11px] font-black rounded-md shadow-sm outline-none cursor-pointer uppercase tracking-widest h-9 w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0"
+                className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0"
               />
             ) : (
               <YearPopover year={selectedYear} onSelectYear={setSelectedYear} className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0" />

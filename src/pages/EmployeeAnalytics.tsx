@@ -662,7 +662,7 @@ export default function EmployeeAnalytics() {
               setSelectedMonth("all");
             }
           }}
-          className="appearance-none flex items-center justify-between px-4 py-2 bg-card border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-[11px] font-black uppercase tracking-widest rounded-md shadow-sm outline-none cursor-pointer h-10 gap-3 hover:border-[#942392]/40 min-w-[140px]"
+          className="min-w-[140px]"
         />
       </PageActions>
 

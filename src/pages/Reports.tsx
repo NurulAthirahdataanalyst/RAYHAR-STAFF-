@@ -906,7 +906,7 @@ export default function Reports() {
                             setSelectedYear(y);
                             setSelectedMonth(m);
                           }}
-                          className="w-full h-11 px-3.5 flex items-center justify-between text-xs font-black uppercase tracking-widest rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/80 text-foreground dark:text-white outline-none cursor-pointer hover:border-[#942392] dark:hover:border-[#942392] transition-colors focus:ring-1 focus:ring-[#942392]"
+                          className="w-full h-11"
                         />
                       )}
                     </div>

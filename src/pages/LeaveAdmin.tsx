@@ -1173,7 +1173,7 @@ export default function LeaveAdmin() {
                 setSelectedMonth("all");
               }
             }}
-            className="appearance-none flex items-center justify-between px-3 py-2 bg-card border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-[11px] font-black uppercase tracking-widest rounded-md shadow-sm outline-none cursor-pointer h-9 gap-2 hover:border-[#942392]/40 w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[135px] shrink-0"
+            className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[135px] shrink-0"
           />
 
           <Select value={selectedLeaveType} onValueChange={setSelectedLeaveType}>

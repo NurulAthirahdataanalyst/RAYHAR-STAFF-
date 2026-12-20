@@ -916,7 +916,7 @@ export default function AttendanceReports() {
                     setSelectedMonth(parseInt(m).toString());
                   }
                 }}
-                className="flex items-center justify-between h-9 px-3 text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-slate-100 bg-card border border-slate-300 dark:border-slate-700 rounded-md shadow-sm w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0"
+                className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0"
               />
             ) : (
               <YearPopover year={selectedYear} onSelectYear={setSelectedYear} className="w-[calc(50%-0.25rem)] sm:w-auto sm:min-w-[140px] shrink-0" />

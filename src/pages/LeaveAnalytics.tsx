@@ -25,6 +25,7 @@ import { Tooltip as RadixTooltip, TooltipContent, TooltipProvider, TooltipTrigge
 import { Button } from "@/components/ui/button";
 import { YearPopover } from "@/components/shared/YearPopover";
 import { MonthPicker } from "@/components/shared/MonthPicker";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -1525,23 +1526,11 @@ export default function LeaveAnalytics() {
         <div className="flex flex-wrap items-center sm:justify-end gap-2 w-full sm:w-auto sm:ml-auto">
           {viewType === "day" && (
             <div className="relative w-[calc(50%-0.25rem)] sm:w-auto shrink-0">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button className="appearance-none flex items-center justify-between px-3 py-2 bg-card border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-[11px] font-black rounded-md shadow-sm outline-none cursor-pointer tracking-widest h-9 gap-2 hover:border-[#942392]/40 w-full sm:min-w-[135px]">
-                    {new Date(selectedDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })} <CalendarDays className="w-4 h-4 text-foreground shrink-0" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl bg-card z-50" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={new Date(selectedDate)}
-                    onSelect={(d) => {
-                      if (d) setSelectedDate(new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0]);
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+              <CustomDatePicker
+                value={selectedDate}
+                onChange={setSelectedDate}
+                className="w-full sm:min-w-[135px]"
+              />
             </div>
           )}
           {viewType === "month" && (

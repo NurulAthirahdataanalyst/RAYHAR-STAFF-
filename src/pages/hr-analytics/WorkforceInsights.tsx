@@ -20,6 +20,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -1159,22 +1160,15 @@ export default function WorkforceInsights() {
 
             <div className="relative">
               {viewMode === "day" ? (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <button className="appearance-none flex items-center justify-between px-4 py-2 bg-card border border-slate-300 dark:border-slate-700 text-foreground text-[11px] font-black rounded-md shadow-sm outline-none cursor-pointer uppercase tracking-widest h-10 gap-3 hover:border-[#942392]/40 min-w-[140px]">
-                      <span>{displayDate}</span>
-                      <CalendarIcon className="w-4 h-4 text-foreground" />
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl bg-card z-50" align="end">
-                    <Calendar
-                      mode="single"
-                      selected={selectedDate}
-                      onSelect={handleDateSelect}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
+                <CustomDatePicker
+                  value={`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`}
+                  onChange={(val) => {
+                    if (!val) return;
+                    const [y, m, d] = val.split('-').map(Number);
+                    if (y && m && d) handleDateSelect(new Date(y, m - 1, d));
+                  }}
+                  className="min-w-[140px]"
+                />
               ) : viewMode === "month" ? (
                 <MonthPicker
                   hideAllYear={true}
@@ -1188,7 +1182,7 @@ export default function WorkforceInsights() {
                       setMonth(parseInt(newMonth).toString());
                     }
                   }}
-                  className="appearance-none flex items-center justify-between px-4 py-2 bg-card border border-slate-300 dark:border-slate-700 text-foreground text-[11px] font-black rounded-md shadow-sm outline-none cursor-pointer uppercase tracking-widest h-10 min-w-[140px]"
+                  className="min-w-[140px]"
                 />
               ) : (
                 <YearPopover year={year} onSelectYear={setYear} />
