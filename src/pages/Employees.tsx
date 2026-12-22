@@ -406,15 +406,16 @@ export default function Employees() {
 
       const branches = bData.success && Array.isArray(bData.branches) ? bData.branches : [];
       setModalBranches(branches);
-      if (branches.length > 0) {
-        setSignupBranch(branches[0].code);
-      } else {
-        setSignupBranch("");
-      }
+      const nextBranchCode = branches.length > 0 ? branches[0].code : "";
+      setSignupBranch(nextBranchCode);
+
+      const targetCompany = companies.find((c) => Number(c.id) === Number(companyId));
+      const isMainComp = (targetCompany?.company_type ?? activeCompany?.company_type) !== "subsidiary";
+      const isNonHq = isMainComp && Boolean(nextBranchCode) && nextBranchCode.toUpperCase() !== "HQ";
 
       const depts = dData.success && Array.isArray(dData.departments) ? dData.departments : [];
       setModalDepartments(depts);
-      if (depts.length > 0) {
+      if (depts.length > 0 && !isNonHq) {
         setSignupDepartment(depts[0].name || depts[0].department_name || "");
       } else {
         setSignupDepartment("");
@@ -713,6 +714,21 @@ export default function Employees() {
       .filter(Boolean);
     return Array.from(new Set([...fromRoles, ...fromEmployees])).sort();
   }, [availableRoles, dbEmployees]);
+
+  const isMainCompanyActive = activeCompany?.company_type !== "subsidiary";
+  const isDirectoryNonHqBranch =
+    isMainCompanyActive && selectedBranch !== "All" && selectedBranch.toUpperCase() !== "HQ";
+
+  const modalCompanyObj = companies.find((c) => Number(c.id) === Number(signupCompanyId));
+  const isModalMainCompany = (modalCompanyObj?.company_type ?? activeCompany?.company_type) !== "subsidiary";
+  const isModalNonHqBranch =
+    isModalMainCompany && Boolean(signupBranch) && signupBranch.toUpperCase() !== "HQ";
+
+  useEffect(() => {
+    if (isDirectoryNonHqBranch && selectedDepartment !== "All") {
+      setSelectedDepartment("All");
+    }
+  }, [isDirectoryNonHqBranch, selectedDepartment]);
 
   const filtered = dbEmployees.filter((e) => {
     const q = search.toLowerCase();
@@ -1015,7 +1031,7 @@ export default function Employees() {
           email: signupEmail, 
           password: signupPassword,
           branch: signupBranch,
-          department: signupDepartment && signupDepartment !== 'NONE' ? signupDepartment : null,
+          department: !isModalNonHqBranch && signupDepartment && signupDepartment !== 'NONE' ? signupDepartment : null,
           role: chosenRoleName,
           status: 'Active',
           company_id: signupCompanyId,
@@ -1040,7 +1056,7 @@ export default function Employees() {
           employee_id: data.user?.user_id || "",
           employee_name: data.user?.full_name || signupName,
           branch: signupBranch || "HQ",
-          department: signupDepartment && signupDepartment !== "NONE" ? signupDepartment : "",
+          department: !isModalNonHqBranch && signupDepartment && signupDepartment !== "NONE" ? signupDepartment : "",
           performed_by: performedByStr,
           performed_role: "HR Admin",
           source_module: "Employee Directory",
@@ -1313,7 +1329,7 @@ export default function Employees() {
             </Select>
           )}
 
-          {!isDepartmentScoped && !isBranchScoped && (["hr_admin", "managing_director", "operation_manager", "finance_manager"].includes(role) || uniqueDepartments.length > 1) && (
+          {!isDepartmentScoped && !isBranchScoped && !isDirectoryNonHqBranch && (["hr_admin", "managing_director", "operation_manager", "finance_manager"].includes(role) || uniqueDepartments.length > 1) && (
             <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
               <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-[150px] shrink-0 h-9 border-border/60 bg-background/50 focus:ring-[#942392]/20 font-bold text-xs rounded-xl">
                 <SelectValue placeholder="All Departments" />
@@ -2461,7 +2477,16 @@ export default function Employees() {
                 <Label htmlFor="signup-branch" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   Branch Assignment <span className="text-rose-500">*</span>
                 </Label>
-                <Select value={signupBranch} onValueChange={setSignupBranch} disabled={loadingModalData}>
+                <Select
+                  value={signupBranch}
+                  onValueChange={(val) => {
+                    setSignupBranch(val);
+                    if (isModalMainCompany && val.toUpperCase() !== "HQ") {
+                      setSignupDepartment("");
+                    }
+                  }}
+                  disabled={loadingModalData}
+                >
                   <SelectTrigger className="h-11 px-4 rounded-xl border border-input bg-background/50 text-xs font-bold shadow-xs">
                     <SelectValue placeholder={loadingModalData ? "Loading branches..." : "Select Branch"} />
                   </SelectTrigger>
@@ -2481,9 +2506,9 @@ export default function Employees() {
               {/* Department */}
               <div className="space-y-1.5 col-span-1">
                 <Label htmlFor="signup-department" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
-                  Department {modalDepartments.length > 0 && <span className="text-slate-400 font-normal normal-case">(Optional)</span>}
+                  Department {modalDepartments.length > 0 && !isModalNonHqBranch && <span className="text-slate-400 font-normal normal-case">(Optional)</span>}
                 </Label>
-                {modalDepartments.length > 0 ? (
+                {modalDepartments.length > 0 && !isModalNonHqBranch ? (
                   <Select value={signupDepartment} onValueChange={setSignupDepartment} disabled={loadingModalData}>
                     <SelectTrigger className="h-11 px-4 rounded-xl border border-input bg-background/50 text-xs font-bold shadow-xs">
                       <SelectValue placeholder="Select Department" />
@@ -2505,7 +2530,9 @@ export default function Employees() {
                 ) : (
                   <div className="h-11 px-4 rounded-xl border border-input/60 bg-muted/40 flex items-center justify-between text-xs font-bold text-muted-foreground cursor-not-allowed select-none">
                     <span>No Department</span>
-                    <span className="text-[9px] uppercase font-bold text-muted-foreground/60 tracking-wider">Single Branch Entity</span>
+                    <span className="text-[9px] uppercase font-bold text-muted-foreground/60 tracking-wider">
+                      {isModalNonHqBranch ? "HQ Only" : "Single Branch Entity"}
+                    </span>
                   </div>
                 )}
               </div>

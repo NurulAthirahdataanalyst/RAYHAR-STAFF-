@@ -47,13 +47,15 @@ export const normalizeRole = (rawRole?: string, rawScope?: string, copiedFromRol
   if (r.includes('branch officer') || r.includes('branch_officer')) return 'branch_officer';
   if (r.includes('finance manager') || r.includes('operation manager') || r.includes('operations manager') || r.includes('operation_manager') || c.includes('operation manager')) return 'operation_manager';
   if (r.includes('head of department') || r.includes('hod') || r.includes('head_of_department') || c.includes('head of department') || c === 'hod') return 'head_of_department';
-  if (r.includes('employee') || r.includes('staff') || r.includes('driver') || r === 'user' || c === 'employee') return 'employee';
 
+  // Prioritize explicit RBAC scope boundary before generic name fallback (e.g. custom role "Employee - testing" with "Branch Data Only" scope)
   if (s.includes('department')) return 'head_of_department';
   if (s.includes('branch')) return 'branch_leader';
-  if (s.includes('own') || s.includes('self')) return 'employee';
   if (s.includes('company')) return 'operation_manager';
   if (s.includes('parent') || s.includes('group')) return 'managing_director';
+
+  if (r.includes('employee') || r.includes('staff') || r.includes('driver') || r === 'user' || c === 'employee') return 'employee';
+  if (s.includes('own') || s.includes('self')) return 'employee';
 
   return r || "employee";
 };
