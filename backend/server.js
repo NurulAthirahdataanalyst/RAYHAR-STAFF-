@@ -1269,7 +1269,7 @@ async function ensureRoleCopyColumns() {
 }
 
 function getAttendanceTrackedProfileSql(alias = "p") {
-  const a = alias ? `${alias}.` : "";
+  const a = alias ? `${alias}.` : "profiles.";
   return `AND COALESCE(${a}attendance_exempt, FALSE) = FALSE AND NOT EXISTS (
     SELECT 1 FROM roles r_ex
     WHERE COALESCE(r_ex.attendance_exempt, FALSE) = TRUE
