@@ -2138,14 +2138,14 @@ export default function Attendance() {
                     <button
                       onClick={handleAttendanceAction}
                       disabled={loading || (attendanceStatus && !attendanceStatus.clockInAllowed && !activeSession)}
-                      className={`relative w-28 h-28 sm:w-36 sm:h-36 md:w-38 md:h-38 rounded-full flex flex-col items-center justify-center gap-1 sm:gap-1.5 transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.96] shadow-2xl focus:outline-none focus:ring-4 focus:ring-offset-4 dark:focus:ring-offset-card touch-target ${
+                      className={`relative w-28 h-28 sm:w-36 sm:h-36 md:w-38 md:h-38 rounded-full flex flex-col items-center justify-center gap-1 sm:gap-1.5 p-2.5 overflow-hidden transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.96] shadow-2xl focus:outline-none focus:ring-4 focus:ring-offset-4 dark:focus:ring-offset-card touch-target ${
                         activeSession
                         ? "bg-card dark:bg-card border-[3px] border-emerald-500 focus:ring-emerald-200 dark:focus:ring-emerald-800 text-emerald-600 dark:text-emerald-400 shadow-emerald-500/20"
                         : attendanceStatus && !attendanceStatus.clockInAllowed
                         ? "bg-purple-100 dark:bg-purple-950/60 border-[3px] border-purple-500 text-purple-600 dark:text-purple-400 shadow-purple-500/10 cursor-not-allowed"
                         : "bg-gradient-to-tr from-[#5e0080] via-[#942392] to-purple-500 focus:ring-purple-200 dark:focus:ring-purple-800 text-white shadow-purple-500/40"
                         }`}
-                      aria-label={activeSession ? "Clock out - End shift" : (attendanceStatus && !attendanceStatus.clockInAllowed) ? "Company Leave - Clock-in disabled" : "Clock in - Start shift"}
+                      aria-label={activeSession ? "Clock out - End shift" : (attendanceStatus && !attendanceStatus.clockInAllowed) ? (attendanceStatus.type === "ATTENDANCE_EXEMPT" ? "Attendance Exempt - No clock-in required" : "Company Leave - Clock-in disabled") : "Clock in - Start shift"}
                     >
                       {loading ? (
                         <Loader2 className={`animate-spin w-6 h-6 sm:w-8 sm:h-8 ${activeSession ? "text-emerald-500" : "text-white"}`} />
@@ -2155,12 +2155,24 @@ export default function Attendance() {
                           <span className="font-semibold tracking-widest text-xs sm:text-sm md:text-base">END SHIFT</span>
                         </>
                       ) : attendanceStatus && !attendanceStatus.clockInAllowed ? (
-                        <>
-                          <Sparkles className="w-6 h-6 sm:w-8 sm:h-8 text-purple-500 mb-0.5 animate-pulse" />
-                          <span className="font-bold tracking-widest text-[9px] sm:text-xs text-purple-700 dark:text-purple-400 text-center uppercase max-w-[85%] leading-tight break-words">
-                            {attendanceStatus.name || "Company Leave"}
-                          </span>
-                        </>
+                        attendanceStatus.type === "ATTENDANCE_EXEMPT" ? (
+                          <>
+                            <Sparkles className="w-5 h-5 sm:w-7 sm:h-7 text-purple-500 shrink-0 animate-pulse" />
+                            <span className="font-bold tracking-wider text-[10px] sm:text-xs text-purple-700 dark:text-purple-400 text-center uppercase leading-tight">
+                              EXEMPT
+                            </span>
+                            <span className="font-medium text-[8px] sm:text-[10px] text-purple-600/90 dark:text-purple-400/80 text-center leading-tight max-w-[85%]">
+                              No Clock-In
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-5 h-5 sm:w-7 sm:h-7 text-purple-500 shrink-0 animate-pulse" />
+                            <span className="font-bold tracking-wide text-[9px] sm:text-[11px] text-purple-700 dark:text-purple-400 text-center uppercase max-w-[86%] leading-tight line-clamp-2 break-words">
+                              {attendanceStatus.name || "Company Leave"}
+                            </span>
+                          </>
+                        )
                       ) : (
                         <>
                           <Hand className="w-6 h-6 sm:w-8 sm:h-8 text-white/90 drop-shadow-md mb-0.5 animate-bounce" style={{ animationDuration: '2s' }} />

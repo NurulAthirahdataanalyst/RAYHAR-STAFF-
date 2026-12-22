@@ -2522,9 +2522,9 @@ function getEffectiveAnnualEntitlementSql(profileAlias = "p", targetYearSql = "E
     '[{"min_years":0,"max_years":2,"days":8},{"min_years":2,"max_years":5,"days":12},{"min_years":5,"max_years":null,"days":16}]'
   );
   return `(CASE
-    WHEN ${p}.join_date IS NOT NULL AND ${dynamicAnnualTenure} IS NOT NULL THEN ${dynamicAnnualTenure}
     WHEN COALESCE(${p}.custom_leave_allocation, FALSE) = TRUE AND ${p}.annual_leave_entitlement IS NOT NULL
     THEN ${p}.annual_leave_entitlement
+    WHEN ${p}.join_date IS NOT NULL AND ${dynamicAnnualTenure} IS NOT NULL THEN ${dynamicAnnualTenure}
     ELSE COALESCE(
       (SELECT ls_a.default_entitlement_days FROM leave_settings ls_a WHERE ls_a.company_id = ${getEffectiveCompanyIdSql(p)} AND ls_a.leave_type = 'Annual Leave' LIMIT 1),
       ${p}.annual_leave_entitlement,
@@ -2543,9 +2543,9 @@ function getEffectiveMedicalEntitlementSql(profileAlias = "p", targetYearSql = "
     '[{"min_years":0,"max_years":2,"days":14},{"min_years":2,"max_years":5,"days":18},{"min_years":5,"max_years":null,"days":22}]'
   );
   return `(CASE
-    WHEN ${p}.join_date IS NOT NULL AND ${dynamicMedicalTenure} IS NOT NULL THEN ${dynamicMedicalTenure}
     WHEN COALESCE(${p}.custom_leave_allocation, FALSE) = TRUE AND ${p}.medical_leave_entitlement IS NOT NULL
     THEN ${p}.medical_leave_entitlement
+    WHEN ${p}.join_date IS NOT NULL AND ${dynamicMedicalTenure} IS NOT NULL THEN ${dynamicMedicalTenure}
     ELSE COALESCE(
       (SELECT ls_m.default_entitlement_days FROM leave_settings ls_m WHERE ls_m.company_id = ${getEffectiveCompanyIdSql(p)} AND ls_m.leave_type = 'Sick Leave' LIMIT 1),
       ${p}.medical_leave_entitlement,
