@@ -488,7 +488,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
             
             <div className="flex items-center gap-3 sm:gap-4 relative z-10 ml-auto shrink-0">
-              <CompanySwitcher variant="header" />
+              <CompanySwitcher variant="header" hideWhenStatic />
               <button 
                 onClick={handleRefresh} 
                 disabled={isRefreshing}

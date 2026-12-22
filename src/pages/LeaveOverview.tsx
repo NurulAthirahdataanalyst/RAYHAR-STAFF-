@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -377,16 +378,26 @@ export default function LeaveOverview() {
     };
   }, [userId, userName, activeCompany?.id]);
 
-  const [currentBalances, setCurrentBalances] = useState({ 
-    "Annual & Emergency Leave": 14, 
-    "Sick Leave (MC)": 14, 
+  const [currentBalances, setCurrentBalances] = useState<{
+    "Annual & Emergency Leave": number | null;
+    "Sick Leave (MC)": number | null;
+    "Replacement Leave": number;
+    "Unpaid Leave": number;
+  }>({ 
+    "Annual & Emergency Leave": null, 
+    "Sick Leave (MC)": null, 
     "Replacement Leave": 0, 
     "Unpaid Leave": 0 
   });
+  const [balancesLoading, setBalancesLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId) {
+      setBalancesLoading(false);
+      return;
+    }
     let cancelled = false;
+    setBalancesLoading(true);
     const targetYear = parseInt(selectedYear, 10) || new Date().getFullYear();
     const fetchYearBalance = async () => {
       try {
@@ -417,6 +428,10 @@ export default function LeaveOverview() {
         }
       } catch (err) {
         console.error("Failed to fetch year leave balances:", err);
+      } finally {
+        if (!cancelled) {
+          setBalancesLoading(false);
+        }
       }
     };
     void fetchYearBalance();
@@ -519,38 +534,55 @@ export default function LeaveOverview() {
               </div>
               
               <div className="flex flex-col flex-1 gap-2">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-xl sm:text-2xl font-black text-foreground">{formatLeaveDays(item.used)}</span>
-                  <span className="text-[9px] sm:text-[10px] font-bold text-foreground uppercase">
-                    {isNoEntitlement
-                      ? "Days Taken"
-                      : `/ ${formatLeaveDays(item.total || 0)} DAYS`}
-                  </span>
-                </div>
-                
-                <div className="space-y-1">
-                  <div className="h-1 overflow-hidden rounded-full bg-[#942392]/10">
-                    <div
-                      className="h-full rounded-full bg-[#942392] transition-all duration-1000 ease-out"
-                      style={{
-                        width: isNoEntitlement
-                          ? (item.used > 0 ? "100%" : "0%")
-                          : (item.total ? `${Math.min((item.used / item.total) * 100, 100)}%` : (item.used > 0 ? "100%" : "0%")),
-                      }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between pt-1">
-                    {!isNoEntitlement && item.total > 0 ? (
-                      <p className="text-[7px] font-bold text-foreground text-right uppercase tracking-widest w-full">
-                        {formatLeaveDays(Math.max(item.total - item.used, 0))} DAYS REMAINING
-                      </p>
-                    ) : isNoEntitlement ? (
-                      <p className="text-[7px] font-bold text-foreground uppercase tracking-widest text-right w-full">
-                        {item.applications} Application{item.applications !== 1 ? 's' : ''}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
+                {!isNoEntitlement && (balancesLoading || item.total === null) ? (
+                  <>
+                    <div className="flex items-baseline gap-1.5">
+                      <Skeleton className="h-7 w-10 rounded-md" />
+                      <Skeleton className="h-3.5 w-16 rounded-md" />
+                    </div>
+                    <div className="space-y-1">
+                      <Skeleton className="h-1 w-full rounded-full" />
+                      <div className="flex justify-end pt-1">
+                        <Skeleton className="h-2.5 w-24 rounded" />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-xl sm:text-2xl font-black text-foreground">{formatLeaveDays(item.used)}</span>
+                      <span className="text-[9px] sm:text-[10px] font-bold text-foreground uppercase">
+                        {isNoEntitlement
+                          ? "Days Taken"
+                          : `/ ${formatLeaveDays(item.total || 0)} DAYS`}
+                      </span>
+                    </div>
+                    
+                    <div className="space-y-1">
+                      <div className="h-1 overflow-hidden rounded-full bg-[#942392]/10">
+                        <div
+                          className="h-full rounded-full bg-[#942392] transition-all duration-1000 ease-out"
+                          style={{
+                            width: isNoEntitlement
+                              ? (item.used > 0 ? "100%" : "0%")
+                              : (item.total ? `${Math.min((item.used / item.total) * 100, 100)}%` : (item.used > 0 ? "100%" : "0%")),
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between pt-1">
+                        {!isNoEntitlement && item.total !== null && item.total > 0 ? (
+                          <p className="text-[7px] font-bold text-foreground text-right uppercase tracking-widest w-full">
+                            {formatLeaveDays(Math.max(item.total - item.used, 0))} DAYS REMAINING
+                          </p>
+                        ) : isNoEntitlement ? (
+                          <p className="text-[7px] font-bold text-foreground uppercase tracking-widest text-right w-full">
+                            {item.applications} Application{item.applications !== 1 ? 's' : ''}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  </>
+                )}
                 
                   <div className="pt-1 mt-auto">
                     <div className="flex flex-col gap-0.5">

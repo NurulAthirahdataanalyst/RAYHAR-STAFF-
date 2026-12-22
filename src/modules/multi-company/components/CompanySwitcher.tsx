@@ -28,11 +28,13 @@ import { resolveCompanyLogoUrl } from '../utils/companyLogo';
 interface CompanySwitcherProps {
   variant?: 'header' | 'default';
   className?: string;
+  hideWhenStatic?: boolean;
 }
 
 export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({ 
   variant = 'header',
-  className = ''
+  className = '',
+  hideWhenStatic = false,
 }) => {
   const { activeCompany, companies, setActiveCompanyId, isParentGroupAdmin, userActiveRole, userCompanies, loading: companyLoading } = useCompany();
   const { user } = useAuth();
@@ -209,6 +211,9 @@ export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({
 
   // If role does not have authorization scope for Parent Group Data, render static indicator without switching capability
   if (!canSwitchCompany) {
+    if (hideWhenStatic) {
+      return null;
+    }
     return (
       <div
         className={
