@@ -34,6 +34,7 @@ import {
   calculateTotalRestMinutes,
   calculateTotalWorkingHoursFormatted,
   formatDurationHHMM,
+  formatRestDuration,
   parseTimeToMinutes
 } from "@/utils/workingHoursCalculator";
 import { downloadXlsxFile } from "@/utils/xlsxExport";
@@ -181,13 +182,13 @@ export default function Attendance() {
   // Derived stats from historyLogs
   const [stats, setStats] = useState({
     totalHoursToday: "0",
-    todayRest: "00:00",
+    todayRest: "0 minutes",
     todayRestMinutes: 0,
     totalHoursWeek: "0",
     totalHoursMonth: "0",
     overtimeMonth: "0",
     productiveHours: "0",
-    breakHours: "0",
+    breakHours: "0 minutes",
   });
   const [selectedDate, setSelectedDate] = useState(() => {
     const d = new Date();
@@ -776,19 +777,19 @@ export default function Attendance() {
       return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
     };
 
-    // Break Hours = sum of daily Rest across the month (with 60 Min assumed for single-session full days)
+    // Break Hours = sum of measured daily Rest across the month (Clock Out -> next Clock In)
     const { totalBreakMins, todayRestMins } = calculateMonthlyBreakMinutes(historyLogs, activeSession, today);
     const productiveMins = Math.max(0, totalMonthMins - totalBreakMins);
 
     setStats({
       totalHoursToday: formatMins(totalTodayMins),
-      todayRest: formatMins(todayRestMins),
+      todayRest: formatRestDuration(todayRestMins),
       todayRestMinutes: todayRestMins,
       totalHoursWeek: formatMins(totalWeekMins),
       totalHoursMonth: formatMins(totalMonthMins),
       overtimeMonth: "00:00", // OT not functional yet
       productiveHours: formatMins(productiveMins),
-      breakHours: formatMins(totalBreakMins)
+      breakHours: formatRestDuration(totalBreakMins)
     });
   }, [historyLogs, activeSession]);
 
@@ -1946,6 +1947,51 @@ export default function Attendance() {
       return String(log.date || '').slice(0, 10) === String(selectedDate || '').slice(0, 10);
     });
 
+  // Compute chronological daily Rest Time per date from all logs + active session
+  const dailyRestByDate = useMemo(() => {
+    const map = new Map<string, any[]>();
+    historyLogs.forEach((l: any) => {
+      if (!l) return;
+      const dKey = String(l.date || '').slice(0, 10);
+      if (!dKey) return;
+      if (!map.has(dKey)) map.set(dKey, []);
+      map.get(dKey)!.push(l);
+    });
+    if (activeSession && (activeSession.clock_in || activeSession.time_in)) {
+      const aDate = activeSession.date
+        ? String(activeSession.date).slice(0, 10)
+        : new Date(activeSession.clock_in).toLocaleDateString('en-CA');
+      if (aDate) {
+        const list = [...(map.get(aDate) || [])];
+        const idx = list.findIndex(
+          (l: any) =>
+            (l.attendance_id && activeSession.attendance_id && l.attendance_id === activeSession.attendance_id) ||
+            (l.id && activeSession.id && l.id === activeSession.id)
+        );
+        if (idx >= 0) list[idx] = { ...list[idx], ...activeSession };
+        else list.push(activeSession);
+        map.set(aDate, list);
+      }
+    }
+    const result = new Map<string, string>();
+    map.forEach((dayLogs, dKey) => {
+      const sessions: any[] = [];
+      dayLogs.forEach((l) => {
+        if (Array.isArray(l.sessions) && l.sessions.length > 0) {
+          sessions.push(...l.sessions);
+        } else if (l.clock_in || l.time_in) {
+          sessions.push(l);
+        }
+      });
+      if (sessions.length > 0) {
+        result.set(dKey, calculateTotalRestMinutes({ sessions }));
+      } else {
+        result.set(dKey, '--');
+      }
+    });
+    return result;
+  }, [historyLogs, activeSession]);
+
   // Pagination calculations
   const totalRows = displayedLogs.length;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
@@ -2448,8 +2494,8 @@ export default function Attendance() {
               {isStatsLoading ? (
                 <Skeleton className="h-7 w-20 my-0.5" />
               ) : (
-                <div className="text-xl sm:text-2xl font-black text-foreground font-mono" title={stats.todayRestMinutes > 0 ? `${stats.todayRestMinutes} Min` : undefined}>
-                  {stats.todayRest} <span className="text-xs text-foreground">hrs</span>
+                <div className="text-lg sm:text-xl font-black text-foreground font-mono text-center" title={stats.todayRestMinutes > 0 ? `${stats.todayRestMinutes} minutes` : undefined}>
+                  {stats.todayRest}
                 </div>
               )}
               <div className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-widest mt-1">
@@ -2534,7 +2580,7 @@ export default function Attendance() {
                 {isStatsLoading ? (
                   <Skeleton className="h-5 w-20 mt-0.5" />
                 ) : (
-                  <span className="text-sm font-semibold font-mono">{stats.breakHours} hrs</span>
+                  <span className="text-sm font-semibold font-mono">{stats.breakHours}</span>
                 )}
               </div>
               <div className="flex flex-col gap-1">
@@ -2827,7 +2873,8 @@ export default function Attendance() {
                     <TableHead>Status</TableHead>
                     <TableHead>Late</TableHead>
                     <TableHead>Distance</TableHead>
-                    <TableHead className="text-right pr-6">Working Hours</TableHead>
+                    <TableHead className="text-right">Working Hours</TableHead>
+                    <TableHead className="text-right pr-6">Rest Time</TableHead>
                     {attendanceMode === 'multi' && (
                       <TableHead>Branch</TableHead>
                     )}
@@ -2843,6 +2890,7 @@ export default function Attendance() {
                       <TableCell><Skeleton className="h-5 w-28 rounded-full" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-12" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-14" /></TableCell>
+                      <TableCell className="text-right"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
                       <TableCell className="text-right pr-6"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
                       {attendanceMode === 'multi' && (
                         <TableCell><Skeleton className="h-5 w-16 rounded-md" /></TableCell>
@@ -2851,7 +2899,7 @@ export default function Attendance() {
                   ))
                 ) : displayedLogs.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={attendanceMode === 'multi' ? 8 : 7} className="py-12 text-center">
+                    <TableCell colSpan={attendanceMode === 'multi' ? 9 : 8} className="py-12 text-center">
                        <Clock className="w-8 h-8 opacity-20 mx-auto mb-2" />
                        <p className="text-sm font-medium text-foreground">No logs found</p>
                     </TableCell>
@@ -2974,7 +3022,7 @@ export default function Attendance() {
                             : log.late}
                         </TableCell>
                         <TableCell className="font-medium text-foreground">{log.distance ? `${log.distance} m` : "--"}</TableCell>
-                        <TableCell className={`font-bold text-right pr-6 ${
+                        <TableCell className={`font-bold text-right ${
                           ["Absent (Rejected)", "Absent (Expired)", "Rejected", "Expired", "Pending Verification"].includes(String(log.status || "")) ||
                           ["Rejected", "Expired", "Pending Verification"].includes(String(log.verification_status || "")) ||
                           (!log.duration && !log.working_hours) ||
@@ -2986,6 +3034,12 @@ export default function Attendance() {
                           ["Rejected", "Expired", "Pending Verification"].includes(String(log.verification_status || ""))
                             ? "--"
                             : (log.duration || log.working_hours || "--")}
+                        </TableCell>
+                        <TableCell className="font-medium text-right pr-6 whitespace-nowrap text-blue-600 dark:text-blue-400">
+                          {["Absent", "Absent (Rejected)", "Absent (Expired)", "Rejected", "Expired", "Pending Verification", "Weekend", "Rest Day", "Holiday", "Leave", "On Leave", "Approved Leave", "Company Leave"].includes(String(log.status || "")) ||
+                          ["Rejected", "Expired", "Pending Verification"].includes(String(log.verification_status || ""))
+                            ? "--"
+                            : (dailyRestByDate.get(String(log.date || '').slice(0, 10)) ?? calculateTotalRestMinutes(log))}
                         </TableCell>
                         {attendanceMode === 'multi' && (
                           <TableCell className="font-medium whitespace-nowrap">

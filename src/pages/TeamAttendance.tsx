@@ -21,7 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { MonthPicker } from "@/components/shared/MonthPicker";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { Calendar as CalendarWidget } from "@/components/ui/calendar";
-import { calculateTotalWorkingHoursFormatted } from "@/utils/workingHoursCalculator";
+import { calculateTotalRestMinutes, calculateTotalWorkingHoursFormatted } from "@/utils/workingHoursCalculator";
 
 export default function TeamAttendance() {
   const { role, userId, userBranch, userDepartment, scopeType } = useRole();
@@ -319,10 +319,11 @@ export default function TeamAttendance() {
       const effectiveTimeOut = latestWithOut?.time_out || att?.time_out || "--";
 
       let workingHours = "--";
+      let restTime = "--";
       if (att && att.clock_in) {
-        workingHours = calculateTotalWorkingHoursFormatted({
-          sessions: userAtts.map(a => ({ clock_in: a.clock_in, clock_out: a.clock_out, time_in: a.time_in, time_out: a.time_out }))
-        });
+        const daySessions = userAtts.map(a => ({ clock_in: a.clock_in, clock_out: a.clock_out, time_in: a.time_in, time_out: a.time_out }));
+        workingHours = calculateTotalWorkingHoursFormatted({ sessions: daySessions });
+        restTime = calculateTotalRestMinutes({ sessions: daySessions });
       }
       
       let isAttLate = false;
@@ -371,6 +372,7 @@ export default function TeamAttendance() {
         punctualityStatus,
         late: lateLabel,
         workingHours,
+        restTime,
         date: selectedDate,
         clock_in_location: att?.clock_in_location || att?.location || null,
         latitude: att?.latitude ?? att?.clock_in_latitude ?? att?.lat ?? null,
@@ -384,8 +386,10 @@ export default function TeamAttendance() {
       const emp = employees.find(e => e.user_id === att.user_id) || {};
       
       let workingHours = "--";
+      let restTime = "--";
       if (att && att.clock_in) {
         workingHours = calculateTotalWorkingHoursFormatted(att);
+        restTime = calculateTotalRestMinutes(att);
       }
 
       let isAttLate = att.is_late || att.status === "Present (Late)" || (att.late_minutes && att.late_minutes > 0);
@@ -420,6 +424,7 @@ export default function TeamAttendance() {
         punctualityStatus,
         late: lateLabel,
         workingHours,
+        restTime,
         date: att.date,
         clock_in_location: att.clock_in_location || att.location || null,
         latitude: att.latitude ?? att.clock_in_latitude ?? att.lat ?? null,
@@ -633,6 +638,7 @@ export default function TeamAttendance() {
                       <TableHead>Clock In</TableHead>
                       <TableHead>Clock Out</TableHead>
                       <TableHead>Working Hours</TableHead>
+                      <TableHead>Rest Time</TableHead>
                       <TableHead>Coordinate (Latitude&Longitude)</TableHead>
                       <TableHead>Distance</TableHead>
                       <TableHead>Location Status</TableHead>
@@ -641,7 +647,7 @@ export default function TeamAttendance() {
                 <TableBody>
                   {paginatedList.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={11} className="text-center py-8 text-foreground">
+                      <TableCell colSpan={12} className="text-center py-8 text-foreground">
                         No team members found.
                       </TableCell>
                     </TableRow>
@@ -694,6 +700,7 @@ export default function TeamAttendance() {
                           <TableCell>{emp.time_in || "-"}</TableCell>
                           <TableCell>{emp.time_out || "-"}</TableCell>
                           <TableCell className="font-medium text-gray-700">{emp.workingHours}</TableCell>
+                          <TableCell className="font-medium whitespace-nowrap text-blue-600 dark:text-blue-400">{emp.restTime || "--"}</TableCell>
                   <TableCell className="font-mono text-sm">
                     {emp.latitude && emp.longitude && !isNaN(Number(emp.latitude)) && Number(emp.latitude) !== 0 
                       ? `${Number(emp.latitude).toFixed(6)}, ${Number(emp.longitude).toFixed(6)}` 

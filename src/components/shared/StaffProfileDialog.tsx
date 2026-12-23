@@ -11,6 +11,7 @@ import { YearPopover } from '@/components/shared/YearPopover';
 import { ApprovalHistoryTimeline, LeaveStatusDecisionBy } from "@/components/leave/ApprovalHistoryTimeline";
 import { LeaveFormPrintSheet } from "@/components/leave/LeaveFormPrintSheet";
 import { formatLeavePdfTitle } from "@/utils/leaveFormat";
+import { calculateTotalRestMinutes } from "@/utils/workingHoursCalculator";
 import { useRole } from "@/contexts/RoleContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { logLeaveAllocationChanges } from "@/lib/entitlementHistory";
@@ -490,6 +491,28 @@ export function StaffProfileDialog({
     const hrs = Math.floor(totalMins / 60);
     const mins = totalMins % 60;
     return `${hrs} H ${String(mins).padStart(2, '0')} M`;
+  };
+
+  const getTotalRestTime = () => {
+    if (!attendanceSessions || attendanceSessions.length === 0) {
+      return "0 minutes";
+    }
+    const normalized = attendanceSessions
+      .map((sess, idx) => {
+        const sessIn = sess.clock_in_time_24 || sess.clock_in_time_12 || sess.clock_in;
+        const sessOut = sess.clock_out_time_24 || sess.clock_out_time_12 || sess.clock_out;
+        const inVal = idx === currentSessionIdx
+          ? (sess.has_recorded_clock_in ? (sessIn || editClockIn) : (editClockIn || sessIn))
+          : sessIn;
+        const outVal = idx === currentSessionIdx
+          ? (sess.has_recorded_clock_out ? (sessOut || editClockOut) : (editClockOut || sessOut))
+          : sessOut;
+        return { clock_in: inVal, clock_out: outVal };
+      })
+      .filter((s) => s.clock_in && s.clock_in !== "--:--");
+
+    if (normalized.length === 0) return "0 minutes";
+    return calculateTotalRestMinutes({ sessions: normalized });
   };
 
   const fetchTodaySessions = async (uid: string) => {
@@ -1562,6 +1585,12 @@ export function StaffProfileDialog({
                                 <span className="text-[10px] font-black uppercase text-foreground">Working Hours</span>
                                 <span className="font-mono font-black text-[#942392]">
                                   {todayStats?.workingHours || "0 H 00 M"}
+                                </span>
+                              </div>
+                              <div className="analytics-stat-pill flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
+                                <span className="text-[10px] font-black uppercase text-foreground">Rest Time</span>
+                                <span className="font-mono font-black text-blue-600 dark:text-blue-400">
+                                  {todayStats?.restTime || (attendanceSessions.length > 0 ? getTotalRestTime() : "0 minutes")}
                                 </span>
                               </div>
                               <div className="analytics-stat-pill flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/40 rounded-xl">
@@ -3692,7 +3721,7 @@ export function StaffProfileDialog({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {/* 5. SESSION WORKING HOURS */}
                   <div className="p-3.5 bg-purple-50/70 dark:bg-purple-950/30 rounded-2xl border border-purple-200 dark:border-purple-800/60 flex items-center justify-between">
                     <div>
@@ -3713,7 +3742,7 @@ export function StaffProfileDialog({
                     </span>
                   </div>
 
-                  {/* 6. TOTAL WORKING HOURS (BOTTOM OF PAGE) */}
+                  {/* 6. TOTAL WORKING HOURS */}
                   <div className="p-3.5 bg-gradient-to-r from-purple-50 via-purple-100/60 to-pink-50 dark:from-purple-950/40 dark:to-pink-950/30 rounded-2xl border border-[#942392]/30 flex items-center justify-between">
                     <div>
                       <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">
@@ -3725,6 +3754,21 @@ export function StaffProfileDialog({
                     </div>
                     <span className="font-mono font-black text-sm text-[#942392]">
                       {getTotalWorkingHours()}
+                    </span>
+                  </div>
+
+                  {/* 7. TOTAL REST TIME */}
+                  <div className="p-3.5 bg-blue-50/70 dark:bg-blue-950/30 rounded-2xl border border-blue-200 dark:border-blue-800/60 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white block">
+                        TOTAL REST TIME
+                      </span>
+                      <span className="text-[9px] font-bold text-muted-foreground">
+                        Between sessions today
+                      </span>
+                    </div>
+                    <span className="font-mono font-black text-sm text-blue-600 dark:text-blue-400">
+                      {getTotalRestTime()}
                     </span>
                   </div>
                 </div>

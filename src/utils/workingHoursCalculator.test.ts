@@ -5,6 +5,7 @@ import {
   calculateTotalRestMinutes,
   calculateDailyRestMinutesValue,
   calculateMonthlyBreakMinutes,
+  formatRestDuration,
   calculateStatusClockIn,
   calculateStatusClockOut,
   calculateDayStatus,
@@ -113,10 +114,29 @@ describe('workingHoursCalculator', () => {
 
       // Rest: 2:00 PM - 1:15 PM = 45 Min
       const rest = calculateTotalRestMinutes({ sessions });
-      expect(rest).toBe('45 Min');
+      expect(rest).toBe('45 minutes');
     });
 
-    it('Three sessions: 8:20 AM - 12:00 PM, 12:45 PM - 3:00 PM, 3:30 PM - 5:30 PM', () => {
+    it('Example 1: Two sessions (8:50 AM - 1:00 PM, 1:57 PM - 5:50 PM) -> 57 minutes', () => {
+      const sessions = [
+        { clock_in: '8:50 AM', clock_out: '1:00 PM' },
+        { clock_in: '1:57 PM', clock_out: '5:50 PM' },
+      ];
+      expect(calculateDailyRestMinutesValue({ sessions })).toBe(57);
+      expect(calculateTotalRestMinutes({ sessions })).toBe('57 minutes');
+    });
+
+    it('Example 2: Three sessions (8:30-10:30, 10:45-1:00, 1:57-5:50) -> 72 minutes (1 hour 12 minutes)', () => {
+      const sessions = [
+        { clock_in: '8:30 AM', clock_out: '10:30 AM' },
+        { clock_in: '10:45 AM', clock_out: '1:00 PM' },
+        { clock_in: '1:57 PM', clock_out: '5:50 PM' },
+      ];
+      expect(calculateDailyRestMinutesValue({ sessions })).toBe(72);
+      expect(calculateTotalRestMinutes({ sessions })).toBe('1 hour 12 minutes');
+    });
+
+    it('Three sessions: 8:20 AM - 12:00 PM, 12:45 PM - 3:00 PM, 3:30 PM - 5:30 PM -> 1 hour 15 minutes', () => {
       const sessions = [
         { clock_in: '8:20 AM', clock_out: '12:00 PM' },
         { clock_in: '12:45 PM', clock_out: '3:00 PM' },
@@ -124,43 +144,75 @@ describe('workingHoursCalculator', () => {
       ];
       // Rest 1: 12:45 PM - 12:00 PM = 45 Min
       // Rest 2: 3:30 PM - 3:00 PM = 30 Min
-      // Total Rest = 75 Min
+      // Total Rest = 75 Min -> 1 hour 15 minutes
       const rest = calculateTotalRestMinutes({ sessions });
-      expect(rest).toBe('75 Min');
+      expect(rest).toBe('1 hour 15 minutes');
     });
 
-    it('Single session full working day (8:30 AM - 5:33 PM) assumes 60 Min rest', () => {
+    it('Unsorted sessions are ordered chronologically before calculating rest', () => {
+      const sessions = [
+        { clock_in: '1:57 PM', clock_out: '5:50 PM' },
+        { clock_in: '8:30 AM', clock_out: '10:30 AM' },
+        { clock_in: '10:45 AM', clock_out: '1:00 PM' },
+      ];
+      expect(calculateDailyRestMinutesValue({ sessions })).toBe(72);
+      expect(calculateTotalRestMinutes({ sessions })).toBe('1 hour 12 minutes');
+    });
+
+    it('Overlapping or negative gaps never produce negative rest time', () => {
+      const sessions = [
+        { clock_in: '8:30 AM', clock_out: '1:30 PM' },
+        { clock_in: '1:00 PM', clock_out: '5:30 PM' },
+      ];
+      expect(calculateDailyRestMinutesValue({ sessions })).toBe(0);
+      expect(calculateTotalRestMinutes({ sessions })).toBe('0 minutes');
+    });
+
+    it('formatRestDuration handles singular, plural, exact hours, and null', () => {
+      expect(formatRestDuration(null)).toBe('--');
+      expect(formatRestDuration(-5)).toBe('0 minutes');
+      expect(formatRestDuration(0)).toBe('0 minutes');
+      expect(formatRestDuration(1)).toBe('1 minute');
+      expect(formatRestDuration(57)).toBe('57 minutes');
+      expect(formatRestDuration(60)).toBe('1 hour');
+      expect(formatRestDuration(61)).toBe('1 hour 1 minute');
+      expect(formatRestDuration(92)).toBe('1 hour 32 minutes');
+      expect(formatRestDuration(120)).toBe('2 hours');
+      expect(formatRestDuration(135)).toBe('2 hours 15 minutes');
+    });
+
+    it('Single session working day (8:30 AM - 5:33 PM) has 0 minutes rest (no assumed 60 Min break)', () => {
       expect(
         calculateTotalRestMinutes({
           sessions: [{ clock_in: '8:30 AM', clock_out: '5:33 PM' }],
         })
-      ).toBe('60 Min');
+      ).toBe('0 minutes');
 
       expect(
         calculateTotalRestMinutes({
           clock_in: '8:30 AM',
           clock_out: '5:33 PM',
         })
-      ).toBe('60 Min');
+      ).toBe('0 minutes');
     });
 
-    it('Single session short/half-day or open session returns 0 Min rest', () => {
+    it('Single session short/half-day or open session returns 0 minutes rest', () => {
       expect(
         calculateTotalRestMinutes({
           sessions: [{ clock_in: '8:30 AM', clock_out: '1:00 PM' }],
         })
-      ).toBe('0 Min');
+      ).toBe('0 minutes');
 
       expect(
         calculateTotalRestMinutes({
           sessions: [{ clock_in: '8:30 AM', clock_out: null }],
         })
-      ).toBe('0 Min');
+      ).toBe('0 minutes');
     });
 
-    it('Monthly break aggregation sums daily rest and assumed 60 Min single-session breaks (60+62+46+48+50+59+60+60 = 445 Min)', () => {
+    it('Monthly break aggregation sums only measured multi-session rest gaps (0+62+46+48+50+0+0+59 = 265 Min)', () => {
       const logs = [
-        // Day 1: single session full day -> 60 Min
+        // Day 1: single session full day -> 0 Min
         { date: '2026-11-01', clock_in: '8:30 AM', clock_out: '5:33 PM', status: 'Present (On Time)' },
         // Day 2: two sessions -> 62 Min gap
         { date: '2026-11-02', clock_in: '8:30 AM', clock_out: '1:00 PM', status: 'Present (On Time)' },
@@ -177,9 +229,9 @@ describe('workingHoursCalculator', () => {
         // Weekend / Leave / Absent -> 0 Min
         { date: '2026-11-06', clock_in: null, clock_out: null, status: 'Weekend' },
         { date: '2026-11-07', clock_in: null, clock_out: null, status: 'Approved Leave', is_on_leave: true },
-        // Day 6: single session full day -> 60 Min
+        // Day 6: single session full day -> 0 Min
         { date: '2026-11-08', clock_in: '8:30 AM', clock_out: '5:30 PM', status: 'Present (On Time)' },
-        // Day 7: single session full day -> 60 Min
+        // Day 7: single session full day -> 0 Min
         { date: '2026-11-09', clock_in: '8:30 AM', clock_out: '5:30 PM', status: 'Present (On Time)' },
         // Day 8 (today): two sessions -> 59 Min gap (second session still active)
         { date: '2026-11-10', attendance_id: 101, clock_in: '8:30 AM', clock_out: '1:01 PM', status: 'Present (On Time)' },
@@ -192,9 +244,9 @@ describe('workingHoursCalculator', () => {
         '2026-11-10'
       );
 
-      expect(calculateDailyRestMinutesValue({ clock_in: '8:30 AM', clock_out: '5:33 PM' })).toBe(60);
+      expect(calculateDailyRestMinutesValue({ clock_in: '8:30 AM', clock_out: '5:33 PM' })).toBe(0);
       expect(todayRestMins).toBe(59);
-      expect(totalBreakMins).toBe(445); // 7h 25m
+      expect(totalBreakMins).toBe(265); // 4h 25m
     });
   });
 
@@ -315,7 +367,7 @@ describe('workingHoursCalculator', () => {
       expect(calculateStatusClockOut(outstationRec, '08:30')).toBe('Outstation');
       expect(calculateLateWorkingHour(outstationRec, '08:30')).toBe('15 Min');
       expect(calculateTotalWorkingHoursFormatted(outstationRec, '08:30')).toBe('08 H 00 M');
-      expect(calculateTotalRestMinutes(outstationRec)).toBe('45 Min');
+      expect(calculateTotalRestMinutes(outstationRec)).toBe('45 minutes');
     });
 
     it('buildXlsxBinary produces a valid ZIP/OpenXML .xlsx binary header', async () => {

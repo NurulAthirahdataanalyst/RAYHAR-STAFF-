@@ -688,17 +688,41 @@ function isAttendanceLate(clockInDateOrIso, companyId = null, targetDateStr = nu
 }
 
 /**
+ * Formats rest duration in minutes into human-readable text:
+ * - < 60 minutes  -> "0 minutes", "1 minute", "57 minutes"
+ * - >= 60 minutes -> "1 hour", "1 hour 12 minutes", "2 hours", "2 hours 15 minutes"
+ */
+function formatRestDuration(totalMins) {
+  if (totalMins === null || totalMins === undefined || !Number.isFinite(Number(totalMins))) {
+    return "--";
+  }
+  const safeMins = Math.max(0, Math.round(Number(totalMins)));
+  if (safeMins < 60) {
+    return `${safeMins} ${safeMins === 1 ? "minute" : "minutes"}`;
+  }
+  const hours = Math.floor(safeMins / 60);
+  const mins = safeMins % 60;
+  const hourLabel = `${hours} ${hours === 1 ? "hour" : "hours"}`;
+  if (mins === 0) return hourLabel;
+  const minLabel = `${mins} ${mins === 1 ? "minute" : "minutes"}`;
+  return `${hourLabel} ${minLabel}`;
+}
+
+/**
  * Calculates daily rest minutes from an employee's clock sessions on a single date.
- * - Multi-session days: sum of positive (Next Clock In - Previous Clock Out) gaps in minutes.
- * - Single-session completed full working days (span >= 6 hours / 360 mins): assumes 60 Min break.
+ * - Chronologically orders all valid confirmed sessions.
+ * - Sums positive (Next Clock In - Previous Clock Out) gaps in minutes.
+ * - Single-session days or trailing Clock Out without a subsequent Clock In yield 0 minutes.
+ * - Never returns a negative value.
  */
 function calculateDailyRestMinsFromClocks(clocks) {
   const MYT_OFFSET_MS = 8 * 60 * 60 * 1000;
+  const UNCONFIRMED_STATUSES = new Set(['Rejected', 'Expired', 'Pending Verification']);
   const valid = (Array.isArray(clocks) ? clocks : [])
-    .filter((c) => c && c.clock_in)
+    .filter((c) => c && c.clock_in && !UNCONFIRMED_STATUSES.has(String(c.verification_status || 'Approved')))
     .sort((a, b) => new Date(a.clock_in).getTime() - new Date(b.clock_in).getTime());
 
-  if (valid.length === 0) return 0;
+  if (valid.length <= 1) return 0;
 
   const toMytMins = (val) => {
     const d = new Date(val);
@@ -707,19 +731,16 @@ function calculateDailyRestMinsFromClocks(clocks) {
     return myt.getUTCHours() * 60 + myt.getUTCMinutes();
   };
 
-  if (valid.length === 1) {
-    if (!valid[0].clock_out) return 0;
-    const inM = toMytMins(valid[0].clock_in);
-    const outM = toMytMins(valid[0].clock_out);
-    if (inM !== null && outM !== null && outM - inM >= 360) {
-      return 60;
-    }
-    return 0;
-  }
-
   let totalRestMins = 0;
   for (let i = 0; i < valid.length - 1; i++) {
     if (valid[i].clock_out && valid[i + 1].clock_in) {
+      const outD = new Date(valid[i].clock_out);
+      const inD = new Date(valid[i + 1].clock_in);
+      if (!isNaN(outD.getTime()) && !isNaN(inD.getTime())) {
+        const gap = Math.floor((inD.getTime() - outD.getTime()) / 60000);
+        if (gap > 0) totalRestMins += gap;
+        continue;
+      }
       const outM = toMytMins(valid[i].clock_out);
       const inM = toMytMins(valid[i + 1].clock_in);
       if (outM !== null && inM !== null) {
@@ -728,7 +749,7 @@ function calculateDailyRestMinsFromClocks(clocks) {
       }
     }
   }
-  return totalRestMins;
+  return Math.max(0, totalRestMins);
 }
 
 async function getBranchZoneMap(companyId = null) {
@@ -15803,7 +15824,7 @@ app.get("/api/reports/monthly-attendance", async (req, res) => {
           const startMins = getLateCutoffForCompanyAndDate(empCompanyId, dateStr).startMins || 510;
           let lateWorkingHours = "0 Min";
           let workingHours = "--";
-          let restMinutes = "0 Min";
+          let restMinutes = "0 minutes";
           let totalActiveMins = 0;
 
           if (matchingClocks.length > 0 && matchingClocks[0].clock_in) {
@@ -15842,7 +15863,7 @@ app.get("/api/reports/monthly-attendance", async (req, res) => {
             workingHours = `${wH} H ${wM} M`;
 
             const totalRestMins = calculateDailyRestMinsFromClocks(matchingClocks);
-            restMinutes = `${totalRestMins} Min`;
+            restMinutes = formatRestDuration(totalRestMins);
           }
 
           const statusClockIn = isOutstation ? "Outstation" : (isLate ? "Present (Late)" : "Present (On Time)");
@@ -16124,7 +16145,7 @@ app.get("/api/reports/daily-attendance", async (req, res) => {
       const startMins = getLateCutoffForCompanyAndDate(empCompanyId, queryDate).startMins || 510;
       let lateWorkingHours = "--";
       let workingHours = "--";
-      let restMinutes = "0 Min";
+      let restMinutes = "0 minutes";
       let totalActiveMins = 0;
 
       if (primaryClockRow && primaryClockRow.clock_in) {
@@ -16163,7 +16184,7 @@ app.get("/api/reports/daily-attendance", async (req, res) => {
         workingHours = `${wH} H ${wM} M`;
 
         const totalRestMins = calculateDailyRestMinsFromClocks(clockRowsForUser);
-        restMinutes = `${totalRestMins} Min`;
+        restMinutes = formatRestDuration(totalRestMins);
       }
 
       const createRecord = (clockRow, idx = 0) => {
@@ -19389,9 +19410,9 @@ app.get("/api/reports/generator", async (req, res) => {
               const wM = String(totalActiveMins % 60).padStart(2, '0');
               const workingHoursFormatted = `${wH} H ${wM} M`;
 
-              // Rest Minutes (gaps between consecutive sessions, or 60 Min assumed for single-session full days)
+              // Rest Time (chronological sum of Clock Out -> next Clock In gaps)
               const totalRestMins = calculateDailyRestMinsFromClocks(matchingClocks);
-              const restMinutes = `${totalRestMins} Min`;
+              const restMinutes = formatRestDuration(totalRestMins);
 
               const sessions = matchingClocks.map(c => ({
                 clock_in: c.clock_in,

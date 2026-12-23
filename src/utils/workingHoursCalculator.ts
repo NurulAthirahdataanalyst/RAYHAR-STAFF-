@@ -591,9 +591,6 @@ export function calculateStatusClockOut(
   return totalMins >= CLOCK_OUT_THRESHOLD_MINUTES ? 'Clock Out' : 'Clocked Out Early';
 }
 
-const DEFAULT_SINGLE_SESSION_REST_MINUTES = 60;
-const FULL_DAY_SINGLE_SESSION_MIN_SPAN_MINUTES = 360;
-
 const NON_WORKING_REST_STATUSES = new Set([
   'Approved Leave',
   'Company Leave',
@@ -611,8 +608,49 @@ const NON_WORKING_REST_STATUSES = new Set([
   'Leave',
 ]);
 
+const UNCONFIRMED_REST_SESSION_STATUSES = new Set([
+  'Rejected',
+  'Expired',
+  'Pending Verification',
+  'Absent (Rejected)',
+  'Absent (Expired)',
+]);
+
 function hasValidClockValue(val: unknown): boolean {
-  return Boolean(val && val !== '-' && val !== 'N/A' && val !== '--');
+  return Boolean(val && val !== '-' && val !== 'N/A' && val !== '--' && val !== '--:--');
+}
+
+function getSessionTimestampMs(val: unknown): number | null {
+  if (!val) return null;
+  if (val instanceof Date) {
+    const t = val.getTime();
+    return Number.isNaN(t) ? null : t;
+  }
+  if (typeof val === 'string' && (val.includes('T') || /^\d{4}-\d{2}-\d{2}/.test(val.trim()))) {
+    const t = new Date(val).getTime();
+    return Number.isNaN(t) ? null : t;
+  }
+  return null;
+}
+
+/**
+ * Formats a rest duration in minutes into human-readable text:
+ * - null / invalid -> "--"
+ * - < 60 minutes  -> "0 minutes", "1 minute", "57 minutes"
+ * - >= 60 minutes -> "1 hour", "1 hour 12 minutes", "2 hours", "2 hours 15 minutes"
+ */
+export function formatRestDuration(totalMins: number | null): string {
+  if (totalMins === null || !Number.isFinite(totalMins)) return '--';
+  const safeMins = Math.max(0, Math.round(totalMins));
+  if (safeMins < 60) {
+    return `${safeMins} ${safeMins === 1 ? 'minute' : 'minutes'}`;
+  }
+  const hours = Math.floor(safeMins / 60);
+  const mins = safeMins % 60;
+  const hourLabel = `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  if (mins === 0) return hourLabel;
+  const minLabel = `${mins} ${mins === 1 ? 'minute' : 'minutes'}`;
+  return `${hourLabel} ${minLabel}`;
 }
 
 /**
@@ -620,10 +658,12 @@ function hasValidClockValue(val: unknown): boolean {
  * returning null for non-working / unclocked days (displayed as "--").
  *
  * Business Rules:
- * - Multi-session days: sum of (Next Clock In - Previous Clock Out) gaps in minutes.
- * - Single-session completed full working days (span >= 6 hours, e.g. 8:30 AM - 5:33 PM):
- *   assumes a 60 Min break.
- * - Single-session open/incomplete or short/half-day (< 6 hours): 0 Min.
+ * - Sessions are sorted chronologically by Clock In.
+ * - First Clock In and last Clock Out are ignored for rest calculation.
+ * - Every Clock Out followed by a subsequent Clock In creates a rest period:
+ *   duration = max(0, nextClockIn - currClockOut).
+ * - Single-session days (or any Clock Out with no subsequent Clock In) have 0 rest minutes.
+ * - Rest Time is never negative.
  */
 export function calculateDailyRestMinutesValue(recordOrSessions: any): number | null {
   if (recordOrSessions && typeof recordOrSessions === 'object' && !(recordOrSessions instanceof Date)) {
@@ -649,8 +689,22 @@ export function calculateDailyRestMinutesValue(recordOrSessions: any): number | 
     : [];
 
   let validSessions = rawSessions
-    .filter((s) => Boolean(s && hasValidClockValue(s.clock_in || s.time_in)))
+    .filter((s: any) => {
+      if (!s || !hasValidClockValue(s.clock_in || s.time_in)) return false;
+      if (
+        UNCONFIRMED_REST_SESSION_STATUSES.has(String(s.verification_status || '')) ||
+        UNCONFIRMED_REST_SESSION_STATUSES.has(String(s.status || ''))
+      ) {
+        return false;
+      }
+      return true;
+    })
     .sort((a, b) => {
+      const tsA = getSessionTimestampMs(a.clock_in);
+      const tsB = getSessionTimestampMs(b.clock_in);
+      if (tsA !== null && tsB !== null && tsA !== tsB) {
+        return tsA - tsB;
+      }
       const minA = parseTimeToMinutes(a.clock_in || a.time_in) ?? 0;
       const minB = parseTimeToMinutes(b.clock_in || b.time_in) ?? 0;
       return minA - minB;
@@ -671,21 +725,7 @@ export function calculateDailyRestMinutesValue(recordOrSessions: any): number | 
     ];
   }
 
-  if (validSessions.length === 1) {
-    const onlySession = validSessions[0];
-    const inVal = onlySession.clock_in || onlySession.time_in;
-    const outVal = onlySession.clock_out || onlySession.time_out;
-
-    if (!hasValidClockValue(outVal)) {
-      return 0;
-    }
-
-    const inMins = parseTimeToMinutes(inVal);
-    const outMins = parseTimeToMinutes(outVal);
-    if (inMins !== null && outMins !== null && outMins - inMins >= FULL_DAY_SINGLE_SESSION_MIN_SPAN_MINUTES) {
-      return DEFAULT_SINGLE_SESSION_REST_MINUTES;
-    }
-
+  if (validSessions.length <= 1) {
     return 0;
   }
 
@@ -694,6 +734,21 @@ export function calculateDailyRestMinutesValue(recordOrSessions: any): number | 
   for (let i = 0; i < validSessions.length - 1; i++) {
     const currOutVal = validSessions[i].clock_out || validSessions[i].time_out;
     const nextInVal = validSessions[i + 1].clock_in || validSessions[i + 1].time_in;
+
+    if (!hasValidClockValue(currOutVal) || !hasValidClockValue(nextInVal)) {
+      continue;
+    }
+
+    const outTs = getSessionTimestampMs(validSessions[i].clock_out);
+    const inTs = getSessionTimestampMs(validSessions[i + 1].clock_in);
+
+    if (outTs !== null && inTs !== null) {
+      const gapMins = Math.floor((inTs - outTs) / 60000);
+      if (gapMins > 0) {
+        totalRestMins += gapMins;
+      }
+      continue;
+    }
 
     const currOutMins = parseTimeToMinutes(currOutVal);
     const nextInMins = parseTimeToMinutes(nextInVal);
@@ -706,21 +761,16 @@ export function calculateDailyRestMinutesValue(recordOrSessions: any): number | 
     }
   }
 
-  return totalRestMins;
+  return Math.max(0, totalRestMins);
 }
 
 /**
- * Calculates Total Rest between all sessions within the same day.
- *
- * Business Rule:
- * - Multi-session days: Rest (Min) = Sum of (Next Clock In - Previous Clock Out)
- * - Single-session full working days (e.g. 8:30 AM - 5:33 PM): assumes 60 Min break.
- * - Display format: strictly total minutes followed by "Min" (e.g. "45 Min", "60 Min", "75 Min", "0 Min").
- * - Never displays hours format.
+ * Calculates Total Rest between all sessions within the same day and formats it
+ * in human-readable form (e.g. "0 minutes", "57 minutes", "1 hour 12 minutes", or "--").
  */
 export function calculateTotalRestMinutes(recordOrSessions: any): string {
   const totalRestMins = calculateDailyRestMinutesValue(recordOrSessions);
-  return totalRestMins === null ? '--' : `${totalRestMins} Min`;
+  return formatRestDuration(totalRestMins);
 }
 
 /**
