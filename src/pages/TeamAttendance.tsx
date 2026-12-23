@@ -1,4 +1,5 @@
 import { useRole } from "@/contexts/RoleContext";
+import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
 import { useState, useEffect, useRef } from "react";
 import { TableScrollTopButton } from "@/components/shared/TableScrollTopButton";
 import { createPortal } from "react-dom";
@@ -23,7 +24,8 @@ import { Calendar as CalendarWidget } from "@/components/ui/calendar";
 import { calculateTotalWorkingHoursFormatted } from "@/utils/workingHoursCalculator";
 
 export default function TeamAttendance() {
-  const { role, userBranch, userDepartment, scopeType } = useRole();
+  const { role, userId, userBranch, userDepartment, scopeType } = useRole();
+  const { activeCompany } = useCompany();
   const [loading, setLoading] = useState(true);
   const [employees, setEmployees] = useState<any[]>([]);
   const [attendanceData, setAttendanceData] = useState<any[]>([]);
@@ -174,9 +176,12 @@ export default function TeamAttendance() {
       try {
         // Fetch employees for this manager
         const empParams = new URLSearchParams({
+          userId: userId || "",
           role: role || "",
           branch: userBranch || "",
           department: userDepartment || "",
+          scope_type: scopeType || "",
+          company_id: String(activeCompany?.id || 1),
           date: selectedDate,
           status: "Active",
         });
@@ -215,8 +220,17 @@ export default function TeamAttendance() {
         const targetDate = new Date(selectedDate);
 
         if (dateViewMode === 'DAY') {
-          // Fetch today's global attendance
-          const attRes = await fetch(`${API_BASE_URL}/api/reports/daily-attendance?date=${selectedDate}`);
+          // Fetch today's scoped attendance
+          const attParams = new URLSearchParams({
+            date: selectedDate,
+            userId: userId || "",
+            role: role || "",
+            branch: userBranch || "",
+            department: userDepartment || "",
+            scope_type: scopeType || "",
+            company_id: String(activeCompany?.id || 1),
+          });
+          const attRes = await fetch(`${API_BASE_URL}/api/reports/daily-attendance?${attParams}`);
           const attData = await attRes.json();
           const globalAttendance = attData.success ? (attData.report || attData.data || []) : [];
 
@@ -228,7 +242,17 @@ export default function TeamAttendance() {
           // Fetch monthly attendance
           const month = targetDate.getMonth() + 1;
           const year = targetDate.getFullYear();
-          const attRes = await fetch(`${API_BASE_URL}/api/reports/monthly-attendance?month=${month}&year=${year}&role=${role}&branch=${encodeURIComponent(userBranch || "")}&department=${encodeURIComponent(userDepartment || "")}`);
+          const attParams = new URLSearchParams({
+            month: String(month),
+            year: String(year),
+            userId: userId || "",
+            role: role || "",
+            branch: userBranch || "",
+            department: userDepartment || "",
+            scope_type: scopeType || "",
+            company_id: String(activeCompany?.id || 1),
+          });
+          const attRes = await fetch(`${API_BASE_URL}/api/reports/monthly-attendance?${attParams}`);
           const attData = await attRes.json();
           const monthlyAttendance = attData.success ? (attData.report || attData.data || []) : [];
           
@@ -245,7 +269,7 @@ export default function TeamAttendance() {
     };
 
     fetchData();
-  }, [role, userBranch, userDepartment, selectedDate, dateViewMode]);
+  }, [role, userId, userBranch, userDepartment, scopeType, activeCompany?.id, selectedDate, dateViewMode]);
 
   if (loading) {
     return (
