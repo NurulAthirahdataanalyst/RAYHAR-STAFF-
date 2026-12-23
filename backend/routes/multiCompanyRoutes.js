@@ -2481,21 +2481,25 @@ function createMultiCompanyRouter(pgPool) {
       );
       if (roleIds.length > 0) {
         const roleCheckRes = await pgPool.query(
-          'SELECT id, name, copied_from_role_name, role_type, scope_type FROM roles WHERE id = ANY($1::varchar[])',
+          'SELECT id, name, copied_from_role_name, role_type, scope_type, approval_company_ids FROM roles WHERE id = ANY($1::varchar[])',
           [roleIds]
-        ).catch(() => pgPool.query('SELECT id, name, copied_from_role_name, role_type, scope_type FROM roles'));
+        ).catch(() => pgPool.query('SELECT id, name, copied_from_role_name, role_type, scope_type, approval_company_ids FROM roles'));
         const roleMap = new Map((roleCheckRes.rows || []).map((r) => [String(r.id), r]));
         for (const step of steps) {
           if (!step.approver_role_id) continue;
           const rObj = roleMap.get(String(step.approver_role_id));
           if (rObj) {
+            const rawApprovalIds = Array.isArray(rObj.approval_company_ids) ? rObj.approval_company_ids : [];
+            const isCrossCompanyApproverForTarget = rawApprovalIds
+              .map((v) => parseInt(v, 10))
+              .includes(companyId);
             const cat = classifyRoleCategory(
               rObj.name,
               rObj.copied_from_role_name,
               rObj.role_type,
               rObj.scope_type
             );
-            if (cat === 'employee') {
+            if (cat === 'employee' && !isCrossCompanyApproverForTarget) {
               return res.status(400).json({
                 success: false,
                 error: `Role "${rObj.name}" is an Employee role and cannot be assigned as a leave approver. Please select a Branch Leader, Head of Department, or Management role.`

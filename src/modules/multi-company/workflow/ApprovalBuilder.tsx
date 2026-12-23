@@ -59,12 +59,35 @@ interface StaffMember {
   status?: string;
 }
 
-const isEmployeeRoleObj = (r?: Partial<CompanyRole> | null): boolean => {
+const isEmployeeRoleObj = (r?: Partial<CompanyRole> | null, targetCompanyId?: number): boolean => {
   if (!r) return false;
   const nameLower = (r.name || '').trim().toLowerCase();
   const copiedLower = (r.copied_from_role_name || '').trim().toLowerCase();
   const rt = (r.role_type || '').trim().toLowerCase();
   const st = (r.scope_type || '').trim().toLowerCase();
+
+  // Explicit cross-company approval authorization always makes the role eligible as an approver
+  const approvalIds = Array.isArray((r as any).approval_company_ids)
+    ? (r as any).approval_company_ids.map((v: any) => Number(v)).filter((n: number) => Number.isFinite(n) && n > 0)
+    : [];
+  if (
+    approvalIds.length > 0 &&
+    (targetCompanyId === undefined || approvalIds.includes(Number(targetCompanyId)))
+  ) {
+    return false;
+  }
+
+  // Elevated RBAC scope boundaries take precedence over generic "Employee" naming or role_type
+  if (
+    st.includes('branch') ||
+    st.includes('department') ||
+    st.includes('company staff') ||
+    st.includes('parent') ||
+    st.includes('group')
+  ) {
+    return false;
+  }
+
   if (
     nameLower.includes('branch leader') ||
     nameLower.includes('head of department') ||
@@ -445,8 +468,8 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
   }, [companyId, companyName]);
 
   const approverEligibleRoles = useMemo(
-    () => availableRoles.filter((r) => !isEmployeeRoleObj(r)),
-    [availableRoles]
+    () => availableRoles.filter((r) => !isEmployeeRoleObj(r, companyId)),
+    [availableRoles, companyId]
   );
 
   // Live approver coverage details from active staff list
@@ -1536,7 +1559,7 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
                                     ))}
                                     {(() => {
                                       const legacySelected = availableRoles.find(
-                                        (r) => r.id === step.approver_role_id && isEmployeeRoleObj(r)
+                                        (r) => r.id === step.approver_role_id && isEmployeeRoleObj(r, companyId)
                                       );
                                       return legacySelected ? (
                                         <SelectItem key={legacySelected.id} value={legacySelected.id} className="text-xs font-medium text-rose-600">

@@ -109,6 +109,12 @@ function classifyRoleCategory(roleName, copiedFromRoleName, roleType, scopeType)
   if (r.includes("administrative") || c.includes("administrative")) {
     return "administrative_assistant";
   }
+  // Prioritize elevated RBAC scope boundaries before generic "employee" name / role_type fallback
+  if (st.includes("department")) return "head_of_department";
+  if (st.includes("branch")) return "branch_leader";
+  if (st.includes("company")) return "operation_manager";
+  if (st.includes("parent") || st.includes("group")) return "managing_director";
+
   if (
     r.includes("employee") ||
     r.includes("staff") ||
@@ -120,11 +126,6 @@ function classifyRoleCategory(roleName, copiedFromRoleName, roleType, scopeType)
   ) {
     return "employee";
   }
-
-  if (st.includes("department")) return "head_of_department";
-  if (st.includes("branch")) return "branch_leader";
-  if (st.includes("company")) return "operation_manager";
-  if (st.includes("parent") || st.includes("group")) return "managing_director";
 
   return "other";
 }
