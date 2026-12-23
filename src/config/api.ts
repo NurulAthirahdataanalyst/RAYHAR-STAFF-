@@ -102,18 +102,24 @@ if (typeof window !== 'undefined' && !((window as any).__rayhar_fetch_intercepto
   });
 
   window.fetch = async function (input: RequestInfo | URL, init?: RequestInit) {
+    let url = '';
+    let isApiRequest = false;
+    let targetCompanyId = '1';
+    let method = 'GET';
+
     try {
-      let url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
 
       // Only intercept requests directed to our backend API endpoints
       if (url && (url.includes('/api/') || (API_BASE_URL && url.startsWith(API_BASE_URL)))) {
+        isApiRequest = true;
         const activeCompanyId = getActiveCompanyId();
 
         init = init ? { ...init } : {};
         const headers = new Headers(init.headers || {});
 
         // Check if URL specifies explicit company_id query parameter
-        let targetCompanyId = activeCompanyId;
+        targetCompanyId = activeCompanyId;
         try {
           const urlObj = new URL(url, window.location.origin);
           const qCid = urlObj.searchParams.get('company_id') || urlObj.searchParams.get('companyId');
@@ -151,13 +157,21 @@ if (typeof window !== 'undefined' && !((window as any).__rayhar_fetch_intercepto
         init.headers = headers;
 
         // For GET requests that do not already have company_id or companyId, append it
-        const method = (init.method || 'GET').toUpperCase();
+        method = (init.method || 'GET').toUpperCase();
         if (method === 'GET' && !url.includes('company_id=') && !url.includes('companyId=')) {
           const separator = url.includes('?') ? '&' : '?';
           url = `${url}${separator}company_id=${encodeURIComponent(targetCompanyId)}`;
         }
+      }
+    } catch (e) {
+      console.warn('Fetch interceptor prep error:', e);
+      isApiRequest = false;
+    }
 
-        const response = await originalFetch(url, init);
+    if (isApiRequest) {
+      // Do not fall back to a second originalFetch on network errors or aborts
+      const response = await originalFetch(url, init);
+      try {
 
         // Keep leave_settings cache updated when leave-settings endpoint is called
         const leaveSettingsMatch = url.match(/\/api\/multi-company\/companies\/(\d+)\/leave-settings/);
@@ -399,9 +413,10 @@ if (typeof window !== 'undefined' && !((window as any).__rayhar_fetch_intercepto
         }
 
         return response;
+      } catch (e) {
+        console.warn('Fetch interceptor response error:', e);
+        return response;
       }
-    } catch (e) {
-      console.warn('Fetch interceptor error:', e);
     }
 
     return originalFetch(input, init);

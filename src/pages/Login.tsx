@@ -191,11 +191,15 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: loginEmail.trim(), password: loginPassword }),
+        signal: controller.signal,
       });
 
       const data = await response.json();
@@ -212,12 +216,17 @@ export default function Login() {
       }
     } catch (err: any) {
       console.error("Login connection error:", err);
+      const isTimeout = err?.name === "AbortError";
       toast({
         title: "Connection Timeout / Server Busy",
-        description: "The cloud server may have been sleeping or took too long to respond. Please try clicking 'Sign In' again now.",
+        description: isTimeout
+          ? "The server took too long to respond. It may be waking up — please try clicking 'Sign In' again."
+          : "The cloud server may have been sleeping or took too long to respond. Please try clicking 'Sign In' again now.",
         variant: "destructive",
       });
       setLoading(false);
+    } finally {
+      clearTimeout(timeoutId);
     }
   };
 
