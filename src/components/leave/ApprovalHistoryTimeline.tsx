@@ -167,7 +167,7 @@ export const LeaveStatusDecisionBy: React.FC<{
 
   return (
     <span
-      className={`block text-[9px] print:text-[15px] mt-1 print:mt-0.5 normal-case font-bold print:font-normal print:text-[#222] leading-relaxed print:leading-snug ${
+      className={`block text-[9px] print:text-[16px] mt-1 print:mt-0.5 normal-case font-bold print:font-normal print:text-[#222] leading-relaxed print:leading-snug ${
         actor.action === "Rejected"
           ? "text-rose-500"
           : "text-emerald-600 dark:text-emerald-400"

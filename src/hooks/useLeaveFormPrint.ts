@@ -68,6 +68,9 @@ const SAFETY_PRINT_CSS = `
       size: A4;
       margin: 0;
     }
+    html {
+      font-size: 100% !important;
+    }
     *,
     *::before,
     *::after {

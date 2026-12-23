@@ -469,8 +469,25 @@
     font-style: italic !important;
   }
 
-  .font-black {
+  .font-black:not([class*="print:font-"]) {
     font-weight: 800 !important;
+  }
+
+  #leave-form-print .print\:font-normal,
+  .leave-print-root .print\:font-normal {
+    font-weight: 400 !important;
+  }
+  #leave-form-print .print\:font-medium,
+  .leave-print-root .print\:font-medium {
+    font-weight: 500 !important;
+  }
+  #leave-form-print .print\:font-semibold,
+  .leave-print-root .print\:font-semibold {
+    font-weight: 600 !important;
+  }
+  #leave-form-print .print\:font-bold,
+  .leave-print-root .print\:font-bold {
+    font-weight: 700 !important;
   }
 
   /* Keep colors for approval history status badges and dots in print */
