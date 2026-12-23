@@ -99,9 +99,12 @@ const SAFETY_PRINT_CSS = `
       border-left: none !important;
       box-shadow: none !important;
       outline: none !important;
-      padding: 16mm 18mm !important;
-      min-height: 285mm !important;
+      width: 210mm !important;
+      max-width: 210mm !important;
+      padding: 15mm 18mm !important;
+      min-height: 295mm !important;
       height: auto !important;
+      box-sizing: border-box !important;
     }
     #leave-form-print [data-mc-print-page="true"],
     .leave-print-root [data-mc-print-page="true"] {

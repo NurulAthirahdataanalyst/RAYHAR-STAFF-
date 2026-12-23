@@ -136,10 +136,10 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
         )}
 
         <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-[#111] print:pb-3">
-          <h2 className="text-2xl print:text-[38px] print:leading-tight font-black tracking-tighter print:tracking-tight text-foreground dark:text-purple-400">
+          <h2 className="text-2xl print:text-[30pt] print:leading-tight font-black tracking-tighter print:tracking-tight text-foreground dark:text-purple-400">
             RAYHAR GROUP
           </h2>
-          <p className="text-[10px] print:text-[16px] font-black print:font-semibold tracking-[0.2em] print:tracking-[0.30em] uppercase opacity-60 print:opacity-100 print:text-[#666] print:mt-1 dark:text-purple-300">
+          <p className="text-[10px] print:text-[12.5pt] font-black print:font-semibold tracking-[0.2em] print:tracking-[0.26em] uppercase opacity-60 print:opacity-100 print:text-[#666] print:mt-1 dark:text-purple-300">
             Permohonan Cuti Kakitangan
           </p>
         </div>
@@ -147,41 +147,41 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
         <div className="space-y-4 print:space-y-0">
           <div className="flex items-center gap-2 print:mb-4">
             <User className="w-4 h-4 text-[#942392] print:hidden" />
-            <h3 className="text-[10px] print:text-[16px] font-black print:font-bold uppercase tracking-[0.1em] print:tracking-[0.15em]">
+            <h3 className="text-[10px] print:text-[12.5pt] font-black print:font-bold uppercase tracking-[0.1em] print:tracking-[0.14em]">
               Maklumat Kakitangan
             </h3>
           </div>
 
           <div className="grid grid-cols-2 gap-4 print:gap-y-5 print:gap-x-8 text-xs font-bold">
             <div className="space-y-1 print:space-y-1">
-              <span className="text-[9px] print:text-[14.5px] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+              <span className="text-[9px] print:text-[11.5pt] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                 Nama Penuh
               </span>
-              <p className="break-words font-bold print:font-normal print:text-[16.5px]">
+              <p className="break-words font-bold print:font-normal print:text-[13.5pt]">
                 {formatLeavePrintText(resolvedName)}
               </p>
             </div>
             <div className="space-y-1 print:space-y-1">
-              <span className="text-[9px] print:text-[14.5px] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+              <span className="text-[9px] print:text-[11.5pt] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                 Cawangan
               </span>
-              <p className="font-bold print:font-normal print:text-[16.5px]">
+              <p className="font-bold print:font-normal print:text-[13.5pt]">
                 {formatBranchName(resolvedBranch)}
               </p>
             </div>
             <div className="space-y-1 print:space-y-1">
-              <span className="text-[9px] print:text-[14.5px] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+              <span className="text-[9px] print:text-[11.5pt] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                 No. Telefon
               </span>
-              <p className="font-bold print:font-normal print:text-[16.5px] text-foreground">
+              <p className="font-bold print:font-normal print:text-[13.5pt] text-foreground">
                 {resolvedPhone}
               </p>
             </div>
             <div className="space-y-1 print:space-y-1">
-              <span className="text-[9px] print:text-[14.5px] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+              <span className="text-[9px] print:text-[11.5pt] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                 Jenis Cuti
               </span>
-              <p className="font-bold print:font-normal print:text-[16.5px]">{leaveType}</p>
+              <p className="font-bold print:font-normal print:text-[13.5pt]">{leaveType}</p>
             </div>
           </div>
         </div>
@@ -190,20 +190,20 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           <div className="grid grid-cols-2 gap-4 print:gap-x-8 text-xs font-bold">
             {!isReplacementLeave && (
               <div className="space-y-2 print:space-y-1">
-                <p className="text-[9px] print:text-[14.5px] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+                <p className="text-[9px] print:text-[11.5pt] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                   Sebab / Tujuan
                 </p>
-                <div className="rounded-[16px] border border-border/40 print:border-none print:border-0 print:border-transparent print:bg-transparent p-4 font-bold print:font-normal text-foreground bg-muted/10 text-xs print:text-[16.5px] leading-relaxed whitespace-pre-wrap break-words min-h-[50px] print:min-h-0 print:p-0">
+                <div className="rounded-[16px] border border-border/40 print:border-none print:border-0 print:border-transparent print:bg-transparent p-4 font-bold print:font-normal text-foreground bg-muted/10 text-xs print:text-[13.5pt] leading-relaxed whitespace-pre-wrap break-words min-h-[50px] print:min-h-0 print:p-0">
                   {formatLeavePrintText(getCleanReason(request.reason) || "-")}
                 </div>
               </div>
             )}
             <div className="space-y-1 col-start-2">
-              <span className="text-[9px] print:text-[14.5px] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+              <span className="text-[9px] print:text-[11.5pt] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                 Status
               </span>
               <div
-                className={`font-black print:font-semibold uppercase print:normal-case print:text-[16.5px] print:text-[#111] ${
+                className={`font-black print:font-semibold uppercase print:normal-case print:text-[13.5pt] print:text-[#111] ${
                   effectiveStatus === "Rejected"
                     ? "text-rose-600"
                     : effectiveStatus === "Approved"
@@ -232,29 +232,29 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
               } gap-4 print:gap-x-6 text-xs font-bold`}
             >
               <div className="space-y-1 print:space-y-1">
-                <span className="text-[9px] print:text-[14.5px] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+                <span className="text-[9px] print:text-[11.5pt] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                   Dari
                 </span>
-                <p className="font-bold print:font-normal print:text-[16.5px] text-foreground">
+                <p className="font-bold print:font-normal print:text-[13.5pt] text-foreground">
                   {formatLeavePrintDate(fromDate)}
                 </p>
               </div>
               <div className="space-y-1 print:space-y-1">
-                <span className="text-[9px] print:text-[14.5px] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+                <span className="text-[9px] print:text-[11.5pt] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                   Hingga
                 </span>
-                <p className="font-bold print:font-normal print:text-[16.5px] text-foreground">
+                <p className="font-bold print:font-normal print:text-[13.5pt] text-foreground">
                   {formatLeavePrintDate(toDate)}
                 </p>
               </div>
               <div className="space-y-1 print:space-y-1">
-                <span className="text-[9px] print:text-[14.5px] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+                <span className="text-[9px] print:text-[11.5pt] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                   Bilangan Hari
                 </span>
-                <p className="font-bold print:font-normal print:text-[16.5px] text-foreground">
+                <p className="font-bold print:font-normal print:text-[13.5pt] text-foreground">
                   {formatLeaveDays(request.days)} Days
                   {sessionLabel ? (
-                    <span className="block text-[10px] print:text-[13.5px] text-[#942392] font-black">
+                    <span className="block text-[10px] print:text-[11pt] text-[#942392] font-black">
                       {sessionLabel}
                     </span>
                   ) : null}
@@ -262,10 +262,10 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
               </div>
               {!isUnpaidLeave && (
                 <div className="space-y-1 print:space-y-1">
-                  <span className="text-[9px] print:text-[14.5px] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+                  <span className="text-[9px] print:text-[11.5pt] print:normal-case uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                     Baki Layak
                   </span>
-                  <p className="font-bold print:font-normal print:text-[16.5px] text-foreground">
+                  <p className="font-bold print:font-normal print:text-[13.5pt] text-foreground">
                     {(() => {
                       const rawBal = balanceOverride !== undefined ? balanceOverride : request.balance;
                       if (rawBal === undefined || rawBal === null || rawBal === "" || rawBal === "-") {
@@ -543,40 +543,40 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
         <div className="pt-4 border-t border-border/50 print:border-t-0 print:pt-0 space-y-4 print:space-y-0">
           <div className="flex items-center gap-2 print:mb-4">
             <PhoneCall className="w-4 h-4 text-rose-500 print:hidden" />
-            <h3 className="text-[10px] print:text-[16px] font-black print:font-bold uppercase tracking-[0.1em] print:tracking-[0.15em]">
+            <h3 className="text-[10px] print:text-[12.5pt] font-black print:font-bold uppercase tracking-[0.1em] print:tracking-[0.14em]">
               Maklumat Waris (Kecemasan)
             </h3>
           </div>
           <div className="grid grid-cols-2 gap-4 print:gap-y-5 print:gap-x-8">
             <div className="space-y-1 print:space-y-1">
-              <span className="text-[10px] print:text-[14.5px] print:normal-case font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
+              <span className="text-[10px] print:text-[11.5pt] print:normal-case font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
                 Nama
               </span>
-              <p className="text-xs print:text-[16.5px] font-bold print:font-normal truncate print:whitespace-normal print:overflow-visible print:text-clip">
+              <p className="text-xs print:text-[13.5pt] font-bold print:font-normal truncate print:whitespace-normal print:overflow-visible print:text-clip">
                 {formatLeavePrintText(warisNama)}
               </p>
             </div>
             <div className="space-y-1 print:space-y-1">
-              <span className="text-[10px] print:text-[14.5px] print:normal-case font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
+              <span className="text-[10px] print:text-[11.5pt] print:normal-case font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
                 Hubungan
               </span>
-              <p className="text-xs print:text-[16.5px] font-bold print:font-normal truncate print:whitespace-normal print:overflow-visible print:text-clip">
+              <p className="text-xs print:text-[13.5pt] font-bold print:font-normal truncate print:whitespace-normal print:overflow-visible print:text-clip">
                 {formatLeavePrintText(warisHubungan)}
               </p>
             </div>
             <div className="space-y-1 print:space-y-1">
-              <span className="text-[10px] print:text-[14.5px] print:normal-case font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
+              <span className="text-[10px] print:text-[11.5pt] print:normal-case font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
                 No. Telefon
               </span>
-              <p className="text-xs print:text-[16.5px] font-bold print:font-normal text-foreground">
+              <p className="text-xs print:text-[13.5pt] font-bold print:font-normal text-foreground">
                 {warisPhone || "-"}
               </p>
             </div>
             <div className="space-y-1 print:space-y-1">
-              <span className="text-[10px] print:text-[14.5px] print:normal-case font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
+              <span className="text-[10px] print:text-[11.5pt] print:normal-case font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
                 Alamat
               </span>
-              <p className="text-xs print:text-[16.5px] font-bold print:font-normal break-words leading-relaxed">
+              <p className="text-xs print:text-[13.5pt] font-bold print:font-normal break-words leading-relaxed">
                 {formatLeavePrintText(warisAlamat)}
               </p>
             </div>
@@ -587,7 +587,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
 
         <div className="hidden print:block">
           <div className="flex items-center gap-2">
-            <h3 className="text-[16px] font-bold uppercase tracking-[0.15em] text-[#111]">
+            <h3 className="text-[12.5pt] font-bold uppercase tracking-[0.14em] text-[#111]">
               KELULUSAN
             </h3>
           </div>
@@ -651,15 +651,15 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
 
         <div className="hidden print:grid grid-cols-2 gap-16 pt-16 print:pt-[72px] text-center">
           <div className="border-t border-[#111] pt-2.5">
-            <p className="text-[15px] font-semibold uppercase">Tandatangan Kakitangan</p>
+            <p className="text-[12pt] font-semibold uppercase">Tandatangan Kakitangan</p>
           </div>
           <div className="border-t border-[#111] pt-2.5">
-            <p className="text-[15px] font-semibold uppercase">Kelulusan Pengurus / HR</p>
-            <p className="text-[15px] font-normal text-[#222] mt-1">Nur Hasyimah Binti Hassan</p>
+            <p className="text-[12pt] font-semibold uppercase">Kelulusan Pengurus / HR</p>
+            <p className="text-[12pt] font-normal text-[#222] mt-1">Nur Hasyimah Binti Hassan</p>
           </div>
         </div>
 
-        <p className="hidden print:block text-[13.5px] text-center italic text-[#444]">
+        <p className="hidden print:block text-[11pt] text-center italic text-[#444]">
           Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
         </p>
 
