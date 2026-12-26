@@ -423,15 +423,21 @@
     box-sizing: border-box !important;
     display: flex !important;
     flex-direction: column !important;
-    justify-content: space-between !important;
-    row-gap: 14px !important;
+    justify-content: flex-start !important;
+    row-gap: 18pt !important;
   }
 
-  #leave-form-print .leave-print-sheet > *,
-  #leave-form-print .rounded-\[24px\] > *,
-  .leave-print-root .leave-print-sheet > *,
-  .leave-print-root .rounded-\[24px\] > * {
+  #leave-form-print .leave-print-sheet > *:not([data-print-footer="true"]),
+  #leave-form-print .rounded-\[24px\] > *:not([data-print-footer="true"]),
+  .leave-print-root .leave-print-sheet > *:not([data-print-footer="true"]),
+  .leave-print-root .rounded-\[24px\] > *:not([data-print-footer="true"]) {
     margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  #leave-form-print [data-print-footer="true"],
+  .leave-print-root [data-print-footer="true"] {
+    margin-top: auto !important;
     margin-bottom: 0 !important;
   }
 

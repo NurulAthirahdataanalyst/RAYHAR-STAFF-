@@ -105,6 +105,17 @@ const SAFETY_PRINT_CSS = `
       min-height: 295mm !important;
       height: auto !important;
       box-sizing: border-box !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+      row-gap: 18pt !important;
+    }
+    #leave-form-print .leave-kelulusan-3col,
+    .leave-print-root .leave-kelulusan-3col {
+      display: grid !important;
+      grid-template-columns: 1.05fr 1.32fr 0.78fr !important;
+      column-gap: 12pt !important;
+      text-align: center !important;
     }
     #leave-form-print [data-mc-print-page="true"],
     .leave-print-root [data-mc-print-page="true"] {
