@@ -47,13 +47,13 @@ export function collectInMemoryStyles(doc: Document = document): string {
  */
 const SAFETY_PRINT_CSS = `
   @page {
-    size: A4;
+    size: A4 portrait;
     margin: 0;
   }
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: Arial, Helvetica, "Liberation Sans", sans-serif;
     background: #ffffff !important;
-    color: #000000 !important;
+    color: #111111 !important;
     margin: 0 !important;
     padding: 0 !important;
     -webkit-print-color-adjust: exact !important;
@@ -65,7 +65,7 @@ const SAFETY_PRINT_CSS = `
   }
   @media print {
     @page {
-      size: A4;
+      size: A4 portrait;
       margin: 0;
     }
     html {
@@ -89,6 +89,7 @@ const SAFETY_PRINT_CSS = `
       border-left: none !important;
       box-shadow: none !important;
       outline: none !important;
+      font-family: Arial, Helvetica, "Liberation Sans", sans-serif !important;
     }
     #leave-form-print .leave-print-sheet,
     .leave-print-root .leave-print-sheet {
@@ -101,21 +102,49 @@ const SAFETY_PRINT_CSS = `
       outline: none !important;
       width: 210mm !important;
       max-width: 210mm !important;
-      padding: 12mm 16mm !important;
-      min-height: 288mm !important;
+      padding: 18mm 18mm 15mm 18mm !important;
+      min-height: 297mm !important;
       height: auto !important;
       box-sizing: border-box !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: flex-start !important;
-      row-gap: 14pt !important;
+      row-gap: 0 !important;
+      background: #ffffff !important;
+    }
+    #leave-form-print .leave-kv-grid,
+    .leave-print-root .leave-kv-grid {
+      display: grid !important;
+      grid-template-columns: 1.05fr 0.95fr !important;
+      column-gap: 8mm !important;
+      row-gap: 3.5mm !important;
+    }
+    #leave-form-print .leave-kv-row,
+    .leave-print-root .leave-kv-row {
+      display: grid !important;
+      grid-template-columns: 30mm 4mm 1fr !important;
+      align-items: start !important;
+    }
+    #leave-form-print .leave-kv-row-right,
+    .leave-print-root .leave-kv-row-right {
+      display: grid !important;
+      grid-template-columns: 26mm 4mm 1fr !important;
+      align-items: start !important;
+    }
+    #leave-form-print .leave-duration-strip,
+    .leave-print-root .leave-duration-strip {
+      background: #ffffff !important;
     }
     #leave-form-print .leave-kelulusan-3col,
     .leave-print-root .leave-kelulusan-3col {
       display: grid !important;
-      grid-template-columns: 1.05fr 1.32fr 0.78fr !important;
-      column-gap: 12pt !important;
-      text-align: center !important;
+      grid-template-columns: 1fr 1.12fr 0.88fr !important;
+      column-gap: 5mm !important;
+      text-align: left !important;
+    }
+    #leave-form-print .leave-print-footer-line,
+    .leave-print-root .leave-print-footer-line {
+      border-top: 1px solid #d1d5db !important;
     }
     #leave-form-print [data-mc-print-page="true"],
     .leave-print-root [data-mc-print-page="true"] {

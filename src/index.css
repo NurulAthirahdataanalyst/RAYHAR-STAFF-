@@ -414,25 +414,45 @@
     border: none !important;
     box-shadow: none !important;
     background: white !important;
-    padding: 32px 40px !important;
+    padding: 18mm 18mm 15mm 18mm !important;
     margin: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-height: 268mm !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    min-height: 297mm !important;
     height: auto !important;
     box-sizing: border-box !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
-    row-gap: 14pt !important;
+    row-gap: 0 !important;
+    font-family: Arial, Helvetica, "Liberation Sans", sans-serif !important;
   }
 
-  #leave-form-print .leave-print-sheet > *:not([data-print-footer="true"]),
-  #leave-form-print .rounded-\[24px\] > *:not([data-print-footer="true"]),
-  .leave-print-root .leave-print-sheet > *:not([data-print-footer="true"]),
-  .leave-print-root .rounded-\[24px\] > *:not([data-print-footer="true"]) {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
+  #leave-form-print .leave-kv-grid,
+  .leave-print-root .leave-kv-grid {
+    display: grid !important;
+    grid-template-columns: 1.05fr 0.95fr !important;
+    column-gap: 8mm !important;
+    row-gap: 3.5mm !important;
+  }
+
+  #leave-form-print .leave-kv-row,
+  .leave-print-root .leave-kv-row {
+    display: grid !important;
+    grid-template-columns: 30mm 4mm 1fr !important;
+    align-items: start !important;
+  }
+
+  #leave-form-print .leave-kv-row-right,
+  .leave-print-root .leave-kv-row-right {
+    display: grid !important;
+    grid-template-columns: 26mm 4mm 1fr !important;
+    align-items: start !important;
+  }
+
+  #leave-form-print .leave-print-footer-line,
+  .leave-print-root .leave-print-footer-line {
+    border-top: 1px solid #d1d5db !important;
   }
 
   #leave-form-print [data-print-footer="true"],

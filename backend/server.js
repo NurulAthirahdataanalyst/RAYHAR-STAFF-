@@ -2121,163 +2121,159 @@ async function generateAndSaveLeaveFormPDF(leaveId) {
     }
 
     await new Promise((resolve, reject) => {
-      const doc = new PDFDocument({ margin: 50 });
+      const doc = new PDFDocument({ size: "A4", margin: 51 });
       const writeStream = fs.createWriteStream(filePath);
       doc.pipe(writeStream);
 
-      // Draw page border
-      doc.rect(40, 40, 532, 712).strokeColor("#000000").lineWidth(1.5).stroke();
+      const pageLeft = 51;
+      const pageRight = 544.28;
+      const contentWidth = pageRight - pageLeft;
+
+      const formatShortDate = (d) => {
+        if (!d) return "-";
+        const dt = d instanceof Date ? d : new Date(d);
+        if (Number.isNaN(dt.getTime())) return String(d).slice(0, 10);
+        return dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+      };
+
+      const formatDaysVal = (val) => {
+        const num = Number(val);
+        return Number.isFinite(num) ? `${num.toFixed(1)} Days` : "-";
+      };
+
+      const fb = (() => {
+        const c = employeeBranch.toUpperCase().trim();
+        if (c === "HQ") return "HQ";
+        const map = {
+          HQ: "HQ", AOR: "Alor Setar", BTP: "Batu Pahat", BTM: "Bertam", CNH: "Cheneh",
+          DGN: "Dungun", IPH: "Ipoh", JHB: "Johor Bahru", JB: "Johor Bahru",
+          KBG: "Kubang Kerian", KBR: "Kota Bharu", KKS: "Kuala Kangsar", KMM: "Kemaman",
+          KTG: "Kuala Terengganu", TGG: "Kuala Terengganu", MJG: "Manjung", MLK: "Melaka",
+          MZM: "Marang", RMP: "Rembau", SNS: "Seremban", SPJ: "Sungai Petani",
+          TWU: "Tawau", JTH: "Jerteh"
+        };
+        return map[c] ? `${c} - ${map[c]}` : c;
+      })();
 
       // Header
-      doc.fontSize(28).font("Helvetica-Bold").fillColor("#000000").text("RAYHAR GROUP", { align: "center" });
-      doc.fontSize(14).font("Helvetica-Bold").fillColor("#333333").text("PERMOHONAN CUTI KAKITANGAN", { align: "center", characterSpacing: 1 });
-      
-      // Divider Line under header
-      doc.moveTo(40, 95).lineTo(572, 95).strokeColor("#000000").lineWidth(1.5).stroke();
+      doc.fontSize(24).font("Helvetica-Bold").fillColor("#000000")
+        .text("RAYHAR GROUP", pageLeft, 51, { width: contentWidth, align: "center", characterSpacing: 0.7 });
+      doc.fontSize(16).font("Helvetica-Bold").fillColor("#000000")
+        .text("PERMOHONAN CUTI KAKITANGAN", pageLeft, 83, { width: contentWidth, align: "center", characterSpacing: 0.3 });
 
-      const leftCol = 55;
-      const rightCol = 330;
+      // Header Divider
+      doc.moveTo(pageLeft, 114).lineTo(pageRight, 114).strokeColor("#000000").lineWidth(2).stroke();
 
-      // Row 1: Nama Penuh & Cawangan
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("NAMA PENUH", leftCol, 105);
-      doc.fontSize(9).font("Helvetica-Bold").fillColor("#111111").text(employeeName.toUpperCase(), leftCol, 116, { width: 250 });
+      const leftX = pageLeft;
+      const leftColonX = leftX + 85;
+      const leftValX = leftColonX + 11;
+      const leftValW = 152;
 
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("CAWANGAN", rightCol, 105);
-      const fb = (() => { const c = employeeBranch.toUpperCase().trim(); if (c === "HQ") return "HQ"; const map = {HQ: "HQ", AOR: "Alor Setar", BTP: "Batu Pahat", BTM: "Bertam", CNH: "Cheneh", DGN: "Dungun", IPH: "Ipoh", JHB: "Johor Bahru", JB: "Johor Bahru", KBG: "Kubang Kerian", KBR: "Kota Bharu", KKS: "Kuala Kangsar", KMM: "Kemaman", KTG: "Kuala Terengganu", TGG: "Kuala Terengganu", MJG: "Manjung", MLK: "Melaka", MZM: "Marang", RMP: "Rembau", SNS: "Seremban", SPJ: "Sungai Petani", TWU: "Tawau", JTH: "Jerteh"}; return map[c] ? c + " - " + map[c].toUpperCase() : c; })();
-      doc.fontSize(11).font("Helvetica-Bold").fillColor("#111111").text(fb, rightCol, 116);
+      const rightX = 312;
+      const rightColonX = rightX + 74;
+      const rightValX = rightColonX + 11;
+      const rightValW = pageRight - rightValX;
 
-      // Row 2: Jenis Cuti & Status
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("JENIS CUTI", leftCol, 134);
-      doc.fontSize(9).font("Helvetica-Bold").fillColor("#111111").text(leave.leave_type, leftCol, 145);
+      const drawKvRow = (y, lLabel, lVal, rLabel, rVal) => {
+        doc.fontSize(10.5).font("Helvetica").fillColor("#111111");
+        doc.text(lLabel, leftX, y, { width: 83 });
+        doc.text(":", leftColonX, y);
+        doc.text(lVal, leftValX, y, { width: leftValW });
+        const leftH = doc.heightOfString(lVal, { width: leftValW });
 
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("STATUS", rightCol, 134);
-      const statusText = (leave.status || "PENDING").toUpperCase();
-      let statusColor = "#111111";
-      if (statusText === "APPROVED") statusColor = "#137333";
-      else if (statusText === "REJECTED") statusColor = "#c5221f";
-      doc.fontSize(9).font("Helvetica-Bold").fillColor(statusColor).text(statusText, rightCol, 145);
+        doc.text(rLabel, rightX, y, { width: 72 });
+        doc.text(":", rightColonX, y);
+        doc.text(rVal, rightValX, y, { width: rightValW });
+        const rightH = doc.heightOfString(rVal, { width: rightValW });
 
-      // Divider Line under main info
-      doc.moveTo(40, 165).lineTo(572, 165).strokeColor("#cccccc").lineWidth(1).stroke();
+        return y + Math.max(leftH, rightH, 15) + 10;
+      };
 
-      // Date Range Box
-      let curY = 175;
-      doc.rect(55, curY, 502, 45).strokeColor("#000000").lineWidth(1).stroke();
+      // Section 1: Maklumat Kakitangan
+      let curY = 138;
+      doc.fontSize(12).font("Helvetica-Bold").fillColor("#000000")
+        .text("MAKLUMAT KAKITANGAN", leftX, curY, { characterSpacing: 0.25 });
+      curY += 26;
 
-      const startDateStr = leave.start_date instanceof Date ? leave.start_date.toISOString().slice(0, 10) : String(leave.start_date).slice(0, 10);
-      const endDateStr = leave.end_date instanceof Date ? leave.end_date.toISOString().slice(0, 10) : String(leave.end_date).slice(0, 10);
+      const cleanReasonText = (leave.reason || "-").split("[CUTI_GANTI_DATA:")[0].trim() || "-";
+      const displayStatus = leave.status ? String(leave.status).trim() : "Pending";
 
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("DARI", 75, curY + 8);
-      doc.fontSize(10).font("Helvetica-Bold").fillColor("#111111").text(startDateStr, 75, curY + 22);
+      curY = drawKvRow(curY, "Nama Penuh", employeeName || "-", "Cawangan", fb);
+      curY = drawKvRow(curY, "No. Telefon", applicantPhone || "-", "Jenis Cuti", leave.leave_type || "-");
+      curY = drawKvRow(curY, "Sebab / Tujuan", cleanReasonText, "Status", displayStatus);
 
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("HINGGA", 205, curY + 8);
-      doc.fontSize(10).font("Helvetica-Bold").fillColor("#111111").text(endDateStr, 205, curY + 22);
+      // Leave Duration Strip (Plain White Background)
+      curY += 14;
+      const colW = contentWidth / 4;
+      const durationLabels = ["Dari", "Hingga", "Bilangan Hari", "Baki Layak"];
+      const balanceText =
+        leave.balance !== undefined && leave.balance !== null && leave.balance !== ""
+          ? formatDaysVal(leave.balance)
+          : "-";
+      const durationValues = [
+        formatShortDate(leave.start_date),
+        formatShortDate(leave.end_date),
+        formatDaysVal(leave.days),
+        balanceText
+      ];
 
-      // HARI box on the right
-      doc.roundedRect(375, curY + 5, 170, 35, 4).strokeColor("#000000").lineWidth(1).stroke();
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("HARI", 375, curY + 9, { width: 170, align: "center" });
-      doc.fontSize(12).font("Helvetica-Bold").fillColor("#000000").text(String(leave.days), 375, curY + 21, { width: 170, align: "center" });
+      durationLabels.forEach((lbl, idx) => {
+        doc.fontSize(10.5).font("Helvetica").fillColor("#111111")
+          .text(lbl, pageLeft + idx * colW, curY, { width: colW, align: "center" });
+      });
+      curY += 20;
+      durationValues.forEach((val, idx) => {
+        doc.fontSize(11).font("Helvetica").fillColor("#111111")
+          .text(val, pageLeft + idx * colW, curY, { width: colW, align: "center" });
+      });
 
-      curY += 55;
-      // Divider Line under Date Range
-      doc.moveTo(40, curY).lineTo(572, curY).strokeColor("#cccccc").lineWidth(1).stroke();
+      // Section 2: Maklumat Waris (Kecemasan)
+      curY += 40;
+      doc.fontSize(12).font("Helvetica-Bold").fillColor("#000000")
+        .text("MAKLUMAT WARIS (KECEMASAN)", leftX, curY, { characterSpacing: 0.25 });
+      curY += 26;
 
-      // Sebab / Tujuan (Dynamic Height) & No. Telefon
-      curY += 8;
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("SEBAB / TUJUAN", leftCol, curY);
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("NO. TELEFON", rightCol, curY);
-      curY += 12;
+      curY = drawKvRow(curY, "Nama", leave.waris_nama || "-", "Hubungan", leave.waris_hubungan || "-");
+      curY = drawKvRow(curY, "No. Telefon", leave.waris_phone || "-", "Alamat", leave.waris_alamat || "-");
 
-      const cleanReasonText = (leave.reason || "-").split("[CUTI_GANTI_DATA:")[0].trim();
-      const reasonHeight = Math.max(35, doc.heightOfString(`"${cleanReasonText}"`, { width: 250 }) + 16);
+      // Section 3: Kelulusan
+      curY += 22;
+      doc.fontSize(12).font("Helvetica-Bold").fillColor("#000000")
+        .text("KELULUSAN", leftX, curY, { characterSpacing: 0.25 });
+      curY += 22;
 
-      // Sebab box
-      doc.roundedRect(55, curY, 260, reasonHeight, 4).strokeColor("#000000").lineWidth(1).stroke();
-      doc.fontSize(10).font("Helvetica-Bold").fillColor("#111111").text(`"${cleanReasonText}"`, 65, curY + 8, { width: 240 });
+      const sigCols = [
+        { x: pageLeft, w: 155, action: "Diluluskan / Tidak Diluluskan", role: "Pengarah Urusan / Pengarah" },
+        { x: pageLeft + 169, w: 174, action: "Dicadangkan / Diluluskan Oleh :", role: "Pengurus Haji & Umrah / Kewangan" },
+        { x: pageLeft + 357, w: 136, action: "Dicadangkan Oleh :", role: "Pegawai Cawangan" }
+      ];
 
-      // Phone box
-      doc.roundedRect(rightCol, curY, 227, reasonHeight, 4).strokeColor("#000000").lineWidth(1).stroke();
-      doc.fontSize(10).font("Helvetica-Bold").fillColor("#111111").text(applicantPhone || "-", rightCol + 10, curY + 8, { width: 200 });
+      sigCols.forEach((c) => {
+        doc.fontSize(10).font("Helvetica").fillColor("#111111")
+          .text(c.action, c.x, curY, { width: c.w });
+      });
 
-      curY += reasonHeight + 10;
-      // Divider Line under Reason
-      doc.moveTo(40, curY).lineTo(572, curY).strokeColor("#cccccc").lineWidth(1).stroke();
+      const sigLineY = curY + 96;
+      sigCols.forEach((c) => {
+        doc.moveTo(c.x, sigLineY).lineTo(c.x + c.w, sigLineY)
+          .strokeColor("#000000").lineWidth(1.2).stroke();
+        doc.fontSize(10).font("Helvetica").fillColor("#111111")
+          .text(c.role, c.x, sigLineY + 7, { width: c.w });
+        doc.fontSize(9).font("Helvetica").fillColor("#444444")
+          .text("Tarikh:", c.x, sigLineY + 41, { width: c.w });
+      });
 
-      // Emergency Contact Heading
-      curY += 8;
-      doc.fontSize(9).font("Helvetica-Bold").fillColor("#000000").text("MAKLUMAT WARIS (KECEMASAN)", leftCol, curY);
-      curY += 15;
-      doc.rect(55, curY, 502, 75).strokeColor("#000000").lineWidth(1).stroke();
-
-      // Emergency Contact Info
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("NAMA", 70, curY + 10);
-      doc.fontSize(9).font("Helvetica-Bold").fillColor("#111111").text((leave.waris_nama || "N/A").toUpperCase(), 70, curY + 20);
-
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("HUBUNGAN", rightCol, curY + 10);
-      doc.fontSize(9).font("Helvetica-Bold").fillColor("#111111").text((leave.waris_hubungan || "N/A").toUpperCase(), rightCol, curY + 20);
-
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("NO. TELEFON", 70, curY + 42);
-      doc.fontSize(9).font("Helvetica-Bold").fillColor("#111111").text(leave.waris_phone || "N/A", 70, curY + 52);
-
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#555555").text("ALAMAT", rightCol, curY + 42);
-      doc.fontSize(8).font("Helvetica").fillColor("#111111").text(leave.waris_alamat || "N/A", rightCol, curY + 52, { width: 220 });
-
-      curY += 85;
-      // Divider Line under Emergency Contact
-      doc.moveTo(40, curY).lineTo(572, curY).strokeColor("#cccccc").lineWidth(1).stroke();
-
-      // Approval History Section
-      doc.fontSize(9).font("Helvetica-Bold").fillColor("#000000").text("APPROVAL HISTORY", leftCol, 428);
-      doc.rect(55, 445, 502, 110).strokeColor("#000000").lineWidth(1).stroke();
-
-      const history = leave.approval_history || [];
-      if (history.length === 0) {
-        doc.fontSize(9).font("Helvetica-Oblique").fillColor("#777777").text("No approval history recorded yet.", 70, 495);
-      } else {
-        const maxSteps = Math.min(history.length, 3);
-        for (let i = 0; i < maxSteps; i++) {
-          const step = history[i];
-          const stepY = 455 + i * 32;
-
-          // Draw timeline dot & line
-          doc.circle(70, stepY + 10, 3).fillColor("#10B981").fill();
-          if (i < maxSteps - 1) {
-            doc.moveTo(70, stepY + 13).lineTo(70, stepY + 29).strokeColor("#cccccc").lineWidth(1).stroke();
-          }
-
-          // Draw card background
-          doc.roundedRect(85, stepY, 460, 22, 4).fillColor("#f9fafb").fill();
-
-          // Draw status badge
-          const status = (step.status || "APPROVED").toUpperCase();
-          const isApproved = status === "APPROVED";
-          const badgeBg = isApproved ? "#e6f4ea" : "#fce8e6";
-          const badgeText = isApproved ? "#137333" : "#c5221f";
-
-          doc.roundedRect(95, stepY + 4, 60, 14, 3).fillColor(badgeBg).fill();
-          doc.fontSize(7).font("Helvetica-Bold").fillColor(badgeText).text(status, 95, stepY + 7, { width: 60, align: "center" });
-
-          // Draw text
-          const dateStr = step.created_at 
-            ? new Date(step.created_at).toLocaleDateString("en-GB") 
-            : "";
-          const formattedRole = formatApproverRole(step.approver_role, step.approver_department, step.approver_branch);
-          doc.fontSize(8).font("Helvetica-Bold").fillColor("#333333").text(`by ${step.approver_name || 'System'} (${formattedRole})`, 170, stepY + 7);
-          doc.fontSize(8).font("Helvetica").fillColor("#666666").text(dateStr, 480, stepY + 7);
-        }
-      }
-
-      // Divider Line under Approval History
-      doc.moveTo(40, 565).lineTo(572, 565).strokeColor("#cccccc").lineWidth(1).stroke();
-
-      // Signatures
-      const sigY = 645;
-      doc.moveTo(70, sigY).lineTo(230, sigY).strokeColor("#333333").lineWidth(1).stroke();
-      doc.moveTo(330, sigY).lineTo(490, sigY).stroke();
-
-      doc.fontSize(8).font("Helvetica-Bold").fillColor("#333333");
-      doc.text("TANDATANGAN KAKITANGAN", 70, sigY + 7, { width: 160, align: "center" });
-      doc.text("KELULUSAN PENGURUS / HR", 330, sigY + 7, { width: 160, align: "center" });
+      // Footer Disclaimer
+      const footerLineY = 770;
+      doc.moveTo(pageLeft, footerLineY).lineTo(pageRight, footerLineY)
+        .strokeColor("#d1d5db").lineWidth(1).stroke();
+      doc.fontSize(8.5).font("Helvetica-Oblique").fillColor("#222222")
+        .text(
+          "Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.",
+          pageLeft,
+          footerLineY + 11,
+          { width: contentWidth, align: "center" }
+        );
 
       doc.end();
       writeStream.on("finish", resolve);

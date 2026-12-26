@@ -146,75 +146,76 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
         )}
 
-        <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-[#111] print:pb-[11pt]">
-          <h2 className="text-2xl print:text-[30pt] print:leading-tight font-black tracking-tighter print:tracking-tight text-foreground dark:text-purple-400">
+        <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-b-2 print:border-black print:pb-[5mm] print:mb-[8.5mm]">
+          <h2 className="text-2xl print:text-[24pt] print:leading-[1.2] font-black print:font-bold tracking-tighter print:tracking-[0.03em] text-foreground print:text-black dark:text-purple-400">
             RAYHAR GROUP
           </h2>
-          <p className="text-[10px] print:text-[12.5pt] font-black print:font-semibold tracking-[0.2em] print:tracking-[0.22em] print:whitespace-nowrap uppercase opacity-60 print:opacity-100 print:text-[#666] print:mt-1 dark:text-purple-300">
+          <p className="text-[10px] print:text-[16pt] print:leading-[1.3] font-black print:font-bold tracking-[0.2em] print:tracking-[0.02em] print:whitespace-nowrap uppercase opacity-60 print:opacity-100 print:text-black print:mt-[2mm] dark:text-purple-300">
             Permohonan Cuti Kakitangan
           </p>
         </div>
 
-        <div className="space-y-4 print:space-y-0 print:w-full">
-          <div className="flex items-center gap-2 print:mb-[8pt]">
+        <div className="space-y-4 print:space-y-0 print:w-full print:mb-[7.5mm]">
+          <div className="flex items-center gap-2 print:mb-[5mm]">
             <User className="w-4 h-4 text-[#942392] print:hidden" />
-            <h3 className="text-[10px] print:text-[12.5pt] font-black print:font-bold uppercase tracking-[0.1em] print:tracking-[0.14em]">
+            <h3 className="text-[10px] print:text-[12pt] print:leading-[1.35] font-black print:font-bold uppercase tracking-[0.1em] print:tracking-[0.02em] print:text-black">
               Maklumat Kakitangan
             </h3>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 print:gap-y-[8pt] print:gap-x-8 text-xs font-bold">
-            <div className="space-y-1 print:space-y-[2pt] min-w-0">
-              <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+          <div className="leave-kv-grid grid grid-cols-2 gap-4 text-xs font-bold print:font-normal">
+            <div className="leave-kv-row space-y-1 print:space-y-0 min-w-0">
+              <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.5] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111]">
                 Nama Penuh
               </span>
-              <p className="break-words font-bold print:font-normal print:text-[13.5pt] print:leading-snug">
+              <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
+              <p className="break-words font-bold print:font-normal print:text-[10.5pt] print:leading-[1.5] print:text-[#111]">
                 {formatLeavePrintText(resolvedName)}
               </p>
             </div>
-            <div className="space-y-1 print:space-y-[2pt] min-w-0">
-              <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+            <div className="leave-kv-row-right space-y-1 print:space-y-0 min-w-0">
+              <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.5] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111]">
                 Cawangan
               </span>
-              <p className="font-bold print:font-normal print:text-[13.5pt] print:leading-snug">
+              <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
+              <p className="font-bold print:font-normal print:text-[10.5pt] print:leading-[1.5] print:text-[#111]">
                 {formatBranchName(resolvedBranch)}
               </p>
             </div>
-            <div className="space-y-1 print:space-y-[2pt] min-w-0">
-              <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+            <div className="leave-kv-row space-y-1 print:space-y-0 min-w-0">
+              <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.5] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111]">
                 No. Telefon
               </span>
-              <p className="font-bold print:font-normal print:text-[13.5pt] print:leading-snug text-foreground">
+              <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
+              <p className="font-bold print:font-normal print:text-[10.5pt] print:leading-[1.5] text-foreground print:text-[#111]">
                 {formatPrintPhone(resolvedPhone)}
               </p>
             </div>
-            <div className="space-y-1 print:space-y-[2pt] min-w-0">
-              <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+            <div className="leave-kv-row-right space-y-1 print:space-y-0 min-w-0">
+              <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.5] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111]">
                 Jenis Cuti
               </span>
-              <p className="font-bold print:font-normal print:text-[13.5pt] print:leading-snug">{leaveType}</p>
+              <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
+              <p className="font-bold print:font-normal print:text-[10.5pt] print:leading-[1.5] print:text-[#111]">{leaveType}</p>
             </div>
-          </div>
-        </div>
-
-        <div className="space-y-4 print:space-y-[12pt] print:w-full">
-          <div className="grid grid-cols-2 gap-4 print:gap-x-8 text-xs font-bold">
             {!isReplacementLeave && (
-              <div className="space-y-2 print:space-y-[2pt] min-w-0">
-                <p className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+              <div className="leave-kv-row space-y-2 print:space-y-0 min-w-0">
+                <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.5] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111]">
                   Sebab / Tujuan
-                </p>
-                <div className="rounded-[16px] border border-border/40 print:border-none print:border-0 print:border-transparent print:bg-transparent p-4 font-bold print:font-normal text-foreground bg-muted/10 text-xs print:text-[13.5pt] leading-relaxed print:leading-snug whitespace-pre-wrap break-words min-h-[50px] print:min-h-0 print:p-0">
+                </span>
+                <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
+                <div className="rounded-[16px] border border-border/40 print:border-none print:border-0 print:border-transparent print:bg-transparent p-4 font-bold print:font-normal text-foreground print:text-[#111] bg-muted/10 text-xs print:text-[10.5pt] leading-relaxed print:leading-[1.5] whitespace-pre-wrap break-words min-h-[50px] print:min-h-0 print:p-0">
                   {formatLeavePrintText(getCleanReason(request.reason) || "-")}
                 </div>
               </div>
             )}
-            <div className="space-y-1 print:space-y-[2pt] col-start-2 min-w-0">
-              <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+            <div className="leave-kv-row-right space-y-1 print:space-y-0 col-start-2 min-w-0">
+              <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.5] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111]">
                 Status
               </span>
+              <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
               <div
-                className={`font-black print:font-semibold uppercase print:normal-case print:text-[13.5pt] print:leading-snug print:text-[#111] ${
+                className={`font-black print:font-normal uppercase print:normal-case print:text-[10.5pt] print:leading-[1.5] print:text-[#111] ${
                   effectiveStatus === "Rejected"
                     ? "text-rose-600"
                     : effectiveStatus === "Approved"
@@ -223,60 +224,64 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
                 }`}
               >
                 {getLeaveDisplayStatus(effectiveStatus, resolvedBranch, resolvedCompany)}
-                <LeaveStatusDecisionBy
-                  status={effectiveStatus}
-                  approvalHistory={effectiveApprovalHistory}
-                  approverRole={approverRole}
-                  branch={resolvedBranch}
-                  department={resolvedDept}
-                />
+                <span className="print:hidden" data-print-exclude="true">
+                  <LeaveStatusDecisionBy
+                    status={effectiveStatus}
+                    approvalHistory={effectiveApprovalHistory}
+                    approverRole={approverRole}
+                    branch={resolvedBranch}
+                    department={resolvedDept}
+                  />
+                </span>
               </div>
             </div>
           </div>
+        </div>
 
+        <div className="space-y-4 print:space-y-0 print:w-full print:mb-[10mm]">
           {!isReplacementLeave ? (
             <div
-              className={`grid ${
+              className={`leave-duration-strip grid ${
                 isUnpaidLeave
                   ? "grid-cols-3"
                   : "grid-cols-2 sm:grid-cols-4 print:grid-cols-4"
-              } gap-4 print:gap-x-5 print:items-center text-xs font-bold`}
+              } gap-4 print:gap-0 print:items-center text-xs font-bold print:font-normal print:bg-white`}
             >
-              <div className="space-y-1 print:space-y-[2pt] print:py-[4pt] min-w-0">
-                <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+              <div className="space-y-1 print:space-y-[2.5mm] print:py-[2.5mm] print:px-[2mm] print:text-center print:bg-white min-w-0">
+                <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.4] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111] block">
                   Dari
                 </span>
-                <p className="font-bold print:font-normal print:text-[13.5pt] print:leading-snug text-foreground">
+                <p className="font-bold print:font-normal print:text-[11pt] print:leading-[1.4] text-foreground print:text-[#111]">
                   {formatLeavePrintDate(fromDate)}
                 </p>
               </div>
-              <div className="space-y-1 print:space-y-[2pt] print:py-[4pt] min-w-0">
-                <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+              <div className="space-y-1 print:space-y-[2.5mm] print:py-[2.5mm] print:px-[2mm] print:text-center print:bg-white min-w-0">
+                <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.4] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111] block">
                   Hingga
                 </span>
-                <p className="font-bold print:font-normal print:text-[13.5pt] print:leading-snug text-foreground">
+                <p className="font-bold print:font-normal print:text-[11pt] print:leading-[1.4] text-foreground print:text-[#111]">
                   {formatLeavePrintDate(toDate)}
                 </p>
               </div>
-              <div className="space-y-1 print:space-y-[2pt] print:py-[4pt] min-w-0">
-                <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+              <div className="space-y-1 print:space-y-[2.5mm] print:py-[2.5mm] print:px-[2mm] print:text-center print:bg-white min-w-0">
+                <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.4] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111] block">
                   Bilangan Hari
                 </span>
-                <p className="font-bold print:font-normal print:text-[13.5pt] print:leading-snug text-foreground">
+                <p className="font-bold print:font-normal print:text-[11pt] print:leading-[1.4] text-foreground print:text-[#111]">
                   {formatLeaveDays(request.days)} Days
                   {sessionLabel ? (
-                    <span className="block text-[10px] print:text-[11pt] text-[#942392] font-black">
+                    <span className="block text-[10px] print:text-[9.5pt] print:font-normal text-[#942392] print:text-[#111] font-black">
                       {sessionLabel}
                     </span>
                   ) : null}
                 </p>
               </div>
               {!isUnpaidLeave && (
-                <div className="space-y-1 print:space-y-[2pt] print:py-[4pt] min-w-0">
-                  <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
+                <div className="space-y-1 print:space-y-[2.5mm] print:py-[2.5mm] print:px-[2mm] print:text-center print:bg-white min-w-0">
+                  <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.4] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111] block">
                     Baki Layak
                   </span>
-                  <p className="font-bold print:font-normal print:text-[13.5pt] print:leading-snug text-foreground">
+                  <p className="font-bold print:font-normal print:text-[11pt] print:leading-[1.4] text-foreground print:text-[#111]">
                     {(() => {
                       const rawBal = balanceOverride !== undefined ? balanceOverride : request.balance;
                       if (rawBal === undefined || rawBal === null || rawBal === "" || rawBal === "-") {
@@ -549,52 +554,52 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
         )}
 
-        <div className="hidden print:block print:w-full border-t border-[#111]" />
-
-        <div className="pt-4 border-t border-border/50 print:border-t-0 print:pt-0 space-y-4 print:space-y-0 print:w-full">
-          <div className="flex items-center gap-2 print:mb-[8pt]">
+        <div className="pt-4 border-t border-border/50 print:border-t-0 print:pt-0 space-y-4 print:space-y-0 print:w-full print:mb-[10mm]">
+          <div className="flex items-center gap-2 print:mb-[5mm]">
             <PhoneCall className="w-4 h-4 text-rose-500 print:hidden" />
-            <h3 className="text-[10px] print:text-[12.5pt] font-black print:font-bold uppercase tracking-[0.1em] print:tracking-[0.14em]">
+            <h3 className="text-[10px] print:text-[12pt] print:leading-[1.35] font-black print:font-bold uppercase tracking-[0.1em] print:tracking-[0.02em] print:text-black">
               Maklumat Waris (Kecemasan)
             </h3>
           </div>
-          <div className="grid grid-cols-2 gap-4 print:gap-y-[8pt] print:gap-x-8">
-            <div className="space-y-1 print:space-y-[2pt] min-w-0">
-              <span className="text-[10px] print:text-[13.5pt] print:normal-case print:leading-snug font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
+          <div className="leave-kv-grid grid grid-cols-2 gap-4">
+            <div className="leave-kv-row space-y-1 print:space-y-0 min-w-0">
+              <span className="text-[10px] print:text-[10.5pt] print:normal-case print:leading-[1.5] font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111] uppercase">
                 Nama
               </span>
-              <p className="text-xs print:text-[13.5pt] print:leading-snug font-bold print:font-normal truncate print:whitespace-normal print:overflow-visible print:text-clip print:break-words">
+              <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
+              <p className="text-xs print:text-[10.5pt] print:leading-[1.5] font-bold print:font-normal print:text-[#111] truncate print:whitespace-normal print:overflow-visible print:text-clip print:break-words">
                 {formatLeavePrintText(warisNama)}
               </p>
             </div>
-            <div className="space-y-1 print:space-y-[2pt] min-w-0">
-              <span className="text-[10px] print:text-[13.5pt] print:normal-case print:leading-snug font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
+            <div className="leave-kv-row-right space-y-1 print:space-y-0 min-w-0">
+              <span className="text-[10px] print:text-[10.5pt] print:normal-case print:leading-[1.5] font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111] uppercase">
                 Hubungan
               </span>
-              <p className="text-xs print:text-[13.5pt] print:leading-snug font-bold print:font-normal truncate print:whitespace-normal print:overflow-visible print:text-clip print:break-words">
+              <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
+              <p className="text-xs print:text-[10.5pt] print:leading-[1.5] font-bold print:font-normal print:text-[#111] truncate print:whitespace-normal print:overflow-visible print:text-clip print:break-words">
                 {formatLeavePrintText(warisHubungan)}
               </p>
             </div>
-            <div className="space-y-1 print:space-y-[2pt] min-w-0">
-              <span className="text-[10px] print:text-[13.5pt] print:normal-case print:leading-snug font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
+            <div className="leave-kv-row space-y-1 print:space-y-0 min-w-0">
+              <span className="text-[10px] print:text-[10.5pt] print:normal-case print:leading-[1.5] font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111] uppercase">
                 No. Telefon
               </span>
-              <p className="text-xs print:text-[13.5pt] print:leading-snug font-bold print:font-normal text-foreground">
+              <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
+              <p className="text-xs print:text-[10.5pt] print:leading-[1.5] font-bold print:font-normal text-foreground print:text-[#111]">
                 {formatPrintPhone(warisPhone)}
               </p>
             </div>
-            <div className="space-y-1 print:space-y-[2pt] min-w-0">
-              <span className="text-[10px] print:text-[13.5pt] print:normal-case print:leading-snug font-black print:font-semibold text-slate-950 dark:text-slate-50 uppercase">
+            <div className="leave-kv-row-right space-y-1 print:space-y-0 min-w-0">
+              <span className="text-[10px] print:text-[10.5pt] print:normal-case print:leading-[1.5] font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111] uppercase">
                 Alamat
               </span>
-              <p className="text-xs print:text-[13.5pt] font-bold print:font-normal break-words leading-relaxed print:leading-snug">
+              <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
+              <p className="text-xs print:text-[10.5pt] font-bold print:font-normal print:text-[#111] break-words leading-relaxed print:leading-[1.5]">
                 {formatLeavePrintText(warisAlamat)}
               </p>
             </div>
           </div>
         </div>
-
-        <div className="hidden print:block print:w-full print:clear-both border-t border-[#111]" />
 
         <div
           className="space-y-4 pt-4 border-t border-border/50 print:hidden"
@@ -652,52 +657,68 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
         )}
 
-        <div className="hidden print:block print:w-full print:clear-both print:break-inside-avoid">
-          <div className="flex items-center gap-2 mb-[12pt]">
-            <h3 className="text-[12.5pt] font-bold uppercase tracking-[0.14em] text-[#111]">
+        <div className="hidden print:block print:w-full print:clear-both print:break-inside-avoid print:mt-[2mm]">
+          <div className="flex items-center gap-2 mb-[4.5mm]">
+            <h3 className="text-[12pt] leading-[1.35] font-bold uppercase tracking-[0.02em] text-black">
               KELULUSAN
             </h3>
           </div>
 
-          <div className="leave-kelulusan-3col grid grid-cols-[1.05fr_1.32fr_0.78fr] gap-x-[12pt] text-center">
-            <div className="text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap pb-[72pt]">
-              Diluluskan / Tidak Diluluskan
-            </div>
-            <div className="text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap pb-[72pt]">
-              Dicadangkan / Diluluskan Oleh :
-            </div>
-            <div className="text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap pb-[72pt]">
-              Dicadangkan Oleh :
-            </div>
-
-            <div className="border-t border-[#111] pt-[5pt] text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap">
-              Pengarah Urusan / Pengarah
-            </div>
-            <div className="border-t border-[#111] pt-[5pt] text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap">
-              Pengurus Haji &amp; Umrah / Kewangan
-            </div>
-            <div className="border-t border-[#111] pt-[5pt] text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap">
-              Pegawai Cawangan
+          <div className="leave-kelulusan-3col grid grid-cols-[1fr_1.12fr_0.88fr] gap-x-[5mm] text-left">
+            <div>
+              <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[9mm]">
+                Diluluskan / Tidak Diluluskan
+              </div>
+              <div className="h-[26mm]" />
+              <div className="border-b-[1.2px] border-black mb-[2.5mm]" />
+              <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[10mm]">
+                Pengarah Urusan / Pengarah
+              </div>
+              <div className="text-[9pt] font-normal text-[#444] leading-[1.4] mt-[2mm]">
+                Tarikh:
+              </div>
             </div>
 
-            <div className="text-[10.2pt] font-normal text-[#444] pt-[4.5pt] whitespace-nowrap">
-              Tarikh: ______________
+            <div>
+              <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[9mm]">
+                Dicadangkan / Diluluskan Oleh :
+              </div>
+              <div className="h-[26mm]" />
+              <div className="border-b-[1.2px] border-black mb-[2.5mm]" />
+              <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[10mm]">
+                Pengurus Haji &amp; Umrah / Kewangan
+              </div>
+              <div className="text-[9pt] font-normal text-[#444] leading-[1.4] mt-[2mm]">
+                Tarikh:
+              </div>
             </div>
-            <div className="text-[10.2pt] font-normal text-[#444] pt-[4.5pt] whitespace-nowrap">
-              Tarikh: ______________
-            </div>
-            <div className="text-[10.2pt] font-normal text-[#444] pt-[4.5pt] whitespace-nowrap">
-              Tarikh: ______________
+
+            <div>
+              <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[9mm]">
+                Dicadangkan Oleh :
+              </div>
+              <div className="h-[26mm]" />
+              <div className="border-b-[1.2px] border-black mb-[2.5mm]" />
+              <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[10mm]">
+                Pegawai Cawangan
+              </div>
+              <div className="text-[9pt] font-normal text-[#444] leading-[1.4] mt-[2mm]">
+                Tarikh:
+              </div>
             </div>
           </div>
         </div>
 
-        <p
+        <div
           data-print-footer="true"
-          className="hidden print:block print:w-full print:mt-auto print:pt-[10pt] text-[11pt] text-center italic text-[#444]"
+          className="hidden print:block print:w-full print:mt-auto print:pt-[10mm]"
         >
-          Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
-        </p>
+          <div className="leave-print-footer-line border-t border-[#d1d5db] pt-[4mm] text-center">
+            <p className="text-[8.5pt] leading-[1.4] font-normal italic text-[#222] m-0">
+              Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
+            </p>
+          </div>
+        </div>
 
         <p
           className="text-[8px] print:text-[13px] text-center italic text-muted-foreground pt-4 print:hidden"
