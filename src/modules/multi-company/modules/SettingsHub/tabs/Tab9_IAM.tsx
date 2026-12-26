@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
@@ -943,21 +944,11 @@ export const Tab9_IAM: React.FC = () => {
                           Users with this role do not need to clock in/out and are automatically excluded from Absent counts, Live Presence absentees, and Attendance Reports.
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={attendanceExempt}
-                        onClick={() => setAttendanceExempt((prev) => !prev)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                          attendanceExempt ? 'bg-teal-600' : 'bg-muted-foreground/30'
-                        }`}
-                      >
-                        <span
-                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
-                            attendanceExempt ? 'translate-x-5' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
+                      <Switch
+                        checked={attendanceExempt}
+                        onCheckedChange={setAttendanceExempt}
+                        className="shrink-0 mt-0.5 data-[state=checked]:bg-[#942392]"
+                      />
                     </div>
 
                     {/* Cross-Company Leave Approval Targets */}
