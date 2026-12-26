@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { API_BASE_URL } from "@/config/api";
 
 interface AuthContextType {
   user: any | null;
@@ -88,6 +89,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
+      const uid = user?.user_id || user?.id;
+      if (uid) {
+        const headers: Record<string, string> = { "Content-Type": "application/json", "X-User-Id": String(uid) };
+        const token = user?.token || sessionStorage.getItem("token");
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        fetch(`${API_BASE_URL}/api/user-activity/offline`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ user_id: uid }),
+          keepalive: true,
+        }).catch(() => {});
+      }
       sessionStorage.removeItem("user");
       sessionStorage.removeItem("presence_cached_role");
       sessionStorage.removeItem("presence_cached_role_name");

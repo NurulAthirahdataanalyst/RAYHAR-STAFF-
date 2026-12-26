@@ -3466,8 +3466,31 @@ let sseClients = [];
 let liveStatsClients = [];
 let employeeLocationsClients = [];
 
+let _userActivityTableReady = false;
+async function ensureUserActivityTable() {
+  if (_userActivityTableReady) return;
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS user_activity (
+        user_id TEXT PRIMARY KEY,
+        last_active_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        is_signed_out BOOLEAN NOT NULL DEFAULT FALSE,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await pool.query(`
+      CREATE INDEX IF NOT EXISTS idx_user_activity_last_active_at
+      ON user_activity (last_active_at DESC)
+    `);
+    _userActivityTableReady = true;
+  } catch (e) {
+    console.error('ensureUserActivityTable error:', e.message || e);
+  }
+}
+
 async function getEmployeeLocations(branch, department, role, companyId = null) {
   try {
+    await ensureUserActivityTable();
     let params = [];
     let filter = getCompanyUserSqlFilterById(companyId, "p.user_id");
 
@@ -3502,7 +3525,9 @@ async function getEmployeeLocations(branch, department, role, companyId = null) 
              COALESCE(el.longitude, a.clock_in_longitude) AS longitude,
              COALESCE(el.accuracy, a.clock_in_accuracy) AS accuracy,
              a.distance_meters AS distance,
-             CASE WHEN oa.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_outstation
+             CASE WHEN oa.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_outstation,
+             ua.last_active_at,
+             COALESCE(ua.is_signed_out, FALSE) AS is_signed_out
       FROM profiles p
       INNER JOIN (
         SELECT a1.*
@@ -3527,6 +3552,7 @@ async function getEmployeeLocations(branch, department, role, companyId = null) 
       LEFT JOIN outstation_assignments oa ON oa.user_id = p.user_id 
            AND oa.status != 'Cancelled' 
            AND CURRENT_DATE BETWEEN (oa.start_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date AND (oa.end_date AT TIME ZONE 'Asia/Kuala_Lumpur')::date
+      LEFT JOIN user_activity ua ON ua.user_id = p.user_id
       WHERE p.status = 'Active' AND a.clock_in IS NOT NULL ${filter}
       ORDER BY 
         CASE WHEN COALESCE(el.latitude, a.clock_in_latitude) IS NOT NULL THEN 0 ELSE 1 END,
@@ -12570,6 +12596,163 @@ app.get("/api/employee-locations", async (req, res) => {
     console.error("/api/employee-locations error:", err);
     res.status(500).json({ success: false, error: err.message });
   }
+});
+
+// Helper: Resolve authenticated user ID (JWT first, safe fallback to session headers/body)
+function resolveAuthenticatedUserId(req) {
+  const tokenHeader = req.headers?.authorization;
+  if (tokenHeader && tokenHeader.startsWith("Bearer ") && jwtSecret) {
+    try {
+      const rawToken = tokenHeader.split(" ")[1];
+      const payload = jwt.verify(rawToken, jwtSecret);
+      const tokenUid = safeString(payload?.user_id || payload?.id || payload?.userId);
+      if (tokenUid) return tokenUid;
+    } catch (_) {
+      // Ignore invalid/expired token and fall back cleanly
+    }
+  }
+  return safeString(
+    req.user?.user_id ||
+    req.user?.id ||
+    req.user?.userId ||
+    req.headers?.['x-user-id'] ||
+    req.body?.user_id ||
+    req.body?.userId
+  );
+}
+
+function broadcastUserActivityUpdate(payload) {
+  if (employeeLocationsClients.length === 0) return;
+  const serialized = `data: ${JSON.stringify(payload)}\n\n`;
+  employeeLocationsClients.forEach((c) => {
+    try { (c.res || c).write(serialized); } catch (_) { /* ignore */ }
+  });
+}
+
+// Track website activity ping (throttled on client; SSE broadcast only on Offline/Idle -> Online transition)
+const USER_ACTIVITY_ONLINE_MS = 5 * 60 * 1000;
+app.post("/api/user-activity/ping", async (req, res) => {
+  try {
+    await ensureUserActivityTable();
+    const userId = resolveAuthenticatedUserId(req);
+    if (!userId) {
+      return res.status(400).json({ success: false, error: "Missing user identity" });
+    }
+
+    const [prevRows] = await pool.query(
+      `SELECT last_active_at, is_signed_out FROM user_activity WHERE user_id = ?`,
+      [userId]
+    );
+    const prev = prevRows && prevRows[0];
+    const wasOfflineOrIdle =
+      !prev ||
+      Boolean(prev.is_signed_out) ||
+      !prev.last_active_at ||
+      (Date.now() - new Date(prev.last_active_at).getTime()) > USER_ACTIVITY_ONLINE_MS;
+
+    const [rows] = await pool.query(
+      `INSERT INTO user_activity (user_id, last_active_at, is_signed_out, updated_at)
+       VALUES (?, CURRENT_TIMESTAMP, FALSE, CURRENT_TIMESTAMP)
+       ON CONFLICT (user_id) DO UPDATE
+       SET last_active_at = CURRENT_TIMESTAMP,
+           is_signed_out = FALSE,
+           updated_at = CURRENT_TIMESTAMP
+       RETURNING user_id, last_active_at, is_signed_out`,
+      [userId]
+    );
+    const updated = rows && rows[0];
+
+    if (wasOfflineOrIdle && updated) {
+      broadcastUserActivityUpdate({
+        type: "user-activity",
+        userId: updated.user_id,
+        last_active_at: updated.last_active_at,
+        is_signed_out: false,
+      });
+    }
+
+    res.json({
+      success: true,
+      user_id: userId,
+      last_active_at: updated?.last_active_at || new Date().toISOString(),
+      is_signed_out: false,
+    });
+  } catch (err) {
+    console.error("/api/user-activity/ping error:", err.message || err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Mark user offline on logout while preserving last_active_at
+app.post("/api/user-activity/offline", async (req, res) => {
+  try {
+    await ensureUserActivityTable();
+    const userId = resolveAuthenticatedUserId(req);
+    if (!userId) {
+      return res.status(400).json({ success: false, error: "Missing user identity" });
+    }
+
+    const [rows] = await pool.query(
+      `UPDATE user_activity
+       SET is_signed_out = TRUE,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE user_id = ?
+       RETURNING user_id, last_active_at, is_signed_out`,
+      [userId]
+    );
+    const updated = rows && rows[0];
+
+    broadcastUserActivityUpdate({
+      type: "user-activity",
+      userId,
+      last_active_at: updated?.last_active_at || null,
+      is_signed_out: true,
+    });
+
+    res.json({
+      success: true,
+      user_id: userId,
+      last_active_at: updated?.last_active_at || null,
+      is_signed_out: true,
+    });
+  } catch (err) {
+    console.error("/api/user-activity/offline error:", err.message || err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Broadcast a live GPS refresh request to online staff (10-second cooldown)
+let lastGpsRefreshBroadcastMs = 0;
+const GPS_REFRESH_COOLDOWN_MS = 10 * 1000;
+app.post("/api/employee-locations/request-refresh", (req, res) => {
+  const now = Date.now();
+  const elapsed = now - lastGpsRefreshBroadcastMs;
+  if (elapsed < GPS_REFRESH_COOLDOWN_MS) {
+    const retryAfterSec = Math.ceil((GPS_REFRESH_COOLDOWN_MS - elapsed) / 1000);
+    return res.json({
+      success: true,
+      throttled: true,
+      retryAfterSec,
+      requestedAt: new Date(lastGpsRefreshBroadcastMs).toISOString(),
+    });
+  }
+
+  lastGpsRefreshBroadcastMs = now;
+  const payload = {
+    type: "request-gps-refresh",
+    requestedAt: new Date(now).toISOString(),
+  };
+  const serialized = `data: ${JSON.stringify(payload)}\n\n`;
+  sseClients.forEach((client) => {
+    try { client.write(serialized); } catch (_) { /* ignore */ }
+  });
+
+  res.json({
+    success: true,
+    throttled: false,
+    notifiedClients: sseClients.length,
+    requestedAt: payload.requestedAt,
+  });
 });
 app.post('/api/employee-location-update', async (req, res) => {
   try {

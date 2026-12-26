@@ -13,6 +13,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import { CompanyProvider } from "@/modules/multi-company/contexts/CompanyContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { supabase } from "@/integrations/supabase/client";
+import { useUserActivityTracker } from "@/hooks/useUserActivityTracker";
 
 import Dashboard from "./pages/Dashboard";
 import Attendance from "./pages/Attendance";
@@ -62,6 +63,7 @@ const queryClient = new QueryClient();
 
 function ProtectedRoutes() {
   const { user, loading } = useAuth();
+  useUserActivityTracker();
 
   // If arriving from Supabase reset-password email (via Site URL fallback to /),
   // redirect immediately to /reset-password preserving hash/search instead of kicking to /login

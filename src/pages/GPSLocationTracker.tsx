@@ -11,7 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TablePagination } from "@/components/common/TablePagination";
 import { API_BASE_URL } from "../config/api";
-import { RefreshCw, MapPin , X} from 'lucide-react';
+import { RefreshCw, MapPin, X, Info } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { getOnlineStatus, formatLastActive, ONLINE_STATUS_META } from "@/utils/onlineStatus";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRole, normalizeRole } from "@/contexts/RoleContext";
 import { useToast } from "@/hooks/use-toast";
@@ -34,6 +36,30 @@ function FlyToController({ center, zoom }: { center: [number, number] | null; zo
       map.setView(center, zoom, { animate: true });
     }
   }, [center, zoom, map]);
+  return null;
+}
+
+// Helper: auto-fit bounds controller triggered by Refresh Map
+function FitBoundsController({
+  trigger,
+  points,
+}: {
+  trigger: number;
+  points: [number, number][];
+}) {
+  const map = useMap();
+  const prevTrigger = useRef(trigger);
+  useEffect(() => {
+    if (trigger > 0 && trigger !== prevTrigger.current) {
+      prevTrigger.current = trigger;
+      if (points.length === 1) {
+        map.flyTo(points[0], 16, { duration: 0.6 });
+      } else if (points.length > 1) {
+        const bounds = L.latLngBounds(points);
+        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16, animate: true });
+      }
+    }
+  }, [trigger, points, map]);
   return null;
 }
 
@@ -91,6 +117,8 @@ type EmpLocation = {
   distance?: number | null;
   is_outstation?: boolean;
   clock_in?: string | null;
+  last_active_at?: string | null;
+  is_signed_out?: boolean;
 };
 
 const getMarkerHTML = (loc: EmpLocation, isSelected: boolean) => {
@@ -161,6 +189,25 @@ export default function GPSLocationTracker() {
   // Leaflet fly-to: [lat, lng] | null
   const [flyToCenter, setFlyToCenter] = useState<[number, number] | null>(null);
   const [flyToZoom, setFlyToZoom] = useState(15);
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  const [refreshingMap, setRefreshingMap] = useState(false);
+  const [refreshCooldown, setRefreshCooldown] = useState(0);
+  const [fitBoundsTrigger, setFitBoundsTrigger] = useState(0);
+
+  // Automatic 30s status aging tick (Online -> Idle -> Offline without waiting for SSE)
+  useEffect(() => {
+    const tick = setInterval(() => setNowTick(Date.now()), 30000);
+    return () => clearInterval(tick);
+  }, []);
+
+  // 10-second Refresh Map cooldown countdown
+  useEffect(() => {
+    if (refreshCooldown <= 0) return;
+    const t = setInterval(() => {
+      setRefreshCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [refreshCooldown > 0]);
   
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -212,12 +259,35 @@ export default function GPSLocationTracker() {
                   distance: r.distance != null ? Number(r.distance) : null,
                   is_outstation: !!r.is_outstation,
                   clock_in: r.clock_in ? new Date(r.clock_in).toISOString() : null,
+                  last_active_at: r.last_active_at ? new Date(r.last_active_at).toISOString() : null,
+                  is_signed_out: !!r.is_signed_out,
                 };
                 list.push({ user_id: userId, full_name: r.full_name || r.fullName || "", branch: r.branch || "", department: r.department || "" });
               }
             });
             setEmployees(list);
             setLocations(locMap);
+            setNowTick(Date.now());
+            return;
+          }
+
+          // Real-time user activity status transition (Online <-> Offline)
+          if (payload.type === 'user-activity' && payload.userId) {
+            setLocations((prev) => {
+              const existing = prev[payload.userId];
+              if (!existing) return prev;
+              return {
+                ...prev,
+                [payload.userId]: {
+                  ...existing,
+                  last_active_at: payload.last_active_at
+                    ? new Date(payload.last_active_at).toISOString()
+                    : existing.last_active_at,
+                  is_signed_out: !!payload.is_signed_out,
+                },
+              };
+            });
+            setNowTick(Date.now());
             return;
           }
 
@@ -258,7 +328,7 @@ export default function GPSLocationTracker() {
         queryParams += `&department=${encodeURIComponent(userDepartment)}`;
       }
       
-      const res = await fetch(`${API_BASE_URL}/api/employee-locations${queryParams}`);
+      const res = await fetch(`${API_BASE_URL}/api/employee-locations${queryParams}`, { cache: 'no-store' });
       const j = await res.json();
       const list: Employee[] = [];
       const locMap: Record<string, any> = Object.create(null);
@@ -280,6 +350,8 @@ export default function GPSLocationTracker() {
               distance: r.distance != null ? Number(r.distance) : null,
               is_outstation: !!r.is_outstation,
               clock_in: r.clock_in ? new Date(r.clock_in).toISOString() : null,
+              last_active_at: r.last_active_at ? new Date(r.last_active_at).toISOString() : null,
+              is_signed_out: !!r.is_signed_out,
             };
             list.push({ user_id: userId, full_name: r.full_name || r.fullName || "", branch: r.branch || "", department: r.department || "" });
           }
@@ -287,6 +359,7 @@ export default function GPSLocationTracker() {
       }
       setEmployees(list);
       setLocations(locMap);
+      setNowTick(Date.now());
 
       if (showToast) {
         toast({ title: "Location Updated", description: "Locations for all users have been updated successfully." });
@@ -295,6 +368,27 @@ export default function GPSLocationTracker() {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRefreshMap = async () => {
+    if (refreshingMap || refreshCooldown > 0) return;
+    setRefreshingMap(true);
+    setRefreshCooldown(10);
+    try {
+      // Request online staff with granted geolocation permission to post fresh coordinates
+      fetch(`${API_BASE_URL}/api/employee-locations/request-refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      }).catch(() => {});
+
+      await fetchData(true);
+      setSelected(null);
+      setActiveCluster(null);
+      setNowTick(Date.now());
+      setFitBoundsTrigger((n) => n + 1);
+    } finally {
+      setRefreshingMap(false);
     }
   };
 
@@ -356,11 +450,12 @@ export default function GPSLocationTracker() {
         if (statusFilter === "All") return true;
         const loc = locations[e.user_id];
         if (statusFilter === "Outstation") {
-          return loc?.is_outstation;
+          return !!loc?.is_outstation;
         }
-        const isAvail = !!(loc?.lat && loc?.lng && !loc?.is_outstation);
-        if (statusFilter === "Available") return isAvail;
-        if (statusFilter === "Unavailable") return !isAvail && !loc?.is_outstation;
+        const status = getOnlineStatus(loc?.last_active_at, loc?.is_signed_out, nowTick);
+        if (statusFilter === "Online") return status === "online";
+        if (statusFilter === "Idle") return status === "idle";
+        if (statusFilter === "Offline") return status === "offline";
         return true;
       });
       
@@ -371,7 +466,7 @@ export default function GPSLocationTracker() {
       const timeB = locB?.last_updated ? new Date(locB.last_updated).getTime() : 0;
       return timeB - timeA;
     });
-  }, [visibleEmployees, branchFilter, query, statusFilter, locations]);
+  }, [visibleEmployees, branchFilter, query, statusFilter, locations, nowTick]);
 
   const indexOfLastItem = currentPage * pageSize;
   const indexOfFirstItem = indexOfLastItem - pageSize;
@@ -392,6 +487,20 @@ export default function GPSLocationTracker() {
     });
     return Object.values(groups);
   }, [filtered, locations, selected]);
+
+  const validPoints = useMemo<[number, number][]>(() => {
+    const pts: [number, number][] = [];
+    validGroups.forEach((group) => {
+      const first = group[0];
+      if (!first) return;
+      const lat = Number(first.lat);
+      const lng = Number(first.lng);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        pts.push([lat, lng]);
+      }
+    });
+    return pts;
+  }, [validGroups]);
 
   // Auto-focus on active employee location when data loads
   const hasAutoCentered = useRef(false);
@@ -574,9 +683,18 @@ export default function GPSLocationTracker() {
                 ))}
               </SelectContent>
             </Select>
-            <Button size="sm" className="h-9 shrink-0" onClick={() => void fetchData(true)}>
-              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-              Refresh Map
+            <Button
+              size="sm"
+              className="h-9 shrink-0"
+              disabled={refreshingMap || refreshCooldown > 0}
+              onClick={() => void handleRefreshMap()}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${refreshingMap ? 'animate-spin' : ''}`} />
+              {refreshingMap
+                ? 'Refreshing...'
+                : refreshCooldown > 0
+                  ? `Refresh Map (${refreshCooldown}s)`
+                  : 'Refresh Map'}
             </Button>
           </div>
         </PageActions>
@@ -593,6 +711,7 @@ export default function GPSLocationTracker() {
             <MapBaseLayers />
 
             <FlyToController center={flyToCenter} zoom={flyToZoom} />
+            <FitBoundsController trigger={fitBoundsTrigger} points={validPoints} />
 
             {validGroups.map((group) => {
               const first = group[0];
@@ -602,21 +721,26 @@ export default function GPSLocationTracker() {
               if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
 
               const isSelected = group.some((l) => selected === l.user_id);
-              const isOnline = !!(first.lat && first.lng);
+              const onlineStatus = getOnlineStatus(first.last_active_at, first.is_signed_out, nowTick);
+              const statusMeta = ONLINE_STATUS_META[onlineStatus];
               const groupKey = `marker-${group.map(g => g.user_id).sort().join('-')}`;
               const rawName = (first.full_name || first.user_id || "U").trim();
               const name = escapeHtml(rawName);
               const avatarText = escapeHtml((rawName || "U").substring(0, 2).toUpperCase());
-              const timeText = escapeHtml(first.last_updated
-                ? new Date(first.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                : 'Unknown');
-              const dotColor = isSelected ? '#f59e0b' : (isOnline ? '#10b981' : '#f43f5e');
-              const borderColor = isSelected ? '#f59e0b' : 'hsl(var(--border))';
+              const timeText = escapeHtml(
+                first.last_active_at
+                  ? `Active ${new Date(first.last_active_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                  : first.last_updated
+                    ? `GPS ${new Date(first.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                    : 'No activity'
+              );
+              const dotColor = statusMeta.color;
+              const borderColor = isSelected ? '#942392' : 'hsl(var(--border))';
               const isCluster = group.length > 1;
               const badgeText = isCluster ? `+${group.length}` : avatarText;
               const titleText = isCluster ? `${group.length} Employees` : name;
-              const subtitleText = isCluster ? 'Click to view' : `Updated ${timeText}`;
-              const selectedOutline = isSelected ? ';outline:3px solid rgba(245,158,11,0.3)' : '';
+              const subtitleText = isCluster ? 'Click to view' : `${statusMeta.label} · ${timeText}`;
+              const selectedOutline = isSelected ? ';outline:3px solid rgba(148,35,146,0.28)' : '';
 
               const markerHtml = `<div style="transform: translate(-50%, -100%); display:flex;flex-direction:column;align-items:center;cursor:pointer">
                   <div style="background:hsl(var(--card));color:hsl(var(--card-foreground));border-radius:9999px;padding:4px 12px 4px 4px;display:flex;align-items:center;gap:8px;border:2px solid ${borderColor};box-shadow:0 2px 8px rgba(0,0,0,0.22)${selectedOutline}">
@@ -658,12 +782,21 @@ export default function GPSLocationTracker() {
                 >
                   {group.length === 1 && (
                     <LeafletPopup offset={[0, -60]}>
-                      <div style={{ minWidth: 160 }}>
+                      <div style={{ minWidth: 190 }}>
                         <div style={{ fontWeight: 700, fontSize: 13 }}>{rawName}</div>
-                        <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>{first.branch || ''}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 12, fontWeight: 600 }}>
+                          <span>{statusMeta.emoji}</span>
+                          <span>{statusMeta.label}</span>
+                        </div>
+                        <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 3 }}>
+                          Last Active: {formatLastActive(first.last_active_at)}
+                        </div>
+                        <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 2 }}>
+                          Branch: {first.branch || '-'}
+                        </div>
                         {first.last_updated && (
-                          <div style={{ fontSize: 11, marginTop: 4 }}>
-                            {new Date(first.last_updated).toLocaleString()}
+                          <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 2 }}>
+                            Last GPS Update: {new Date(first.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </div>
                         )}
                       </div>
@@ -757,8 +890,9 @@ export default function GPSLocationTracker() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="All" className="text-xs">All Status</SelectItem>
-                    <SelectItem value="Available" className="text-xs">Available</SelectItem>
-                    <SelectItem value="Unavailable" className="text-xs">Unavailable</SelectItem>
+                    <SelectItem value="Online" className="text-xs">Online</SelectItem>
+                    <SelectItem value="Idle" className="text-xs">Idle</SelectItem>
+                    <SelectItem value="Offline" className="text-xs">Offline</SelectItem>
                     <SelectItem value="Outstation" className="text-xs">Outstation</SelectItem>
                   </SelectContent>
                 </Select>
@@ -771,8 +905,20 @@ export default function GPSLocationTracker() {
                 <TableRow>
                   <TableHead>Employee</TableHead>
                   <TableHead>Branch</TableHead>
-                  <TableHead>Location Status</TableHead>
-                  <TableHead>Last Updated</TableHead>
+                  <TableHead>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex items-center gap-1 cursor-help">
+                          Online Status
+                          <Info className="w-3.5 h-3.5 text-muted-foreground" />
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs text-xs">
+                        Shows user&apos;s current website activity status and latest active time.
+                      </TooltipContent>
+                    </Tooltip>
+                  </TableHead>
+                  <TableHead>Last GPS Update</TableHead>
                   <TableHead>Distance</TableHead>
                   <TableHead>Action</TableHead>
                 </TableRow>
@@ -787,19 +933,31 @@ export default function GPSLocationTracker() {
                 ) : (
                   currentItems.map((e) => {
                   const loc = locations[e.user_id];
+                  const onlineStatus = getOnlineStatus(loc?.last_active_at, loc?.is_signed_out, nowTick);
+                  const statusMeta = ONLINE_STATUS_META[onlineStatus];
+                  const lastActiveText = formatLastActive(loc?.last_active_at);
                   return (
                     <TableRow key={e.user_id} className="hover:bg-muted/50">
                       <TableCell className="font-semibold">{e.full_name || e.user_id}</TableCell>
                       <TableCell>{e.branch}</TableCell>
                       <TableCell>
-                        {loc?.is_outstation ? (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300 text-xs font-bold border border-pink-200 dark:border-pink-500/30">
-                            <div className="w-1.5 h-1.5 rounded-full bg-pink-500" />
-                            Outstation
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${statusMeta.textClass}`}>
+                              <span className={`w-2 h-2 rounded-full ${statusMeta.dotClass}`} />
+                              {statusMeta.label}
+                            </span>
+                            {loc?.is_outstation && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300 text-[10px] font-bold border border-pink-200 dark:border-pink-500/30">
+                                <span className="w-1.5 h-1.5 rounded-full bg-pink-500" />
+                                Outstation
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11px] text-muted-foreground">
+                            {loc?.last_active_at ? `Last Active: ${lastActiveText}` : lastActiveText}
                           </span>
-                        ) : (
-                          <>{statusDot(loc?.last_updated)} {loc?.lat && loc?.lng ? "Available" : "Offline"}</>
-                        )}
+                        </div>
                       </TableCell>
                       <TableCell>{loc?.last_updated ? new Date(loc.last_updated).toLocaleString() : "-"}</TableCell>
                       <TableCell>{loc?.distance != null ? `${Math.round(loc.distance)}m` : "-"}</TableCell>
