@@ -212,7 +212,7 @@ async function generatePDF(leave) {
     curY = drawKvRow(curY, "Sebab / Tujuan", cleanReasonText, "Status", displayStatus);
 
     // Leave Duration Strip (Plain White Background)
-    curY += 14;
+    curY += 24;
     const colW = contentWidth / 4;
     const durationLabels = ["Dari", "Hingga", "Bilangan Hari", "Baki Layak"];
     const balanceText =
@@ -246,7 +246,7 @@ async function generatePDF(leave) {
     curY = drawKvRow(curY, "No. Telefon", leave.waris_phone || "-", "Alamat", leave.waris_alamat || "-");
 
     // Section 3: Kelulusan
-    curY += 22;
+    curY += 32;
     doc.fontSize(12).font("Helvetica-Bold").fillColor("#000000")
       .text("KELULUSAN", leftX, curY, { characterSpacing: 0.25 });
     curY += 22;

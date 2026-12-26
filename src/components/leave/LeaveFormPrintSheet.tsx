@@ -146,7 +146,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
         )}
 
-        <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-b-2 print:border-black print:pb-[5mm] print:mb-[8.5mm]">
+        <div className="leave-section-header text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-b-2 print:border-black print:pb-[5mm]">
           <h2 className="text-2xl print:text-[24pt] print:leading-[1.2] font-black print:font-bold tracking-tighter print:tracking-[0.03em] text-foreground print:text-black dark:text-purple-400">
             RAYHAR GROUP
           </h2>
@@ -155,7 +155,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </p>
         </div>
 
-        <div className="space-y-4 print:space-y-0 print:w-full print:mb-[7.5mm]">
+        <div className="leave-section-staff space-y-4 print:space-y-0 print:w-full">
           <div className="flex items-center gap-2 print:mb-[5mm]">
             <User className="w-4 h-4 text-[#942392] print:hidden" />
             <h3 className="text-[10px] print:text-[12pt] print:leading-[1.35] font-black print:font-bold uppercase tracking-[0.1em] print:tracking-[0.02em] print:text-black">
@@ -238,7 +238,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
         </div>
 
-        <div className="space-y-4 print:space-y-0 print:w-full print:mb-[10mm]">
+        <div className="leave-section-duration space-y-4 print:space-y-0 print:w-full">
           {!isReplacementLeave ? (
             <div
               className={`leave-duration-strip grid ${
@@ -554,7 +554,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
         )}
 
-        <div className="pt-4 border-t border-border/50 print:border-t-0 print:pt-0 space-y-4 print:space-y-0 print:w-full print:mb-[10mm]">
+        <div className="leave-section-waris pt-4 border-t border-border/50 print:border-t-0 print:pt-0 space-y-4 print:space-y-0 print:w-full">
           <div className="flex items-center gap-2 print:mb-[5mm]">
             <PhoneCall className="w-4 h-4 text-rose-500 print:hidden" />
             <h3 className="text-[10px] print:text-[12pt] print:leading-[1.35] font-black print:font-bold uppercase tracking-[0.1em] print:tracking-[0.02em] print:text-black">
@@ -657,7 +657,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
         )}
 
-        <div className="hidden print:block print:w-full print:clear-both print:break-inside-avoid print:mt-[2mm]">
+        <div className="leave-section-kelulusan hidden print:block print:w-full print:clear-both print:break-inside-avoid">
           <div className="flex items-center gap-2 mb-[4.5mm]">
             <h3 className="text-[12pt] leading-[1.35] font-bold uppercase tracking-[0.02em] text-black">
               KELULUSAN
