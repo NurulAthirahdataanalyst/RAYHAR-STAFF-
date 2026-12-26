@@ -53,7 +53,8 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { API_BASE_URL } from "../config/api";
-import { MapContainer, TileLayer, Marker as LeafletMarker, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker as LeafletMarker, useMap, useMapEvents } from 'react-leaflet';
+import { MapBaseLayers } from '@/components/map/MapBaseLayers';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -2833,12 +2834,7 @@ export default function Branches() {
                     style={{ height: "100%", width: "100%", zIndex: 0 }}
                     scrollWheelZoom={true}
                   >
-                    <TileLayer
-                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                      subdomains={['a', 'b', 'c']}
-                      maxZoom={19}
-                    />
+                    <MapBaseLayers />
                     <BranchLocationPickerMap
                       lat={curLat}
                       lng={curLng}

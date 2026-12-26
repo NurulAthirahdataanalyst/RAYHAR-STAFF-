@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { MapContainer, TileLayer, Marker as LeafletMarker, Popup as LeafletPopup, useMap } from 'react-leaflet';
+import { MapContainer, Marker as LeafletMarker, Popup as LeafletPopup, useMap } from 'react-leaflet';
+import { MapBaseLayers } from '@/components/map/MapBaseLayers';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Input } from "@/components/ui/input";
@@ -589,12 +590,7 @@ export default function GPSLocationTracker() {
             style={{ width: "100%", height: "100%" }}
             scrollWheelZoom={true}
           >
-            <TileLayer
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              subdomains={['a','b','c']}
-              maxZoom={19}
-            />
+            <MapBaseLayers />
 
             <FlyToController center={flyToCenter} zoom={flyToZoom} />
 

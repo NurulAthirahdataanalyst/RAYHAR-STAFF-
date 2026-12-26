@@ -53,7 +53,8 @@ import {
   formatZoneDisplayName,
   getOperatingZoneOptionsFromSchedules,
 } from '@/utils/scheduleZoneUtils';
-import { MapContainer, TileLayer, Marker as LeafletMarker, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker as LeafletMarker, useMap, useMapEvents } from 'react-leaflet';
+import { MapBaseLayers } from '@/components/map/MapBaseLayers';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -1424,12 +1425,7 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
                     style={{ height: "100%", width: "100%", zIndex: 0 }}
                     scrollWheelZoom={true}
                   >
-                    <TileLayer
-                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                      subdomains={['a', 'b', 'c']}
-                      maxZoom={19}
-                    />
+                    <MapBaseLayers />
                     <Tab4LocationPickerMap
                       lat={curLat}
                       lng={curLng}
