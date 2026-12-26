@@ -830,6 +830,7 @@ function canApproverActOnPendingLeave({
   userScopeType = "",
   userBranch = "",
   userDepartment = "",
+  isCrossCompanyApprover = false,
   leaveRow,
 } = {}) {
   if (!leaveRow) return false;
@@ -919,6 +920,11 @@ function canApproverActOnPendingLeave({
   }
 
   if (!stageMatches) return false;
+
+  const hasCompanyOrGroupScope = /company|parent|group/i.test(String(userScopeType || ""));
+  if (isCrossCompanyApprover || hasCompanyOrGroupScope) {
+    return true;
+  }
 
   if (normCat === "head_of_department") {
     const cleanUserDept = cleanComparableDepartment(userDepartment);

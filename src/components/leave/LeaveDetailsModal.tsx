@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useLeaveFormPrint } from "@/hooks/useLeaveFormPrint";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRole, normalizeRole } from "@/contexts/RoleContext";
+import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
 import {
   Dialog,
   DialogContent,
@@ -34,7 +35,8 @@ interface LeaveDetailsModalProps {
 
 export function LeaveDetailsModal({ selectedRequest, onClose, role, onApprove, onReject, onMarkedRead }: LeaveDetailsModalProps) {
   const { user } = useAuth();
-  const { userId, roleName, userBranch, userDepartment } = useRole();
+  const { userId, roleName, userBranch, userDepartment, scopeType } = useRole();
+  const { activeCompany } = useCompany();
   const current_user_id = String(userId || user?.user_id || user?.id || "").trim();
   const current_employee_id = String(user?.employee_id || user?.user_id || user?.id || userId || "").trim();
 
@@ -63,6 +65,12 @@ export function LeaveDetailsModal({ selectedRequest, onClose, role, onApprove, o
       userRoleName: roleName,
       userBranch,
       userDepartment,
+      userScopeType: scopeType,
+      isCrossCompanyApprover:
+        Array.isArray((user as any)?.approval_company_ids) &&
+        (user as any).approval_company_ids
+          .map((v: any) => Number(v))
+          .includes(Number(activeCompany?.id || selectedRequest?.companyId || 0)),
       reqStatus,
       reqBranch: selectedRequest?.branch,
       reqDepartment: selectedRequest?.department,

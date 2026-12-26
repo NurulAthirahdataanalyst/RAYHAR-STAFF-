@@ -541,4 +541,96 @@ describe("Subsidiary leave workflow resolver (Branch Leader vs Head of Departmen
     ]);
     expect(res.initialStatus).toBe("Pending Employee - testing");
   });
+
+  it("allows cross-company approver or Parent Group/Company Staff scope to approve across branches while blocking home-branch mismatch and self-approval", () => {
+    const rayRentLeave = {
+      leave_id: 82,
+      user_id: "u-rayrent-staff",
+      status: "Pending Employee - testing",
+      branch: "RAYRENT",
+      department: "Rental Coordinator",
+    };
+
+    // 1. Cross-company approver in HQ (Branch Data Only) CAN act on Ray Rent leave when isCrossCompanyApprover=true
+    expect(
+      canApproverActOnPendingLeave({
+        userId: "u-cross-hq",
+        userCategoryRole: "branch_leader",
+        userRoleNames: ["Employee - testing"],
+        userCopiedFromRoleName: "Branch Leader",
+        userScopeType: "Branch Data Only",
+        userBranch: "HQ",
+        userDepartment: "Customer Service",
+        isCrossCompanyApprover: true,
+        leaveRow: rayRentLeave,
+      })
+    ).toBe(true);
+
+    expect(
+      canUserActOnLeaveStage({
+        userRole: "branch_leader",
+        userRoleName: "Employee - testing",
+        userBranch: "HQ",
+        userDepartment: "Customer Service",
+        userScopeType: "Branch Data Only",
+        isCrossCompanyApprover: true,
+        reqStatus: "Pending Employee - testing",
+        reqBranch: "RAYRENT",
+        reqDepartment: "Rental Coordinator",
+      })
+    ).toBe(true);
+
+    // 2. Same role copied from Branch Leader whose Scope Boundary was changed to Parent Group Data or Company Staff Data CAN act across branches
+    expect(
+      canApproverActOnPendingLeave({
+        userId: "u-cross-hq",
+        userCategoryRole: "branch_leader",
+        userRoleNames: ["Employee - testing"],
+        userCopiedFromRoleName: "Branch Leader",
+        userScopeType: "Parent Group Data",
+        userBranch: "HQ",
+        isCrossCompanyApprover: false,
+        leaveRow: rayRentLeave,
+      })
+    ).toBe(true);
+
+    expect(
+      canUserActOnLeaveStage({
+        userRole: "branch_leader",
+        userRoleName: "Employee - testing",
+        userBranch: "HQ",
+        userScopeType: "Company Staff Data",
+        isCrossCompanyApprover: false,
+        reqStatus: "Pending Employee - testing",
+        reqBranch: "RAYRENT",
+      })
+    ).toBe(true);
+
+    // 3. Home company (isCrossCompanyApprover=false) with Branch Data Only is STILL blocked across branches
+    expect(
+      canApproverActOnPendingLeave({
+        userId: "u-cross-hq",
+        userCategoryRole: "branch_leader",
+        userRoleNames: ["Employee - testing"],
+        userCopiedFromRoleName: "Branch Leader",
+        userScopeType: "Branch Data Only",
+        userBranch: "HQ",
+        isCrossCompanyApprover: false,
+        leaveRow: rayRentLeave,
+      })
+    ).toBe(false);
+
+    // 4. Self-approval is STILL blocked even with isCrossCompanyApprover=true and Parent Group Data
+    expect(
+      canApproverActOnPendingLeave({
+        userId: "u-rayrent-staff",
+        userCategoryRole: "branch_leader",
+        userRoleNames: ["Employee - testing"],
+        userScopeType: "Parent Group Data",
+        userBranch: "HQ",
+        isCrossCompanyApprover: true,
+        leaveRow: rayRentLeave,
+      })
+    ).toBe(false);
+  });
 });

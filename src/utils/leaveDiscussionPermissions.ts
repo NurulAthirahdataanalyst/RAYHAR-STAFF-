@@ -66,11 +66,23 @@ export function canUserActOnLeaveStage(params: {
   userRoleName?: string;
   userBranch?: string;
   userDepartment?: string;
+  userScopeType?: string;
+  isCrossCompanyApprover?: boolean;
   reqStatus: string;
   reqBranch?: string;
   reqDepartment?: string;
 }): boolean {
-  const { userRole, userRoleName, userBranch, userDepartment, reqStatus, reqBranch, reqDepartment } = params;
+  const {
+    userRole,
+    userRoleName,
+    userBranch,
+    userDepartment,
+    userScopeType,
+    isCrossCompanyApprover,
+    reqStatus,
+    reqBranch,
+    reqDepartment,
+  } = params;
   const trimmedStatus = String(reqStatus || "").trim();
   if (!trimmedStatus.startsWith("Pending")) return false;
 
@@ -78,6 +90,11 @@ export function canUserActOnLeaveStage(params: {
   if (normUser === "hradmin") return true;
 
   if (!matchesStageRole(userRole, trimmedStatus, userRoleName)) return false;
+
+  const hasCompanyOrGroupScope = /company|parent|group/i.test(String(userScopeType || ""));
+  if (isCrossCompanyApprover || hasCompanyOrGroupScope) {
+    return true;
+  }
 
   const stripDeptSuffix = (val?: string) =>
     String(val || "")

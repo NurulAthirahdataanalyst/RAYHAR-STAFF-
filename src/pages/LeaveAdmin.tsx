@@ -1425,6 +1425,12 @@ export default function LeaveAdmin() {
                               userRoleName: roleName,
                               userBranch,
                               userDepartment,
+                              userScopeType: scopeType,
+                              isCrossCompanyApprover:
+                                Array.isArray((user as any)?.approval_company_ids) &&
+                                (user as any).approval_company_ids
+                                  .map((v: any) => Number(v))
+                                  .includes(Number(activeCompany?.id || req.companyId || 0)),
                               reqStatus: req.status,
                               reqBranch: req.branch,
                               reqDepartment: req.department,

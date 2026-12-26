@@ -7975,6 +7975,7 @@ app.get("/api/leave-requests", async (req, res) => {
             userScopeType: viewerDbScope || resolvedScope,
             userBranch: resolvedViewerBranch,
             userDepartment: resolvedViewerDept,
+            isCrossCompanyApprover: isCrossCompanyApproverForTarget,
             leaveRow: row,
           });
         }
@@ -9026,12 +9027,100 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
       });
     }
 
-    // --- SECURITY CHECK: HOD/Branch Leader must match Department/Branch ---
-    const approverCategory = await resolveApproverCategoryFromDb(approver_id, role);
+    // Resolve applicant's company, branch, and department upfront for both authorization and workflow advancement
+    let empBranch = "";
+    let empDept = "";
+    let empCompId = 1;
+    try {
+      const [empBranchCheck] = await pool.query(
+        `SELECT p.branch, p.department,
+                COALESCE(
+                  (SELECT cur.company_id FROM company_user_roles cur WHERE cur.user_id = p.user_id AND cur.status = 'active' ORDER BY cur.company_id DESC LIMIT 1),
+                  b.company_id,
+                  CASE WHEN UPPER(p.branch) = 'RAYRENT' THEN 2 ELSE 1 END
+                )::int AS company_id
+         FROM profiles p
+         LEFT JOIN LATERAL (
+           SELECT b1.company_id
+           FROM branches b1
+           WHERE UPPER(b1.code) = UPPER(p.branch)
+           ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
+           LIMIT 1
+         ) b ON TRUE
+         WHERE p.user_id = ?`,
+        [user_id]
+      );
+      empBranch = empBranchCheck[0]?.branch || "";
+      empDept = empBranchCheck[0]?.department || "";
+      empCompId = empBranchCheck[0]?.company_id || 1;
+      if (String(empBranch).toUpperCase().startsWith("RV")) {
+        empCompId = 3;
+      }
+    } catch (_) {}
+
+    // --- SECURITY CHECK: HOD/Branch Leader must match Department/Branch (unless live Scope Boundary is Company/Group-wide or authorized via approval_company_ids) ---
+    const approverCategory = await resolveApproverCategoryFromDb(approver_id, role, empCompId);
     const normApproverRole = safeLower(role).replace(/\s+/g, "_");
     const effectiveApproverCat = approverCategory && approverCategory !== "other" ? approverCategory : normApproverRole;
 
-    if (approver_id && (effectiveApproverCat === "head_of_department" || effectiveApproverCat === "branch_leader")) {
+    let approverLiveScopeType = "";
+    let approverApprovalCompanyIds = [];
+    if (approver_id) {
+      try {
+        const [appScopeRows] = await pool.query(
+          `SELECT COALESCE(r_cur.scope_type, r_p.scope_type, r_ur.scope_type, '') AS scope_type,
+                  r_cur.approval_company_ids AS cur_approval_ids,
+                  r_p.approval_company_ids AS p_approval_ids,
+                  r_ur.approval_company_ids AS ur_approval_ids
+             FROM profiles p
+             LEFT JOIN LATERAL (
+               SELECT cur1.role_id
+                 FROM company_user_roles cur1
+                WHERE cur1.user_id = p.user_id AND cur1.status = 'active'
+                ORDER BY (CASE WHEN cur1.company_id = ? THEN 0 ELSE 1 END), cur1.is_default DESC, cur1.company_id DESC
+                LIMIT 1
+             ) cur ON TRUE
+             LEFT JOIN roles r_cur ON r_cur.id = cur.role_id
+             LEFT JOIN roles r_p ON r_p.id = p.role_id
+             LEFT JOIN LATERAL (
+               SELECT ur1.role_id
+                 FROM user_role ur1
+                WHERE ur1.user_id = p.user_id
+                ORDER BY ur1.id DESC
+                LIMIT 1
+             ) ur ON TRUE
+             LEFT JOIN roles r_ur ON r_ur.id = ur.role_id
+            WHERE p.user_id = ?
+            LIMIT 1`,
+          [empCompId, approver_id]
+        );
+        if (appScopeRows && appScopeRows.length > 0) {
+          const ar = appScopeRows[0];
+          approverLiveScopeType = safeString(ar.scope_type);
+          approverApprovalCompanyIds = Array.from(
+            new Set([
+              ...normalizeApprovalCompanyIds(ar.cur_approval_ids),
+              ...normalizeApprovalCompanyIds(ar.p_approval_ids),
+              ...normalizeApprovalCompanyIds(ar.ur_approval_ids),
+            ])
+          );
+        }
+      } catch (appScopeErr) {
+        console.warn("Approver scope/cross-company check warning:", appScopeErr.message);
+      }
+    }
+
+    const hasCompanyOrGroupScope = /company|parent|group/i.test(approverLiveScopeType);
+    const isCrossCompanyApproverForTarget = Boolean(
+      empCompId && approverApprovalCompanyIds.includes(Number(empCompId))
+    );
+
+    if (
+      approver_id &&
+      !hasCompanyOrGroupScope &&
+      !isCrossCompanyApproverForTarget &&
+      (effectiveApproverCat === "head_of_department" || effectiveApproverCat === "branch_leader")
+    ) {
       const [approverRows] = await pool.query(
         "SELECT branch, department FROM profiles WHERE user_id = ?",
         [approver_id]
@@ -9047,8 +9136,8 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
 
         if (effectiveApproverCat === "head_of_department") {
           const appDept = normalizeDeptValue(approverData.department);
-          const empDept = normalizeDeptValue(employeeData.department);
-          if (!appDept || !empDept || appDept.toLowerCase() !== empDept.toLowerCase()) {
+          const empDeptVal = normalizeDeptValue(employeeData.department);
+          if (!appDept || !empDeptVal || appDept.toLowerCase() !== empDeptVal.toLowerCase()) {
             return res.status(403).json({ success: false, error: "Unauthorized: You can only approve requests from your own department." });
           }
         } else if (effectiveApproverCat === "branch_leader") {
@@ -9069,37 +9158,6 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
     if (action === 'Reject' || status === 'Rejected') {
       nextStatus = 'Rejected';
     } else if (action === 'Approve' || status === 'Approved') {
-      // Find applicant's company, branch, department, and role
-      let empBranch = '';
-      let empDept = '';
-      let empCompId = 1;
-      try {
-        const [empBranchCheck] = await pool.query(
-          `SELECT p.branch, p.department,
-                  COALESCE(
-                    (SELECT cur.company_id FROM company_user_roles cur WHERE cur.user_id = p.user_id AND cur.status = 'active' ORDER BY cur.company_id DESC LIMIT 1),
-                    b.company_id,
-                    CASE WHEN UPPER(p.branch) = 'RAYRENT' THEN 2 ELSE 1 END
-                  )::int AS company_id
-           FROM profiles p 
-           LEFT JOIN LATERAL (
-             SELECT b1.company_id
-             FROM branches b1
-             WHERE UPPER(b1.code) = UPPER(p.branch)
-             ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
-             LIMIT 1
-           ) b ON TRUE
-           WHERE p.user_id = ?`,
-          [user_id]
-        );
-        empBranch = empBranchCheck[0]?.branch || '';
-        empDept = empBranchCheck[0]?.department || '';
-        empCompId = empBranchCheck[0]?.company_id || 1;
-        if (String(empBranch).toUpperCase().startsWith('RV')) {
-          empCompId = 3;
-        }
-      } catch (_) {}
-
       if (isHrApprover) {
         // HR Admin acts as highest approver and can finalize approval regardless of MD/OM presence
         nextStatus = 'Approved';
@@ -14118,12 +14176,15 @@ async function countActionablePendingLeaveApprovals({
     let copiedFromRoleName = "";
     let roleType = "";
     let scopeType = "";
+    let approvalCompanyIds = [];
 
     const [profRows] = await pool.query(
       `SELECT p.user_id, p.branch, p.department, p.role AS profile_role,
               r_p.name AS profile_role_name, r_p.copied_from_role_name AS profile_copied_from,
               r_p.role_type AS profile_role_type, r_p.scope_type AS profile_scope_type,
-              ur.role AS ur_role, r_ur.name AS ur_role_name
+              r_p.approval_company_ids AS profile_approval_company_ids,
+              ur.role AS ur_role, r_ur.name AS ur_role_name,
+              r_ur.approval_company_ids AS ur_approval_company_ids
          FROM profiles p
          LEFT JOIN roles r_p ON r_p.id = p.role_id
          LEFT JOIN LATERAL (
@@ -14156,12 +14217,18 @@ async function countActionablePendingLeaveApprovals({
       copiedFromRoleName = safeString(prof.profile_copied_from);
       roleType = safeString(prof.profile_role_type);
       scopeType = safeString(prof.profile_scope_type);
+      approvalCompanyIds = Array.from(
+        new Set([
+          ...normalizeApprovalCompanyIds(prof.profile_approval_company_ids),
+          ...normalizeApprovalCompanyIds(prof.ur_approval_company_ids),
+        ])
+      );
     }
 
     const [curRows] = compIdNum
       ? await pool.query(
           `SELECT cur.company_id, cur.department_id, r.name AS role_name,
-                  r.copied_from_role_name, r.role_type, r.scope_type
+                  r.copied_from_role_name, r.role_type, r.scope_type, r.approval_company_ids
              FROM company_user_roles cur
              JOIN roles r ON r.id = cur.role_id
             WHERE cur.user_id = ? AND cur.status = 'active'
@@ -14170,7 +14237,7 @@ async function countActionablePendingLeaveApprovals({
         )
       : await pool.query(
           `SELECT cur.company_id, cur.department_id, r.name AS role_name,
-                  r.copied_from_role_name, r.role_type, r.scope_type
+                  r.copied_from_role_name, r.role_type, r.scope_type, r.approval_company_ids
              FROM company_user_roles cur
              JOIN roles r ON r.id = cur.role_id
             WHERE cur.user_id = ? AND cur.status = 'active'
@@ -14185,6 +14252,10 @@ async function countActionablePendingLeaveApprovals({
       const effectiveCurList = matchingCur.length > 0 ? matchingCur : [curRows[0]];
       for (const cr of effectiveCurList) {
         if (cr.role_name) roleNamesSet.add(safeString(cr.role_name));
+        const curIds = normalizeApprovalCompanyIds(cr.approval_company_ids);
+        if (curIds.length > 0) {
+          approvalCompanyIds = Array.from(new Set([...approvalCompanyIds, ...curIds]));
+        }
       }
       const primaryCur = effectiveCurList[0];
       if (primaryCur) {
@@ -14196,6 +14267,10 @@ async function countActionablePendingLeaveApprovals({
         }
       }
     }
+
+    const isCrossCompanyApproverForComp = Boolean(
+      compIdNum && approvalCompanyIds.includes(compIdNum)
+    );
 
     const effectiveCategory = classifyRoleCategory(
       roleName || Array.from(roleNamesSet)[0] || role,
@@ -14238,6 +14313,7 @@ async function countActionablePendingLeaveApprovals({
           userScopeType: scopeType,
           userBranch: resolvedBranch,
           userDepartment: resolvedDept,
+          isCrossCompanyApprover: isCrossCompanyApproverForComp,
           leaveRow: lr,
         })
       ) {
