@@ -8,10 +8,10 @@ export const MapBaseLayers: React.FC = React.memo(() => {
     <LayersControl position="topright">
       <BaseLayer checked name="Street Map">
         <TileLayer
-          url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
-          attribution="Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012"
-          maxNativeZoom={17}
-          maxZoom={19}
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          maxNativeZoom={19}
+          maxZoom={20}
         />
       </BaseLayer>
 
@@ -21,13 +21,19 @@ export const MapBaseLayers: React.FC = React.memo(() => {
             url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
             attribution="Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
             maxNativeZoom={17}
-            maxZoom={19}
+            maxZoom={20}
+          />
+          <TileLayer
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}"
+            maxNativeZoom={17}
+            maxZoom={20}
+            opacity={0.9}
           />
           <TileLayer
             url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
             maxNativeZoom={16}
-            maxZoom={19}
-            opacity={0.85}
+            maxZoom={20}
+            opacity={0.9}
           />
         </LayerGroup>
       </BaseLayer>
