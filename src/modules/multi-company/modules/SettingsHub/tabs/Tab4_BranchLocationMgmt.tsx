@@ -1411,9 +1411,9 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 h-[520px]">
+          <div className="grid grid-cols-1 md:grid-cols-12 h-[520px]">
             {/* Map Area */}
-            <div className="md:col-span-2 relative h-full">
+            <div className="md:col-span-7 relative h-full">
               {(() => {
                 const curLat = parseFloat(String(mapLat)) || 5.3297;
                 const curLng = parseFloat(String(mapLng)) || 103.1370;
@@ -1451,7 +1451,7 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
             </div>
 
             {/* Sidebar Controls */}
-            <div className="p-5 sm:p-6 bg-slate-50 dark:bg-slate-900 flex flex-col h-full overflow-y-auto border-l border-border/50">
+            <div className="md:col-span-5 p-4 sm:p-5 bg-slate-50 dark:bg-slate-900 flex flex-col h-full overflow-y-auto border-l border-border/50 min-w-0">
               <div className="space-y-4">
                 {/* 1. Paste Coordinate Box */}
                 <div className="space-y-1.5 p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/40">
@@ -1519,12 +1519,12 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
               </div>
 
               {/* Bottom Actions */}
-              <div className="mt-auto flex gap-3 pt-6 border-t border-border/50">
+              <div className="mt-auto flex items-center gap-2.5 pt-5 border-t border-border/50">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsMapModalOpen(false)}
-                  className="flex-1 h-11 rounded-xl text-[10px] print:text-[13px] font-black uppercase tracking-wider bg-white dark:bg-neutral-800 cursor-pointer"
+                  className="shrink-0 h-11 px-4 rounded-xl text-[10px] print:text-[13px] font-black uppercase tracking-wider bg-white dark:bg-neutral-800 cursor-pointer"
                 >
                   CANCEL
                 </Button>
@@ -1532,10 +1532,10 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
                   type="button"
                   disabled={savingMapCoords}
                   onClick={handleSaveMapCoordinates}
-                  className="flex-1 h-11 rounded-xl bg-[#942392] text-white hover:bg-[#800A7A] text-[10px] print:text-[13px] font-black uppercase tracking-wider shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-[#942392] text-white hover:bg-[#800A7A] text-[10px] print:text-[13px] font-black uppercase tracking-wider shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  {savingMapCoords ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                  {savingMapCoords ? "SAVING..." : "SAVE COORDINATES"}
+                  {savingMapCoords ? <Loader2 className="w-4 h-4 shrink-0 animate-spin" /> : <Check className="w-4 h-4 shrink-0" />}
+                  <span className="truncate">{savingMapCoords ? "SAVING..." : "SAVE COORDINATES"}</span>
                 </Button>
               </div>
             </div>

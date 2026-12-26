@@ -2821,8 +2821,8 @@ export default function Branches() {
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 h-[520px]">
-            <div className="md:col-span-2 relative h-full">
+          <div className="grid grid-cols-1 md:grid-cols-12 h-[520px]">
+            <div className="md:col-span-7 relative h-full">
               {(() => {
                 const curLat = parseFloat(String(editBranchData.latitude)) || 4.2248;
                 const curLng = parseFloat(String(editBranchData.longitude)) || 103.4194;
@@ -2857,7 +2857,7 @@ export default function Branches() {
                 );
               })()}
             </div>
-            <div className="p-5 sm:p-6 bg-slate-50 dark:bg-slate-900 flex flex-col h-full overflow-y-auto">
+            <div className="md:col-span-5 p-4 sm:p-5 bg-slate-50 dark:bg-slate-900 flex flex-col h-full overflow-y-auto min-w-0">
               <div className="space-y-4">
                 {/* Google Maps Quick Paste */}
                 <div className="space-y-1.5 p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800">
@@ -2916,9 +2916,9 @@ export default function Branches() {
                 </div>
               </div>
               
-              <div className="mt-auto flex gap-3 pt-6 border-t border-border/60 shrink-0">
-                <Button type="button" variant="outline" onClick={() => setIsMapModalOpen(false)} className="flex-1 h-11 rounded-xl text-xs font-black uppercase tracking-wider cursor-pointer">Cancel</Button>
-                <Button type="button" onClick={handleSaveMapCoordinates} className="flex-1 h-11 rounded-xl bg-[#942392] hover:bg-[#800A7A] text-white text-xs font-black uppercase tracking-wider shadow-md cursor-pointer">Save Coordinates</Button>
+              <div className="mt-auto flex items-center gap-2.5 pt-5 border-t border-border/60 shrink-0">
+                <Button type="button" variant="outline" onClick={() => setIsMapModalOpen(false)} className="shrink-0 h-11 px-4 rounded-xl text-xs font-black uppercase tracking-wider cursor-pointer">Cancel</Button>
+                <Button type="button" onClick={handleSaveMapCoordinates} className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-[#942392] hover:bg-[#800A7A] text-white text-xs font-black uppercase tracking-wider shadow-md cursor-pointer">Save Coordinates</Button>
               </div>
             </div>
           </div>
