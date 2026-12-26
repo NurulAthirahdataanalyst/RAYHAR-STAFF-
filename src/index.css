@@ -424,7 +424,7 @@
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
-    row-gap: 18pt !important;
+    row-gap: 14pt !important;
   }
 
   #leave-form-print .leave-print-sheet > *:not([data-print-footer="true"]),

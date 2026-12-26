@@ -146,7 +146,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
         )}
 
-        <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-[#111] print:pb-[15pt]">
+        <div className="text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-[#111] print:pb-[11pt]">
           <h2 className="text-2xl print:text-[30pt] print:leading-tight font-black tracking-tighter print:tracking-tight text-foreground dark:text-purple-400">
             RAYHAR GROUP
           </h2>
@@ -197,7 +197,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
         </div>
 
-        <div className="space-y-4 print:space-y-[16pt] print:w-full">
+        <div className="space-y-4 print:space-y-[12pt] print:w-full">
           <div className="grid grid-cols-2 gap-4 print:gap-x-8 text-xs font-bold">
             {!isReplacementLeave && (
               <div className="space-y-2 print:space-y-[2pt] min-w-0">
@@ -242,7 +242,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
                   : "grid-cols-2 sm:grid-cols-4 print:grid-cols-4"
               } gap-4 print:gap-x-5 print:items-center text-xs font-bold`}
             >
-              <div className="space-y-1 print:space-y-[2pt] print:py-[7pt] min-w-0">
+              <div className="space-y-1 print:space-y-[2pt] print:py-[4pt] min-w-0">
                 <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                   Dari
                 </span>
@@ -250,7 +250,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
                   {formatLeavePrintDate(fromDate)}
                 </p>
               </div>
-              <div className="space-y-1 print:space-y-[2pt] print:py-[7pt] min-w-0">
+              <div className="space-y-1 print:space-y-[2pt] print:py-[4pt] min-w-0">
                 <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                   Hingga
                 </span>
@@ -258,7 +258,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
                   {formatLeavePrintDate(toDate)}
                 </p>
               </div>
-              <div className="space-y-1 print:space-y-[2pt] print:py-[7pt] min-w-0">
+              <div className="space-y-1 print:space-y-[2pt] print:py-[4pt] min-w-0">
                 <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                   Bilangan Hari
                 </span>
@@ -272,7 +272,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
                 </p>
               </div>
               {!isUnpaidLeave && (
-                <div className="space-y-1 print:space-y-[2pt] print:py-[7pt] min-w-0">
+                <div className="space-y-1 print:space-y-[2pt] print:py-[4pt] min-w-0">
                   <span className="text-[9px] print:text-[13.5pt] print:normal-case print:leading-snug uppercase font-black print:font-semibold text-slate-950 dark:text-slate-50">
                     Baki Layak
                   </span>
@@ -660,13 +660,13 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
 
           <div className="leave-kelulusan-3col grid grid-cols-[1.05fr_1.32fr_0.78fr] gap-x-[12pt] text-center">
-            <div className="text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap pb-[98pt]">
+            <div className="text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap pb-[72pt]">
               Diluluskan / Tidak Diluluskan
             </div>
-            <div className="text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap pb-[98pt]">
+            <div className="text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap pb-[72pt]">
               Dicadangkan / Diluluskan Oleh :
             </div>
-            <div className="text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap pb-[98pt]">
+            <div className="text-[10.8pt] font-semibold text-[#111] leading-snug whitespace-nowrap pb-[72pt]">
               Dicadangkan Oleh :
             </div>
 
@@ -694,7 +694,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
 
         <p
           data-print-footer="true"
-          className="hidden print:block print:w-full print:mt-auto print:pt-[18pt] text-[11pt] text-center italic text-[#444]"
+          className="hidden print:block print:w-full print:mt-auto print:pt-[10pt] text-[11pt] text-center italic text-[#444]"
         >
           Borang ini sah digunakan sebagai bukti rasmi cuti kakitangan setelah mendapat kelulusan pihak pengurusan.
         </p>

@@ -101,14 +101,14 @@ const SAFETY_PRINT_CSS = `
       outline: none !important;
       width: 210mm !important;
       max-width: 210mm !important;
-      padding: 15mm 18mm !important;
-      min-height: 295mm !important;
+      padding: 12mm 16mm !important;
+      min-height: 288mm !important;
       height: auto !important;
       box-sizing: border-box !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: flex-start !important;
-      row-gap: 18pt !important;
+      row-gap: 14pt !important;
     }
     #leave-form-print .leave-kelulusan-3col,
     .leave-print-root .leave-kelulusan-3col {
