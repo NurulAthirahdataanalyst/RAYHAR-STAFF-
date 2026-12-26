@@ -130,7 +130,23 @@ function classifyRoleCategory(roleName, copiedFromRoleName, roleType, scopeType)
   return "other";
 }
 
-function getRoleMeta(step, rolesById, rolesByName) {
+function normalizeApprovalCompanyIds(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) {
+    return val.map((v) => parseInt(v, 10)).filter((n) => !isNaN(n) && n > 0);
+  }
+  if (typeof val === "string") {
+    try {
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) {
+        return parsed.map((v) => parseInt(v, 10)).filter((n) => !isNaN(n) && n > 0);
+      }
+    } catch (_) {}
+  }
+  return [];
+}
+
+function getRoleMeta(step, rolesById, rolesByName, companyId = null) {
   const byId = step.approver_role_id ? rolesById.get(String(step.approver_role_id)) : null;
   const rawName = byId?.name || step.role_name || step.approver_role_name || "";
   const byName = rawName ? rolesByName.get(String(rawName).trim().toLowerCase()) : null;
@@ -142,6 +158,13 @@ function getRoleMeta(step, rolesById, rolesByName) {
     roleObj.role_type || step.role_type,
     roleObj.scope_type || step.scope_type
   );
+  const approvalCompanyIds = normalizeApprovalCompanyIds(
+    roleObj.approval_company_ids ?? step.approval_company_ids
+  );
+  const isCrossCompanyApprover =
+    companyId !== null &&
+    companyId !== undefined &&
+    approvalCompanyIds.includes(parseInt(companyId, 10));
 
   return {
     roleId: roleObj.id || step.approver_role_id || "",
@@ -150,6 +173,7 @@ function getRoleMeta(step, rolesById, rolesByName) {
     roleType: roleObj.role_type || step.role_type || null,
     scopeType: roleObj.scope_type || step.scope_type || null,
     category,
+    isCrossCompanyApprover,
   };
 }
 
@@ -193,7 +217,7 @@ function isBranchLeaderStep(step, roleMeta) {
  * Selects the single best workflow track for an employee's branch.
  * Never mixes steps across overlapping tracks.
  */
-function selectBestTrackSteps(wfRows, branchCode, rolesById, rolesByName) {
+function selectBestTrackSteps(wfRows, branchCode, rolesById, rolesByName, companyId = null) {
   if (!Array.isArray(wfRows) || wfRows.length === 0) return [];
 
   const cleanBranch = String(branchCode || "").trim().toUpperCase();
@@ -236,8 +260,8 @@ function selectBestTrackSteps(wfRows, branchCode, rolesById, rolesByName) {
       let validCount = 0;
       let employeeCount = 0;
       for (const st of steps) {
-        const meta = getRoleMeta(st, rolesById, rolesByName);
-        if (meta.category === "employee") employeeCount++;
+        const meta = getRoleMeta(st, rolesById, rolesByName, companyId);
+        if (meta.category === "employee" && !meta.isCrossCompanyApprover) employeeCount++;
         else validCount++;
       }
 
@@ -488,21 +512,23 @@ function resolveEffectiveWorkflowForApplicant({
     );
 
   // Select best matching track from configured approval_workflow
-  const rawTrackSteps = selectBestTrackSteps(wfRows, cleanBranch, rolesById, rolesByName);
+  const rawTrackSteps = selectBestTrackSteps(wfRows, cleanBranch, rolesById, rolesByName, cId);
 
   // Build normalized step objects, removing invalid employee-only steps
   let normalizedSteps = [];
   for (const st of rawTrackSteps) {
-    const meta = getRoleMeta(st, rolesById, rolesByName);
-    if (meta.category === "employee") continue;
+    const meta = getRoleMeta(st, rolesById, rolesByName, cId);
+    if (meta.category === "employee" && !meta.isCrossCompanyApprover) continue;
 
-    const hodFlag = isHodStep(st, meta, companyDeptNamesSet, deptMatchedRolesSet);
-    const blFlag = !hodFlag && isBranchLeaderStep(st, meta);
+    const effectiveCategory =
+      meta.category === "employee" && meta.isCrossCompanyApprover ? "other" : meta.category;
+    const hodFlag = isHodStep(st, { ...meta, category: effectiveCategory }, companyDeptNamesSet, deptMatchedRolesSet);
+    const blFlag = !hodFlag && isBranchLeaderStep(st, { ...meta, category: effectiveCategory });
 
     normalizedSteps.push({
       role_id: meta.roleId,
       role_name: meta.roleName,
-      role_category: hodFlag ? "head_of_department" : blFlag ? "branch_leader" : meta.category,
+      role_category: hodFlag ? "head_of_department" : blFlag ? "branch_leader" : effectiveCategory,
       step_label: st.step_label || meta.roleName,
       branch_scope: st.branch_scope || "ALL",
       is_hod: hodFlag,
@@ -637,23 +663,9 @@ function resolveEffectiveWorkflowForApplicant({
       ];
     }
   } else {
-    // Subsidiary staff WITH a department:
+    // Subsidiary staff WITH a department: honor HR's configured workflow steps as-is
+    // (do not silently inject an unconfigured HOD step).
     effectiveSteps = [...normalizedSteps];
-    const hasHodInTrack = effectiveSteps.some((st) => st.is_hod);
-
-    // If the track didn't explicitly include an HOD step, yet the company has an active HOD for this department,
-    // prepend the department's HOD as Step 1 so department staff go to HOD first.
-    if (!hasHodInTrack && activeDeptHod) {
-      effectiveSteps.unshift({
-        role_id: hodRoleObj?.id || activeDeptHod.role_id || "",
-        role_name: hodRoleObj?.name || activeDeptHod.role_name || "Head of Department",
-        role_category: "head_of_department",
-        step_label: "Department Review",
-        branch_scope: cleanBranch || "ALL",
-        is_hod: true,
-        is_branch_leader: false,
-      });
-    }
   }
 
   // Prevent self-approval if the applicant holds the exact role of a step (e.g. HOD or Branch Leader applying for own leave)

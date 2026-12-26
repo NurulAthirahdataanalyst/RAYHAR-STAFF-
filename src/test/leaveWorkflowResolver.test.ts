@@ -433,4 +433,96 @@ describe("Subsidiary leave workflow resolver (Branch Leader vs Head of Departmen
       })
     ).toBe(true);
   });
+
+  it("honors HR's configured subsidiary workflow without injecting unconfigured HOD (Rental Coordinator)", () => {
+    const crossCompanyRole = {
+      id: "r-cross-testing",
+      company_id: 1,
+      name: "Employee - testing",
+      role_type: "Operational Role",
+      scope_type: "Branch Data Only",
+      copied_from_role_name: "Employee",
+      approval_company_ids: [4],
+    };
+
+    const wfRows = [
+      {
+        company_id: 4,
+        branch_scope: "ALL",
+        step_order: 1,
+        approver_role_id: "r-cross-testing",
+        step_label: "Second Highest Approval (Second Sign-off)",
+      },
+      {
+        company_id: 4,
+        branch_scope: "ALL",
+        step_order: 2,
+        approver_role_id: "r-bl",
+        step_label: "Highest Approval (Final Sign-off)",
+      },
+    ];
+
+    const res = resolveEffectiveWorkflowForApplicant({
+      companyId: 4,
+      wfRows,
+      companyRoles: [...companyRoles, crossCompanyRole],
+      companyDepartments,
+      activeStaff,
+      applicant: activeStaff[2], // NUR IZZATI (dept: Rental Coordinator)
+    });
+
+    expect(res.effectiveSteps.map((s: any) => s.role_name)).toEqual([
+      "Employee - testing",
+      "Fleet Supervisor",
+    ]);
+    expect(res.workflowStepsForUi.map((s: any) => s.role_name)).toEqual([
+      "Employee - testing",
+      "Fleet Supervisor",
+    ]);
+    expect(res.initialStatus).toBe("Pending Employee - testing");
+  });
+
+  it("preserves cross-company approver roles even when named Employee with Own Data Only scope", () => {
+    const crossCompanyOwnScopeRole = {
+      id: "r-cross-own",
+      company_id: 1,
+      name: "Employee - testing",
+      role_type: "Employee Role",
+      scope_type: "Own Data Only",
+      copied_from_role_name: "Employee",
+      approval_company_ids: [4],
+    };
+
+    const wfRows = [
+      {
+        company_id: 4,
+        branch_scope: "ALL",
+        step_order: 1,
+        approver_role_id: "r-cross-own",
+        step_label: "Second Highest Approval",
+      },
+      {
+        company_id: 4,
+        branch_scope: "ALL",
+        step_order: 2,
+        approver_role_id: "r-bl",
+        step_label: "Highest Approval",
+      },
+    ];
+
+    const res = resolveEffectiveWorkflowForApplicant({
+      companyId: 4,
+      wfRows,
+      companyRoles: [...companyRoles, crossCompanyOwnScopeRole],
+      companyDepartments,
+      activeStaff,
+      applicant: activeStaff[2],
+    });
+
+    expect(res.effectiveSteps.map((s: any) => s.role_name)).toEqual([
+      "Employee - testing",
+      "Fleet Supervisor",
+    ]);
+    expect(res.initialStatus).toBe("Pending Employee - testing");
+  });
 });

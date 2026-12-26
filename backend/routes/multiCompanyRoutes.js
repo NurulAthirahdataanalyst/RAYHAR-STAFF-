@@ -2603,14 +2603,14 @@ function createMultiCompanyRouter(pgPool) {
               }
             }
           }
-
-          if (typeof global.broadcastPresenceUpdate === 'function') {
-            global.broadcastPresenceUpdate({ type: 'refresh' });
-            global.broadcastPresenceUpdate({ type: 'leave-status', companyId, refresh: true });
-          }
         }
       } catch (alignErr) {
         console.warn('Real-time workflow alignment notice:', alignErr.message);
+      }
+
+      if (typeof global.broadcastPresenceUpdate === 'function') {
+        global.broadcastPresenceUpdate({ type: 'refresh' });
+        global.broadcastPresenceUpdate({ type: 'leave-status', companyId, refresh: true });
       }
 
       res.json({ success: true, message: 'Workflow saved successfully' });

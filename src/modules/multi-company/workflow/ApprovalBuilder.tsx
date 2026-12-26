@@ -794,7 +794,7 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
 
       for (const s of track.steps) {
         const rObj = availableRoles.find((r) => r.id === s.approver_role_id);
-        if (isEmployeeRoleObj(rObj)) {
+        if (isEmployeeRoleObj(rObj, companyId)) {
           toast.error(
             `Step "${s.step_label}" in "${track.name}" uses Employee role "${rObj?.name}". Please select a Branch Leader, Head of Department, or Management role instead.`
           );
@@ -874,6 +874,12 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
         };
       });
       setTracks(syncedTracks);
+      try {
+        window.dispatchEvent(
+          new CustomEvent('rayhar_leave_refresh', { detail: { companyId } })
+        );
+        new BroadcastChannel('rayhar_leave_refresh').postMessage('refresh');
+      } catch (_) {}
       await multiCompanyApi.logActivity({
         category: 'LEAVE_WORKFLOW_UPDATE',
         description: `HR saved leave approval workflows for ${companyName} (${tracks.length} branch workflow tracks configured)`,
@@ -893,7 +899,7 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
     const roleObj = availableRoles.find((r) => r.id === roleId);
     const roleNameLower = (roleObj?.name || '').toLowerCase().trim();
 
-    if (roleObj && isEmployeeRoleObj(roleObj)) {
+    if (roleObj && isEmployeeRoleObj(roleObj, companyId)) {
       return (
         <div className="mt-2.5 pt-2.5 border-t border-rose-500/30 text-[10px] text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-1.5">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
