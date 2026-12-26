@@ -7694,7 +7694,14 @@ app.get("/api/leave-requests", async (req, res) => {
             json_build_object(
               'id', la.id,
               'approver_id', la.approver_id,
-              'approver_role', la.approver_role,
+              'approver_role', CASE
+                WHEN LOWER(TRIM(COALESCE(la.approver_role, ''))) IN (
+                  '', 'managing_director', 'md', 'branch_leader', 'head_of_department', 'hod',
+                  'operation_manager', 'finance_manager', 'hr_admin', 'hr', 'admin', 'employee', 'staff', 'user'
+                ) AND COALESCE(r_la_cur.name, r_la_p.name, r_la_ur.name) IS NOT NULL
+                THEN COALESCE(r_la_cur.name, r_la_p.name, r_la_ur.name)
+                ELSE la.approver_role
+              END,
               'status', la.status,
               'remarks', la.remarks,
               'created_at', la.created_at,
@@ -7705,6 +7712,30 @@ app.get("/api/leave-requests", async (req, res) => {
           )
           FROM leave_approvals la
           LEFT JOIN profiles p2 ON p2.user_id = la.approver_id
+          LEFT JOIN LATERAL (
+            SELECT cur_la.role_id
+            FROM company_user_roles cur_la
+            WHERE cur_la.user_id = la.approver_id AND cur_la.status = 'active'
+            ORDER BY
+              CASE WHEN cur_la.company_id = COALESCE(
+                (SELECT cur_a.company_id FROM company_user_roles cur_a WHERE cur_a.user_id = lr.user_id AND cur_a.status = 'active' ORDER BY cur_a.company_id DESC LIMIT 1),
+                b_comp.company_id,
+                1
+              ) THEN 0 ELSE 1 END,
+              cur_la.is_default DESC,
+              cur_la.company_id DESC
+            LIMIT 1
+          ) la_cur ON TRUE
+          LEFT JOIN roles r_la_cur ON r_la_cur.id = la_cur.role_id
+          LEFT JOIN roles r_la_p ON r_la_p.id = p2.role_id
+          LEFT JOIN LATERAL (
+            SELECT ur_la.role_id
+            FROM user_role ur_la
+            WHERE ur_la.user_id = la.approver_id
+            ORDER BY ur_la.id DESC
+            LIMIT 1
+          ) la_ur ON TRUE
+          LEFT JOIN roles r_la_ur ON r_la_ur.id = la_ur.role_id
           WHERE la.leave_id = lr.leave_id
         ) as approval_history,
         (
@@ -9238,15 +9269,18 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
       );
     }
 
+    // Resolve real role display name (e.g. "Employee - testing", "Fleet Supervisor") before logging to leave_approvals & discussion
+    const { approverRole: resolvedActorLabel } = await resolveApproverDisplayInfo(approver_id, role, empCompId);
+    const storedApproverRole = resolvedActorLabel || role;
+
     // Log to leave_approvals
     await pool.query(
       `INSERT INTO leave_approvals (leave_id, approver_id, approver_role, status, remarks) VALUES (?, ?, ?, ?, ?)`,
-      [leaveId, approver_id, role, action === 'Approve' ? 'Approved' : 'Rejected', remarks || null]
+      [leaveId, approver_id, storedApproverRole, action === 'Approve' ? 'Approved' : 'Rejected', remarks || null]
     );
 
     // Log System Activity to leave_discussions (keeps approval remarks strictly separate)
     try {
-      const { approverRole: resolvedActorLabel } = await resolveApproverDisplayInfo(approver_id, role);
       const actorLabel = resolvedActorLabel || formatLeaveStageRoleLabel(role);
       if (nextStatus === 'Rejected') {
         await logLeaveDiscussionSystemActivity(leaveId, `${actorLabel} rejected the leave.`);

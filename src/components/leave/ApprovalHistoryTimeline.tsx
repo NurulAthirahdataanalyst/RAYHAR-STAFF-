@@ -63,7 +63,8 @@ const getPendingRoleLabel = (status: string, department?: string, branch?: strin
 
 const formatRoleWithContext = (role?: string, department?: string, branch?: string) => {
   if (!role) return "Management";
-  const r = role.toLowerCase().trim();
+  const raw = String(role).trim();
+  const r = raw.toLowerCase();
   if (r === "head_of_department" || r === "hod") {
     return department ? `Head of Department (${department})` : `Head of Department`;
   }
@@ -85,7 +86,15 @@ const formatRoleWithContext = (role?: string, department?: string, branch?: stri
   if (r === "branch_officer") {
     return "Branch Officer";
   }
-  return role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  if (r.includes("supervisor") || r.includes("branch manager")) {
+    return branch && !raw.toUpperCase().includes(`(${branch.toUpperCase()})`)
+      ? `${raw} (${branch})`
+      : raw;
+  }
+  if (raw.includes("_")) {
+    return raw.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+  return raw;
 };
 
 const toTitleCase = (v: string) =>
