@@ -486,21 +486,6 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
             );
           })()}
 
-        {isUnpaidLeave && (
-          <div className="grid grid-cols-2 gap-4 print:gap-y-6 print:gap-x-8 text-[8px] print:text-[15px] p-4 print:px-0">
-            <div>
-              <p className="uppercase font-black text-slate-950 dark:text-slate-50">No. Tel H/P</p>
-              <p className="font-black mt-0.5">{cutiTanpaGajiPhone || "-"}</p>
-            </div>
-            <div>
-              <p className="uppercase font-black text-slate-950 dark:text-slate-50">Tandatangan</p>
-              <p className="font-black mt-0.5 text-slate-950 dark:text-slate-50 flex items-center gap-1.5">
-                {cutiTanpaGajiSignature ? "✓ DISAHKAN" : "TIADA PENGESAHAN"}
-              </p>
-            </div>
-          </div>
-        )}
-
         {isSickLeave && mcFileUrl && (
           <div
             className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-[16px] flex items-center justify-between group print:hidden"

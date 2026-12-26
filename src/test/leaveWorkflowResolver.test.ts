@@ -462,12 +462,27 @@ describe("Subsidiary leave workflow resolver (Branch Leader vs Head of Departmen
       },
     ];
 
+    const crossApproverStaff = {
+      user_id: "u-cross-hq",
+      full_name: "SITI CROSS APPROVER",
+      branch: "HQ",
+      department: "Customer Service",
+      status: "Active",
+      company_id: 1,
+      role_id: "r-cross-testing",
+      role_name: "Employee - testing",
+      copied_from_role_name: "Employee",
+      role_type: "Operational Role",
+      scope_type: "Branch Data Only",
+      approval_company_ids: [4],
+    };
+
     const res = resolveEffectiveWorkflowForApplicant({
       companyId: 4,
       wfRows,
       companyRoles: [...companyRoles, crossCompanyRole],
       companyDepartments,
-      activeStaff,
+      activeStaff: [...activeStaff, crossApproverStaff],
       applicant: activeStaff[2], // NUR IZZATI (dept: Rental Coordinator)
     });
 
@@ -479,6 +494,7 @@ describe("Subsidiary leave workflow resolver (Branch Leader vs Head of Departmen
       "Employee - testing",
       "Fleet Supervisor",
     ]);
+    expect(res.effectiveSteps[0].approver_name).toBe("SITI CROSS APPROVER");
     expect(res.initialStatus).toBe("Pending Employee - testing");
   });
 

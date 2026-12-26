@@ -324,6 +324,9 @@ function findApproverForStep({
     if (stepRoleId && emp.role_id && String(emp.role_id) === stepRoleId) return true;
     const empRoleName = String(emp.role_name || emp.role || "").trim().toLowerCase();
     if (stepRoleLower && empRoleName === stepRoleLower) return true;
+    if (step.is_cross_company_approver) {
+      return false;
+    }
     const empCat = classifyRoleCategory(
       emp.role_name || emp.role,
       emp.copied_from_role_name,
@@ -522,8 +525,12 @@ function resolveEffectiveWorkflowForApplicant({
 
     const effectiveCategory =
       meta.category === "employee" && meta.isCrossCompanyApprover ? "other" : meta.category;
-    const hodFlag = isHodStep(st, { ...meta, category: effectiveCategory }, companyDeptNamesSet, deptMatchedRolesSet);
-    const blFlag = !hodFlag && isBranchLeaderStep(st, { ...meta, category: effectiveCategory });
+    const hodFlag = meta.isCrossCompanyApprover
+      ? false
+      : isHodStep(st, { ...meta, category: effectiveCategory }, companyDeptNamesSet, deptMatchedRolesSet);
+    const blFlag = meta.isCrossCompanyApprover
+      ? false
+      : !hodFlag && isBranchLeaderStep(st, { ...meta, category: effectiveCategory });
 
     normalizedSteps.push({
       role_id: meta.roleId,
@@ -533,6 +540,7 @@ function resolveEffectiveWorkflowForApplicant({
       branch_scope: st.branch_scope || "ALL",
       is_hod: hodFlag,
       is_branch_leader: blFlag,
+      is_cross_company_approver: Boolean(meta.isCrossCompanyApprover),
       auto_escalate_hours: st.auto_escalate_hours || 48,
     });
   }

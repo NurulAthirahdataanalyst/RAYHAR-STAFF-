@@ -7865,6 +7865,39 @@ app.get("/api/leave-requests", async (req, res) => {
               if (matchedStep.approver_context) {
                 row.pending_approver_context = matchedStep.approver_context;
               }
+            } else if (resolved.effectiveSteps && resolved.effectiveSteps.length > 0) {
+              // Stale pending status no longer in HR's configured workflow: align to current step
+              let historyList = [];
+              if (Array.isArray(row.approval_history)) {
+                historyList = row.approval_history;
+              } else if (typeof row.approval_history === "string" && row.approval_history.trim()) {
+                try {
+                  historyList = JSON.parse(row.approval_history);
+                } catch (_) {
+                  historyList = [];
+                }
+              }
+              const approvedCount = historyList.filter((h) =>
+                String(h?.status || "").toLowerCase().includes("approved")
+              ).length;
+              const targetIdx = Math.min(approvedCount, resolved.effectiveSteps.length - 1);
+              const targetStep = resolved.effectiveSteps[targetIdx];
+              if (targetStep) {
+                const originalStatus = row.status;
+                const alignedStatus = `Pending ${targetStep.role_name || targetStep.step_label || "Approver"}`;
+                row.status = alignedStatus;
+                row.pending_approver_name = targetStep.approver_name || "";
+                row.pending_approver_context = targetStep.approver_context || "";
+                if (alignedStatus !== originalStatus && row.leave_id) {
+                  pool
+                    .query("UPDATE leave_requests SET status = ? WHERE leave_id = ? AND status = ?", [
+                      alignedStatus,
+                      row.leave_id,
+                      originalStatus,
+                    ])
+                    .catch((e) => console.warn("Stale leave status self-heal warning:", e.message));
+                }
+              }
             } else {
               // Fallback: find matching approver strictly within the applicant's company/branch/dept
               const pendingRoleName = row.status.replace(/^Pending\s+/i, "").trim();
