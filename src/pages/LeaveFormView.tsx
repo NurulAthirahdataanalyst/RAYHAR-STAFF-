@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import { FileText, Printer, Loader2, ArrowLeft, Eye, Calendar, MapPin, Check, X, Upload, MessageSquare, Download } from "lucide-react";
 import { useRole } from "@/contexts/RoleContext";
+import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
 
 import PageActions from "@/components/layout/PageActions";
 import { MonthPicker } from "@/components/shared/MonthPicker";
@@ -170,6 +171,7 @@ export default function LeaveFormView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { userId, userName, userBranch } = useRole();
+  const { activeCompany } = useCompany();
   const [forms, setForms] = useState<LeaveForm[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedForm, setSelectedForm] = useState<LeaveForm | null>(null);
@@ -275,7 +277,7 @@ export default function LeaveFormView() {
     return () => {
       sse.close();
     };
-  }, [userId]);
+  }, [userId, activeCompany?.id]);
 
   const fetchForms = async () => {
     if (!userId) {
@@ -285,8 +287,11 @@ export default function LeaveFormView() {
 
     setLoading(true);
     try {
+      const companyParam = activeCompany?.id
+        ? `&companyId=${encodeURIComponent(String(activeCompany.id))}`
+        : "";
       const response = await fetch(
-        `${API_BASE_URL}/api/leave-requests?userId=${encodeURIComponent(userId)}&viewerId=${encodeURIComponent(userId)}`
+        `${API_BASE_URL}/api/leave-requests?userId=${encodeURIComponent(userId)}&viewerId=${encodeURIComponent(userId)}${companyParam}`
       );
       const data = await response.json();
 
@@ -764,7 +769,7 @@ export default function LeaveFormView() {
             el.focus({ preventScroll: true });
             el.scrollTop = 0;
           }}
-          className="max-w-3xl max-h-[90vh] overflow-y-auto border-none shadow-2xl rounded-[32px] p-0 safe-area-bottom"
+          className="max-w-4xl max-h-[90vh] overflow-y-auto border-none shadow-2xl rounded-[32px] p-0 safe-area-bottom"
         >
           {selectedForm && (
             <>

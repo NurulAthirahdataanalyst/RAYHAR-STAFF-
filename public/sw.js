@@ -1,5 +1,5 @@
 // Rayhar Staff Portal - Service Worker
-const CACHE_NAME = 'rayhar-staff-v5';
+const CACHE_NAME = 'rayhar-staff-v6';
 const STATIC_ASSETS = [
   '/favicon.png',
 ];
