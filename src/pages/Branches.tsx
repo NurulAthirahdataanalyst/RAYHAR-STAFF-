@@ -2810,7 +2810,7 @@ export default function Branches() {
       </Dialog>
 
       <Dialog open={isMapModalOpen} onOpenChange={setIsMapModalOpen}>
-        <DialogContent className="w-[calc(100vw-2.5rem)] max-w-4xl max-h-[90vh] sm:max-h-[85vh] p-0 gap-0 border-none shadow-2xl overflow-hidden rounded-[24px] flex flex-col my-auto">
+        <DialogContent className="w-[calc(100vw-2.5rem)] max-w-5xl max-h-[90vh] sm:max-h-[85vh] p-0 gap-0 border-none shadow-2xl overflow-hidden rounded-[24px] flex flex-col my-auto">
           <div className="p-5 sm:p-6 bg-gradient-to-r from-[#942392] to-purple-500 text-white flex justify-between items-start shrink-0">
             <div className="flex items-center gap-3">
               <div className="p-3 bg-white/20 rounded-xl">
@@ -2912,9 +2912,9 @@ export default function Branches() {
                 </div>
               </div>
               
-              <div className="mt-auto flex items-center gap-2.5 pt-5 border-t border-border/60 shrink-0">
-                <Button type="button" variant="outline" onClick={() => setIsMapModalOpen(false)} className="shrink-0 h-11 px-4 rounded-xl text-xs font-black uppercase tracking-wider cursor-pointer">Cancel</Button>
-                <Button type="button" onClick={handleSaveMapCoordinates} className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-[#942392] hover:bg-[#800A7A] text-white text-xs font-black uppercase tracking-wider shadow-md cursor-pointer">Save Coordinates</Button>
+              <div className="mt-auto flex items-center gap-2 pt-4 border-t border-border/60 shrink-0 w-full min-w-0">
+                <Button type="button" variant="outline" onClick={() => setIsMapModalOpen(false)} className="shrink-0 h-11 px-3.5 rounded-xl text-[11px] font-black uppercase tracking-normal cursor-pointer">Cancel</Button>
+                <Button type="button" onClick={handleSaveMapCoordinates} className="flex-1 min-w-0 overflow-hidden h-11 px-3 rounded-xl bg-[#942392] hover:bg-[#800A7A] text-white text-[11px] font-black uppercase tracking-normal shadow-md cursor-pointer"><span className="truncate">Save Coordinates</span></Button>
               </div>
             </div>
           </div>

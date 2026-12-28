@@ -1399,7 +1399,7 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
 
       {/* Map Picker Modal - Fast, with Paste Coordinates and Apply Location */}
       <Dialog open={isMapModalOpen} onOpenChange={setIsMapModalOpen}>
-        <DialogContent className="w-[calc(100vw-2.5rem)] max-w-4xl max-h-[90vh] p-0 gap-0 border-none shadow-2xl overflow-hidden rounded-[24px] flex flex-col [&>button]:text-white [&>button]:hover:text-white/80 z-[70] my-auto">
+        <DialogContent className="w-[calc(100vw-2.5rem)] max-w-5xl max-h-[90vh] p-0 gap-0 border-none shadow-2xl overflow-hidden rounded-[24px] flex flex-col [&>button]:text-white [&>button]:hover:text-white/80 z-[70] my-auto">
           <div className="p-5 sm:p-6 bg-gradient-to-r from-[#942392] to-purple-600 text-white flex justify-between items-start shrink-0">
             <div>
               <DialogTitle className="text-lg font-black uppercase tracking-tight m-0 text-white flex items-center gap-2">
@@ -1515,12 +1515,12 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
               </div>
 
               {/* Bottom Actions */}
-              <div className="mt-auto flex items-center gap-2.5 pt-5 border-t border-border/50">
+              <div className="mt-auto flex items-center gap-2 pt-4 border-t border-border/50 w-full min-w-0">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsMapModalOpen(false)}
-                  className="shrink-0 h-11 px-4 rounded-xl text-[10px] print:text-[13px] font-black uppercase tracking-wider bg-white dark:bg-neutral-800 cursor-pointer"
+                  className="shrink-0 h-11 px-3.5 rounded-xl text-[11px] font-black uppercase tracking-normal bg-white dark:bg-neutral-800 cursor-pointer"
                 >
                   CANCEL
                 </Button>
@@ -1528,7 +1528,7 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
                   type="button"
                   disabled={savingMapCoords}
                   onClick={handleSaveMapCoordinates}
-                  className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-[#942392] text-white hover:bg-[#800A7A] text-[10px] print:text-[13px] font-black uppercase tracking-wider shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 min-w-0 overflow-hidden h-11 px-3 rounded-xl bg-[#942392] text-white hover:bg-[#800A7A] text-[11px] font-black uppercase tracking-normal shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {savingMapCoords ? <Loader2 className="w-4 h-4 shrink-0 animate-spin" /> : <Check className="w-4 h-4 shrink-0" />}
                   <span className="truncate">{savingMapCoords ? "SAVING..." : "SAVE COORDINATES"}</span>
