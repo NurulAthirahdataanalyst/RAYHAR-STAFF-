@@ -124,6 +124,23 @@ export default function Reports() {
     return () => window.removeEventListener('rayhar_company_switched', handleCompanySwitched);
   }, []);
 
+  const activeWorkspaceCompanyId = activeCompany?.id || 1;
+  const isAllCompaniesSelected = Boolean(
+    companies && companies.length > 0 && selectedCompanyIds.length === companies.length
+  );
+  const resetCompanyLabel = activeCompany?.company_name
+    ? `Reset to ${activeCompany.company_name} Only`
+    : "Reset to Current Workspace";
+
+  const handleToggleAllCompanies = () => {
+    if (!companies || companies.length === 0) return;
+    if (isAllCompaniesSelected) {
+      setSelectedCompanyIds([activeWorkspaceCompanyId]);
+    } else {
+      setSelectedCompanyIds(companies.map((c) => c.id));
+    }
+  };
+
   // Filtered branches based on company selection
   const filteredBranches = useMemo(() => {
     if (!branches || !Array.isArray(branches)) return [];
@@ -707,44 +724,32 @@ export default function Reports() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (companies && selectedCompanyIds.length === companies.length) {
-                              setSelectedCompanyIds([1]);
-                            } else if (companies) {
-                              setSelectedCompanyIds(companies.map(c => c.id));
-                            }
-                          }}
+                          onClick={handleToggleAllCompanies}
                           className="text-[10px] font-black text-[#942392] hover:underline cursor-pointer"
                         >
-                          {companies && selectedCompanyIds.length === companies.length ? "Reset to Main Only" : "Select All Companies"}
+                          {isAllCompaniesSelected ? resetCompanyLabel : "Select All Companies"}
                         </button>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 pt-0.5">
                         {/* All Companies Toggle */}
                         <div
-                          onClick={() => {
-                            if (companies && selectedCompanyIds.length === companies.length) {
-                              setSelectedCompanyIds([1]);
-                            } else if (companies) {
-                              setSelectedCompanyIds(companies.map(c => c.id));
-                            }
-                          }}
+                          onClick={handleToggleAllCompanies}
                           className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-xs font-bold transition-all duration-200 cursor-pointer ${
-                            companies && selectedCompanyIds.length === companies.length && companies.length > 0
+                            isAllCompaniesSelected
                               ? "bg-[#942392] border-[#942392] text-white shadow-sm"
                               : "bg-card/70 border-border/60 text-foreground hover:border-[#942392]/50"
                           }`}
                         >
                           <AnimatedCheckbox
-                            checked={Boolean(companies && selectedCompanyIds.length === companies.length && companies.length > 0)}
+                            checked={isAllCompaniesSelected}
                             readOnly
                             color="#ffffff"
                             size={16}
                           />
                           <span className="text-[10px] uppercase tracking-wider font-bold">All Companies</span>
                           <span className={`text-[9px] px-1.5 py-0.5 rounded-md font-black ${
-                            companies && selectedCompanyIds.length === companies.length
+                            isAllCompaniesSelected
                               ? "bg-white/20 text-white"
                               : "bg-muted text-foreground"
                           }`}>
