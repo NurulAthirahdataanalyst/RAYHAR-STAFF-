@@ -1,3 +1,5 @@
+import { branchMap, toProperCase } from "@/utils/branchUtils";
+
 export type BoundarySession = "FULL" | "AM" | "PM";
 export type LeaveSessionCode = "FULL" | "HALF_AM" | "HALF_PM" | "MULTI_HALF" | string;
 
@@ -696,11 +698,12 @@ export function getLeaveDisplayStatus(
 
 /**
  * Formats the PDF / browser print document title for a leave form:
- * `LEAVE REQUEST ( <FULL NAME OF EMPLOYEE> - <BRANCH> )`
+ * `LEAVE REQUEST ( <FULL NAME OF EMPLOYEE> - <BRANCH CODE> (<Proper Case Branch Name>) )`
  */
 export function formatLeavePdfTitle(
   employeeName?: string | null,
-  branch?: string | null
+  branch?: string | null,
+  branchName?: string | null
 ): string {
   const cleanName =
     String(employeeName || "UNKNOWN")
@@ -712,5 +715,18 @@ export function formatLeavePdfTitle(
       .trim()
       .replace(/\s+/g, " ")
       .toUpperCase() || "HQ";
-  return `LEAVE REQUEST ( ${cleanName} - ${cleanBranch} )`;
+
+  const rawBranchName = String(branchName || "").trim() || branchMap[cleanBranch] || "";
+  let cleanBranchName = toProperCase(rawBranchName);
+  const codePrefix = `${cleanBranch} - `;
+  if (cleanBranchName.toUpperCase().startsWith(codePrefix)) {
+    cleanBranchName = cleanBranchName.slice(codePrefix.length).trim();
+  }
+
+  const branchLabel =
+    cleanBranchName && cleanBranchName.toUpperCase() !== cleanBranch
+      ? `${cleanBranch} (${cleanBranchName})`
+      : cleanBranch;
+
+  return `LEAVE REQUEST ( ${cleanName} - ${branchLabel} )`;
 }

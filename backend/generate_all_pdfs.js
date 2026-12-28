@@ -206,8 +206,43 @@ async function generatePDF(leave) {
     const cleanReasonText = (leave.reason || "-").split("[CUTI_GANTI_DATA:")[0].trim() || "-";
     const displayStatus = leave.status ? String(leave.status).trim() : "Pending";
     const applicantPhone = leave.applicant_phone || leave.phone || "-";
+    const formattedBranch = (() => {
+      const c = String(employeeBranch || "HQ").toUpperCase().trim();
+      const toProperCase = (str) => {
+        const trimmed = String(str || "").trim();
+        if (!trimmed) return "";
+        if (["HQ", "JB", "KL"].includes(trimmed.toUpperCase())) return trimmed.toUpperCase();
+        return trimmed
+          .split(/\s+/)
+          .map((word) => {
+            const upper = word.toUpperCase();
+            if (["HQ", "KL", "JB"].includes(upper)) return upper;
+            if (upper === "SDN" || upper === "SDN.") return "Sdn";
+            if (upper === "BHD" || upper === "BHD.") return "Bhd";
+            return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+          })
+          .join(" ");
+      };
+      const dbName = String(leave.branch_name || "").trim();
+      if (dbName) {
+        const cleanName = toProperCase(dbName);
+        if (cleanName.toUpperCase().startsWith(`${c} -`) || cleanName.toUpperCase() === c) {
+          return cleanName;
+        }
+        return `${c} - ${cleanName}`;
+      }
+      const map = {
+        HQ: "Rayhar HQ", AOR: "Alor Setar", BTP: "Batu Pahat", BTM: "Bertam", CNH: "Cheneh",
+        DGN: "Dungun", IPH: "Ipoh", JHB: "Johor Bahru", JB: "Johor Bahru",
+        KBG: "Kubang Kerian", KBR: "Kota Bharu", KKS: "Kuala Kangsar", KMM: "Kemaman",
+        KTG: "Kuala Terengganu", TGG: "Kuala Terengganu", MJG: "Manjung", MLK: "Melaka",
+        MZM: "Muadzam Shah", RMP: "Rompin", SNS: "Seremban", SPJ: "Sungai Petani",
+        TWU: "Tawau", JTH: "Jertih", RAYRENT: "Rayhar Rent"
+      };
+      return map[c] ? `${c} - ${map[c]}` : c;
+    })();
 
-    curY = drawKvRow(curY, "Nama Penuh", employeeName || "-", "Cawangan", employeeBranch.toUpperCase());
+    curY = drawKvRow(curY, "Nama Penuh", employeeName || "-", "Cawangan", formattedBranch);
     curY = drawKvRow(curY, "No. Telefon", applicantPhone, "Jenis Cuti", leave.leave_type || "-");
     curY = drawKvRow(curY, "Sebab / Tujuan", cleanReasonText, "Status", displayStatus);
 
@@ -316,9 +351,24 @@ async function generatePDF(leave) {
           FROM leave_approvals la
           LEFT JOIN profiles p2 ON p2.user_id = la.approver_id
           WHERE la.leave_id = lr.leave_id
-        ) as approval_history
+        ) as approval_history,
+        b_comp.branch_name AS branch_name
        FROM leave_requests lr 
-       JOIN profiles p ON p.user_id = lr.user_id`
+       JOIN profiles p ON p.user_id = lr.user_id
+       LEFT JOIN LATERAL (
+         SELECT b1.company_id, b1.name AS branch_name
+         FROM branches b1
+         WHERE UPPER(TRIM(b1.code)) = UPPER(TRIM(p.branch))
+         ORDER BY CASE
+           WHEN EXISTS (
+             SELECT 1 FROM company_user_roles cur_b
+             WHERE cur_b.user_id = p.user_id AND cur_b.status = 'active' AND cur_b.company_id = b1.company_id
+           ) THEN 0
+           WHEN b1.company_id = 1 THEN 1
+           ELSE 2
+         END, b1.company_id DESC, b1.id ASC
+         LIMIT 1
+       ) b_comp ON TRUE`
     );
 
     console.log(`Total leave requests in database: ${leaves.length}`);

@@ -827,7 +827,11 @@ export default function LeaveFormView() {
                             userName ||
                             "UNKNOWN";
                           const branchCode = selectedForm?.branch || userBranch || "HQ";
-                          printTitleRef.current = formatLeavePdfTitle(empName, branchCode);
+                          const branchName =
+                            (selectedForm as any)?.branchName ||
+                            (selectedForm as any)?.branch_name ||
+                            "";
+                          printTitleRef.current = formatLeavePdfTitle(empName, branchCode, branchName);
                           if (selectedForm?.mcFileUrl && !isPdfUrl(selectedForm.mcFileUrl) && !mcBlobUrl) {
                             const directUrl = getMcAttachmentUrl(selectedForm.mcFileUrl);
                             const fallbackUrl = safeFileUrl(selectedForm.mcFileUrl);

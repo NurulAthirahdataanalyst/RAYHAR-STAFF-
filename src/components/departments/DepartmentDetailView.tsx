@@ -946,7 +946,12 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                               req.branch ||
                               selectedEmployee?.branch ||
                               'HQ';
-                            printTitleRef.current = formatLeavePdfTitle(empName, branchCode);
+                            const branchName =
+                              req.branch_name ||
+                              req.branchName ||
+                              (selectedEmployee as any)?.branch_name ||
+                              '';
+                            printTitleRef.current = formatLeavePdfTitle(empName, branchCode, branchName);
                             handlePrint(() => el);
                           }}
                           className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-[#942392] text-white px-3 py-2 rounded-xl hover:bg-[#5e0080] transition-colors shadow-md cursor-pointer"

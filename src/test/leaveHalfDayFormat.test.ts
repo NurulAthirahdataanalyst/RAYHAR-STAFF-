@@ -151,13 +151,22 @@ describe("Leave 14.0 Days formatting & Idea A + B Half-Day calculations", () => 
     expect(getHalfDayStatusMeta("Leave Verified").completedStepCount).toBe(5);
   });
 
-  it("formats leave request PDF title with uppercase full name and branch", () => {
+  it("formats leave request PDF title with uppercase full name and branch code + proper-case name", () => {
     expect(formatLeavePdfTitle("Siti Nur Faqieha Binti Duis", "hq")).toBe(
-      "LEAVE REQUEST ( SITI NUR FAQIEHA BINTI DUIS - HQ )"
+      "LEAVE REQUEST ( SITI NUR FAQIEHA BINTI DUIS - HQ (Rayhar HQ) )"
+    );
+    expect(formatLeavePdfTitle("Siti Nur Faqieha Binti Duis", "hq", "Casa Limbong")).toBe(
+      "LEAVE REQUEST ( SITI NUR FAQIEHA BINTI DUIS - HQ (Casa Limbong) )"
     );
     expect(formatLeavePdfTitle("  mohd   faizal bin ismail ", " rayrent ")).toBe(
-      "LEAVE REQUEST ( MOHD FAIZAL BIN ISMAIL - RAYRENT )"
+      "LEAVE REQUEST ( MOHD FAIZAL BIN ISMAIL - RAYRENT (Rayhar Rent) )"
     );
-    expect(formatLeavePdfTitle(undefined, null)).toBe("LEAVE REQUEST ( UNKNOWN - HQ )");
+    expect(formatLeavePdfTitle("Ali Bin Abu", "kmm", "Kemaman")).toBe(
+      "LEAVE REQUEST ( ALI BIN ABU - KMM (Kemaman) )"
+    );
+    expect(formatLeavePdfTitle(undefined, null)).toBe(
+      "LEAVE REQUEST ( UNKNOWN - HQ (Rayhar HQ) )"
+    );
+    expect(formatLeavePdfTitle("Ali", "XYZ")).toBe("LEAVE REQUEST ( ALI - XYZ )");
   });
 });

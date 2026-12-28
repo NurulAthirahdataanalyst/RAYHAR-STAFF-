@@ -247,7 +247,11 @@ export function LeaveDetailsModal({ selectedRequest, onClose, role, onApprove, o
                           selectedRequest.branch ||
                           selectedRequest.branch_code ||
                           "HQ";
-                        printTitleRef.current = formatLeavePdfTitle(empName, branch);
+                        const branchName =
+                          selectedRequest.branchName ||
+                          selectedRequest.branch_name ||
+                          "";
+                        printTitleRef.current = formatLeavePdfTitle(empName, branch, branchName);
 
                         if (selectedRequest.mcFileUrl && !isPdfUrl(selectedRequest.mcFileUrl) && !mcBlobUrl) {
                           const directUrl = getMcAttachmentUrl(selectedRequest.mcFileUrl);

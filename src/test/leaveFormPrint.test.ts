@@ -65,7 +65,7 @@ describe("useLeaveFormPrint inlined CSS and DOM exclusion", () => {
       iframeTitleDuringPrint = iframeDoc.title;
     });
 
-    const targetTitle = "LEAVE REQUEST ( SITI NUR FAQIEHA BINTI DUIS - HQ )";
+    const targetTitle = "LEAVE REQUEST ( SITI NUR FAQIEHA BINTI DUIS - HQ (Rayhar HQ) )";
     await printLeaveIframeWithInlinedStyles(iframeEl, targetTitle);
 
     expect(focusSpy).toHaveBeenCalledTimes(1);
@@ -103,8 +103,10 @@ describe("formatBranchName across Main and Subsidiary companies", () => {
     expect(formatBranchName("KLG", "Klang Branch", true)).toBe("KLG - Klang Branch");
   });
 
-  it("keeps Main Company Rayhar Travels HQ as HQ and formats non-HQ branches with CODE - Name", () => {
-    expect(formatBranchName("HQ", "Rayhar HQ", false)).toBe("HQ");
+  it("formats Main Company Rayhar Travels HQ and non-HQ branches with CODE - Branch Name", () => {
+    expect(formatBranchName("HQ", "Rayhar HQ", false)).toBe("HQ - Rayhar HQ");
+    expect(formatBranchName("HQ")).toBe("HQ - Rayhar HQ");
+    expect(formatBranchName("HQ", "HQ", false)).toBe("HQ");
     expect(formatBranchName("KMM", "Kemaman", false)).toBe("KMM - Kemaman");
     expect(formatBranchName("NEW", "Shah Alam", false)).toBe("NEW - Shah Alam");
   });

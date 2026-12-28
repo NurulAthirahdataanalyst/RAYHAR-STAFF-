@@ -2102,7 +2102,12 @@ export default function Employees() {
                             selectedEmployee?.branch ||
                             selectedEmployee?.branch_code ||
                             "HQ";
-                          printTitleRef.current = formatLeavePdfTitle(empName, branch);
+                          const branchName =
+                            req.branch_name ||
+                            req.branchName ||
+                            (selectedEmployee as any)?.branch_name ||
+                            "";
+                          printTitleRef.current = formatLeavePdfTitle(empName, branch, branchName);
                           if (req.mc_file_url) {
                             await preloadImage(getMcAttachmentUrl(req.mc_file_url), safeFileUrl(req.mc_file_url));
                             await new Promise((r) => setTimeout(r, 200));
