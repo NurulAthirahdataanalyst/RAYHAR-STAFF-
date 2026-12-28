@@ -58,9 +58,22 @@ export const toProperCase = (str: string | undefined | null): string => {
 /**
  * Formats branch display with code and name in Proper Case.
  */
-export const formatBranchName = (branchCode: string): string => {
+export const formatBranchName = (
+  branchCode: string,
+  branchName?: string | null,
+  isSubsidiary = false
+): string => {
   if (!branchCode) return '-';
   const code = branchCode.toUpperCase().trim();
+  const dbName = String(branchName || '').trim();
+  if (dbName) {
+    if (code === 'HQ' && !isSubsidiary) return 'HQ';
+    const cleanName = toProperCase(dbName);
+    if (cleanName.toUpperCase().startsWith(`${code} -`) || cleanName.toUpperCase() === code) {
+      return cleanName;
+    }
+    return `${code} - ${cleanName}`;
+  }
   if (code === 'HQ') return 'HQ';
   const name = branchMap[code];
   if (name) {

@@ -79,9 +79,21 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
 
   const resolvedName = employeeName || request.employee || request.full_name || request.name || "-";
   const resolvedBranch = branchCode || request.branch || request.branch_code || "HQ";
+  const resolvedBranchName = request.branchName || request.branch_name || "";
   const resolvedDept = department || request.department || "";
   const resolvedPhone = phone || request.phone || request.applicant_phone || "-";
   const resolvedCompany = request.companyName || request.company_name;
+  const resolvedCompanyType = String(request.companyType || request.company_type || "").trim().toLowerCase();
+  const normalizedCompany = String(resolvedCompany || "").trim().toLowerCase();
+  const isMainCompany =
+    resolvedCompanyType === "main" ||
+    !normalizedCompany ||
+    normalizedCompany === "rayhar travels" ||
+    normalizedCompany === "rayhar travels sdn bhd" ||
+    normalizedCompany === "rayhar group";
+  const resolvedHeaderTitle = isMainCompany
+    ? "RAYHAR GROUP"
+    : String(resolvedCompany).trim().toUpperCase();
 
   const fromDate = request.from || request.start_date;
   const toDate = request.to || request.end_date;
@@ -147,8 +159,8 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
         )}
 
         <div className="leave-section-header text-center border-b-2 border-foreground/50 dark:border-purple-500/50 pb-4 print:border-b-2 print:border-black print:pb-[5mm]">
-          <h2 className="text-2xl print:text-[24pt] print:leading-[1.2] font-black print:font-bold tracking-tighter print:tracking-[0.03em] text-foreground print:text-black dark:text-purple-400">
-            RAYHAR GROUP
+          <h2 className="text-2xl print:text-[24pt] print:leading-[1.2] font-black print:font-bold uppercase tracking-tighter print:tracking-[0.03em] text-foreground print:text-black dark:text-purple-400">
+            {resolvedHeaderTitle}
           </h2>
           <p className="text-[10px] print:text-[16pt] print:leading-[1.3] font-black print:font-bold tracking-[0.2em] print:tracking-[0.02em] print:whitespace-nowrap uppercase opacity-60 print:opacity-100 print:text-black print:mt-[2mm] dark:text-purple-300">
             Permohonan Cuti Kakitangan
@@ -179,7 +191,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
               </span>
               <span className="hidden print:inline print:text-[10.5pt] print:leading-[1.5] print:font-normal print:text-[#111]">:</span>
               <p className="font-bold print:font-normal print:text-[10.5pt] print:leading-[1.5] print:text-[#111]">
-                {formatBranchName(resolvedBranch)}
+                {formatBranchName(resolvedBranch, resolvedBranchName, !isMainCompany)}
               </p>
             </div>
             <div className="leave-kv-row space-y-1 print:space-y-0 min-w-0">
@@ -649,15 +661,15 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
             </h3>
           </div>
 
-          <div className="leave-kelulusan-3col grid grid-cols-[1fr_1.12fr_0.88fr] gap-x-[5mm] text-left">
+          <div className="leave-kelulusan-2col grid grid-cols-2 gap-x-[18mm] text-left">
             <div>
               <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[9mm]">
-                Diluluskan / Tidak Diluluskan
+                Disemak oleh,
               </div>
               <div className="h-[26mm]" />
               <div className="border-b-[1.2px] border-black mb-[2.5mm]" />
               <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[10mm]">
-                Pengarah Urusan / Pengarah
+                Bahagian Sumber Manusia
               </div>
               <div className="text-[9pt] font-normal text-[#444] leading-[1.4] mt-[2mm]">
                 Tarikh:
@@ -666,26 +678,12 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
 
             <div>
               <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[9mm]">
-                Dicadangkan / Diluluskan Oleh :
+                Dicadangkan/Diluluskan Oleh :
               </div>
               <div className="h-[26mm]" />
               <div className="border-b-[1.2px] border-black mb-[2.5mm]" />
               <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[10mm]">
-                Pengurus Haji &amp; Umrah / Kewangan
-              </div>
-              <div className="text-[9pt] font-normal text-[#444] leading-[1.4] mt-[2mm]">
-                Tarikh:
-              </div>
-            </div>
-
-            <div>
-              <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[9mm]">
-                Dicadangkan Oleh :
-              </div>
-              <div className="h-[26mm]" />
-              <div className="border-b-[1.2px] border-black mb-[2.5mm]" />
-              <div className="text-[10pt] font-normal text-[#111] leading-[1.35] min-h-[10mm]">
-                Pegawai Cawangan
+                Pengarah Urusan/Pengarah
               </div>
               <div className="text-[9pt] font-normal text-[#444] leading-[1.4] mt-[2mm]">
                 Tarikh:

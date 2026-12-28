@@ -160,11 +160,11 @@ const SAFETY_PRINT_CSS = `
       margin-top: 2mm !important;
       margin-bottom: 0 !important;
     }
-    #leave-form-print .leave-kelulusan-3col,
-    .leave-print-root .leave-kelulusan-3col {
+    #leave-form-print .leave-kelulusan-2col,
+    .leave-print-root .leave-kelulusan-2col {
       display: grid !important;
-      grid-template-columns: 1fr 1.12fr 0.88fr !important;
-      column-gap: 5mm !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      column-gap: 18mm !important;
       text-align: left !important;
     }
     #leave-form-print .leave-print-footer-line,

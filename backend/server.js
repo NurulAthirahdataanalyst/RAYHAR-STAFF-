@@ -7660,13 +7660,24 @@ app.get("/api/leave-requests", async (req, res) => {
                (SELECT c.company_name FROM company_user_roles cur JOIN companies c ON c.id = cur.company_id WHERE cur.user_id = lr.user_id AND cur.status = 'active' ORDER BY (CASE WHEN cur.company_id = ${Number(companyId)} THEN 0 ELSE 1 END), cur.company_id DESC LIMIT 1),
                c_branch.company_name,
                CASE WHEN UPPER(p.branch) LIKE 'RV%' THEN 'Rayhar Vacation' WHEN UPPER(p.branch) = 'RAYRENT' THEN 'RayRent' ELSE 'Rayhar Travels' END
-             ) AS company_name,`
+             ) AS company_name,
+             COALESCE(
+               (SELECT c.company_type FROM company_user_roles cur JOIN companies c ON c.id = cur.company_id WHERE cur.user_id = lr.user_id AND cur.status = 'active' ORDER BY (CASE WHEN cur.company_id = ${Number(companyId)} THEN 0 ELSE 1 END), cur.company_id DESC LIMIT 1),
+               c_branch.company_type,
+               CASE WHEN UPPER(p.branch) LIKE 'RV%' OR UPPER(p.branch) = 'RAYRENT' THEN 'subsidiary' ELSE 'main' END
+             ) AS company_type,`
           : `COALESCE(
                (SELECT c.company_name FROM company_user_roles cur JOIN companies c ON c.id = cur.company_id WHERE cur.user_id = lr.user_id AND cur.status = 'active' ORDER BY cur.company_id DESC LIMIT 1),
                c_branch.company_name,
                CASE WHEN UPPER(p.branch) LIKE 'RV%' THEN 'Rayhar Vacation' WHEN UPPER(p.branch) = 'RAYRENT' THEN 'RayRent' ELSE 'Rayhar Travels' END
-             ) AS company_name,`
+             ) AS company_name,
+             COALESCE(
+               (SELECT c.company_type FROM company_user_roles cur JOIN companies c ON c.id = cur.company_id WHERE cur.user_id = lr.user_id AND cur.status = 'active' ORDER BY cur.company_id DESC LIMIT 1),
+               c_branch.company_type,
+               CASE WHEN UPPER(p.branch) LIKE 'RV%' OR UPPER(p.branch) = 'RAYRENT' THEN 'subsidiary' ELSE 'main' END
+             ) AS company_type,`
         }
+        b_comp.branch_name AS branch_name,
         COALESCE(lr.phone, p.phone, '') AS phone,
         COALESCE(p_appr.full_name, '') AS approver_name,
         COALESCE(ur_approver.role, p_appr.role, '') AS approver_role,
@@ -7846,7 +7857,7 @@ app.get("/api/leave-requests", async (req, res) => {
       FROM leave_requests lr
       JOIN profiles p ON p.user_id = lr.user_id
       LEFT JOIN LATERAL (
-        SELECT b1.company_id
+        SELECT b1.company_id, b1.name AS branch_name
         FROM branches b1
         WHERE UPPER(b1.code) = UPPER(p.branch)
         ORDER BY CASE
@@ -8504,7 +8515,7 @@ app.post("/api/leave-requests", uploadLimiter, upload.single("lampiranMc"), asyn
       ) AS role_id
       FROM profiles p
       LEFT JOIN LATERAL (
-        SELECT b1.company_id
+        SELECT b1.company_id, b1.name AS branch_name
         FROM branches b1
         WHERE UPPER(b1.code) = UPPER(p.branch)
         ORDER BY CASE WHEN b1.company_id = 1 THEN 0 ELSE 1 END, b1.id ASC
