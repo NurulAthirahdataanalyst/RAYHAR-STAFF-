@@ -1216,16 +1216,21 @@ export default function AttendanceReports() {
                                   return { badge: 'bg-slate-50 text-slate-400 border-slate-200 dark:bg-slate-500/10 dark:border-slate-500/20', dot: 'bg-slate-400' };
                                 };
                                 const conf = getStatusInStyle(statusClockIn);
+                                const isMaternity = String(req.leave_type || '').toLowerCase().includes('maternity');
                                 return (
                                   <div className="flex flex-col items-start gap-1">
                                     <span className={`inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 text-[10px] tracking-wider font-black uppercase rounded-full border shadow-2xs ${conf.badge}`}>
-                                      <span>{statusClockIn}</span>
+                                      <span>{isMaternity && statusClockIn === 'Approved Leave' ? 'On Leave' : statusClockIn}</span>
                                     </span>
-                                    {req.leave_type && req.leave_type !== statusClockIn && (
+                                    {isMaternity ? (
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 dark:bg-fuchsia-950/50 dark:text-fuchsia-300 dark:border-fuchsia-800">
+                                        Maternity Leave
+                                      </span>
+                                    ) : req.leave_type && req.leave_type !== statusClockIn ? (
                                       <span className="text-xs text-muted-foreground font-semibold pl-1">
                                         {req.leave_type}
                                       </span>
-                                    )}
+                                    ) : null}
                                   </div>
                                 );
                               })()}
@@ -1286,10 +1291,18 @@ export default function AttendanceReports() {
                                   return { badge: 'bg-slate-50 text-slate-400 border-slate-200 dark:bg-slate-500/10 dark:border-slate-500/20', dot: 'bg-slate-400' };
                                 };
                                 const conf = getDayStatusStyle(dayStatus);
+                                const isMaternityDay = String(req.leave_type || '').toLowerCase().includes('maternity');
                                 return (
-                                  <span className={`inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 text-[10px] tracking-wider font-black uppercase rounded-full border shadow-2xs ${conf.badge}`}>
-                                    <span>{dayStatus}</span>
-                                  </span>
+                                  <div className="flex flex-col items-start gap-1">
+                                    <span className={`inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 text-[10px] tracking-wider font-black uppercase rounded-full border shadow-2xs ${conf.badge}`}>
+                                      <span>{isMaternityDay && dayStatus === 'Approved Leave' ? 'On Leave' : dayStatus}</span>
+                                    </span>
+                                    {isMaternityDay && (
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 dark:bg-fuchsia-950/50 dark:text-fuchsia-300 dark:border-fuchsia-800">
+                                        Maternity Leave
+                                      </span>
+                                    )}
+                                  </div>
                                 );
                               })()}
                             </TableCell>

@@ -19192,6 +19192,60 @@ app.delete("/api/departments/:id", async (req, res) => {
 // ===============================
 // WHO'S OUT TODAY
 // ===============================
+app.post("/api/hr/maternity-leave", async (req, res) => {
+  const user_id = safeString(req.body?.user_id || req.body?.employee_id);
+  const start_date = safeString(req.body?.start_date);
+  const end_date = safeString(req.body?.end_date);
+  const days = Number(req.body?.days) || 98;
+  const edd = safeString(req.body?.edd);
+  const approver_id = safeString(req.body?.approver_id || req.user?.id || req.user?.user_id) || "HR";
+  const reason =
+    safeString(req.body?.reason) ||
+    `Maternity Leave Allocation (${days} Days)${edd ? ` • EDD: ${edd}` : ""}`;
+
+  if (!user_id || !start_date || !end_date) {
+    return res.status(400).json({
+      success: false,
+      error: "user_id, start_date, and end_date are required.",
+    });
+  }
+
+  try {
+    const [result] = await pool.query(
+      `INSERT INTO leave_requests
+        (user_id, created_by, employee_id, leave_type, start_date, end_date, days, leave_session, start_session, end_session, reason, status, approver_id, approver_note)
+       VALUES (?, ?, ?, 'Maternity Leave', ?, ?, ?, 'FULL', 'FULL', 'FULL', ?, 'Approved', ?, ?)`,
+      [user_id, approver_id, user_id, start_date, end_date, days, reason, approver_id, "Maternity Leave allocated by HR"]
+    );
+
+    const leaveId = result.insertId;
+    if (leaveId) {
+      await pool
+        .query(
+          `INSERT INTO leave_approvals (leave_id, approver_id, approver_role, status, remarks)
+           VALUES (?, ?, 'HR Admin', 'Approved', ?)`,
+          [leaveId, approver_id, "Maternity Leave allocated by HR"]
+        )
+        .catch(() => {});
+    }
+
+    if (typeof broadcastPresenceUpdate === "function") {
+      broadcastPresenceUpdate({ type: "leave-status", refresh: true });
+      broadcastPresenceUpdate({ type: "refresh" });
+    }
+
+    return res.status(201).json({
+      success: true,
+      leave_id: leaveId,
+      status: "Approved",
+      leave_type: "Maternity Leave",
+    });
+  } catch (err) {
+    console.error("POST /api/hr/maternity-leave error:", err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get("/api/who-out-today", async (req, res) => {
   const role = safeString(req.query.role);
   const branch = safeString(req.query.branch);

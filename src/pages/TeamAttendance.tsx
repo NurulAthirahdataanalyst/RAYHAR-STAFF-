@@ -369,6 +369,7 @@ export default function TeamAttendance() {
         time_in: att?.time_in || "--",
         time_out: effectiveTimeOut,
         status: statusLabel,
+        leave_type: att?.leave_type || null,
         punctualityStatus,
         late: lateLabel,
         workingHours,
@@ -421,6 +422,7 @@ export default function TeamAttendance() {
         time_in: att.time_in || "--",
         time_out: att.time_out || "--",
         status: statusLabel,
+        leave_type: att.leave_type || null,
         punctualityStatus,
         late: lateLabel,
         workingHours,
@@ -686,8 +688,17 @@ export default function TeamAttendance() {
                                 emp.status === 'Approved Leave' || emp.status === 'Company Leave' ? 'bg-blue-100 text-blue-700' :
                                 'bg-red-100 text-red-700'
                               }`}>
-                                {emp.status === 'Present (Late)' ? 'LATE' : emp.status}
+                                {emp.status === 'Present (Late)'
+                                  ? 'LATE'
+                                  : emp.status === 'Approved Leave' && String(emp.leave_type || '').toLowerCase().includes('maternity')
+                                  ? 'ON LEAVE'
+                                  : emp.status}
                               </span>
+                              {emp.status === 'Approved Leave' && String(emp.leave_type || '').toLowerCase().includes('maternity') && (
+                                <span className="uppercase whitespace-nowrap px-2 py-0.5 text-[9px] font-bold rounded-full bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 dark:bg-fuchsia-950/50 dark:text-fuchsia-300 dark:border-fuchsia-800">
+                                  Maternity Leave
+                                </span>
+                              )}
                               {emp.status === 'Missing Clock-Out' && emp.punctualityStatus && (
                                 <span className={`uppercase whitespace-nowrap px-2 py-0.5 text-[10px] font-semibold rounded-full ${
                                   emp.punctualityStatus === 'Present (Late)' ? 'bg-yellow-50 text-yellow-700 border border-yellow-300/70' : 'bg-green-100 text-green-700'

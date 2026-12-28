@@ -2808,12 +2808,29 @@ function MaternityLeaveForm({ employees, onCancel }: any) {
     }
   }, [startDate, totalDays]);
 
-  const handleSave = () => {
-    if (!selectedEmp) return;
+  const handleSave = async () => {
+    if (!selectedEmp || !startDate || !endDate) return;
     setIsSubmitting(true);
-    
-    // Mock save
-    setTimeout(() => {
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/hr/maternity-leave`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: selectedEmp.user_id,
+          start_date: startDate,
+          end_date: endDate,
+          days: totalDays,
+          edd,
+          approver_id: user?.user_id || user?.id || "HR",
+          reason: `Maternity Leave Allocation (${totalDays} Days)${edd ? ` • EDD: ${edd}` : ""}`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to allocate Maternity Leave");
+      }
+
       // Append to entitlement audit history
       appendHistoryLog(buildHistoryLog({
         employee_id: selectedEmp.user_id,
@@ -2826,19 +2843,31 @@ function MaternityLeaveForm({ employees, onCancel }: any) {
         previous_balance: 0,
         adjustment: totalDays,
         new_balance: totalDays,
-        reason: `EDD: ${edd}, Start: ${startDate}, End: ${endDate}`,
+        reason: `EDD: ${edd || '-'}, Start: ${startDate}, End: ${endDate}`,
         performed_by: performedByStr,
         performed_role: 'HR Admin',
         source_module: 'Maternity Leave',
       }));
 
+      try {
+        new BroadcastChannel('rayhar_leave_refresh').postMessage('refresh');
+        window.dispatchEvent(new Event('rayhar_leave_refresh'));
+      } catch (_) {}
+
       toast({
         title: "Maternity Leave Granted",
-        description: `Allocated ${totalDays} days of Maternity Leave to ${selectedEmp.full_name}.`,
+        description: `Allocated ${totalDays} days of Maternity Leave (${startDate} to ${endDate}) to ${selectedEmp.full_name}. Marked as On Leave (Maternity Leave).`,
       });
-      setIsSubmitting(false);
       onCancel();
-    }, 600);
+    } catch (err: any) {
+      toast({
+        title: "Failed to Allocate Maternity Leave",
+        description: err?.message || "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
