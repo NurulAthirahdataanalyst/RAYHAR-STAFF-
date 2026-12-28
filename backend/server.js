@@ -7859,15 +7859,22 @@ app.get("/api/leave-requests", async (req, res) => {
       LEFT JOIN LATERAL (
         SELECT b1.company_id, b1.name AS branch_name
         FROM branches b1
-        WHERE UPPER(b1.code) = UPPER(p.branch)
+        WHERE UPPER(TRIM(b1.code)) = UPPER(TRIM(p.branch))
         ORDER BY CASE
+          ${Number.isFinite(companyId)
+            ? `WHEN b1.company_id = ${Number(companyId)} AND EXISTS (
+                 SELECT 1 FROM company_user_roles cur_b
+                 WHERE cur_b.user_id = p.user_id AND cur_b.status = 'active' AND cur_b.company_id = b1.company_id
+               ) THEN 0`
+            : ""}
           WHEN EXISTS (
             SELECT 1 FROM company_user_roles cur_b
             WHERE cur_b.user_id = p.user_id AND cur_b.status = 'active' AND cur_b.company_id = b1.company_id
-          ) THEN 0
-          WHEN b1.company_id = 1 THEN 1
-          ELSE 2
-        END, b1.id ASC
+          ) THEN 1
+          ${Number.isFinite(companyId) ? `WHEN b1.company_id = ${Number(companyId)} THEN 2` : ""}
+          WHEN b1.company_id = 1 THEN 3
+          ELSE 4
+        END, b1.company_id DESC, b1.id ASC
         LIMIT 1
       ) b_comp ON TRUE
       LEFT JOIN companies c_branch ON c_branch.id = b_comp.company_id

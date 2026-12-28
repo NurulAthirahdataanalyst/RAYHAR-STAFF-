@@ -3,6 +3,7 @@ import {
   collectInMemoryStyles,
   printLeaveIframeWithInlinedStyles,
 } from "@/hooks/useLeaveFormPrint";
+import { formatBranchName } from "@/utils/branchUtils";
 
 describe("useLeaveFormPrint inlined CSS and DOM exclusion", () => {
   let addedStyleEl: HTMLStyleElement | null = null;
@@ -88,5 +89,23 @@ describe("useLeaveFormPrint inlined CSS and DOM exclusion", () => {
     expect(iframeDoc.getElementById("leave-discussion-section")).toBeNull();
     expect(iframeDoc.querySelector('[data-print-exclude="true"]')).toBeNull();
     expect(iframeDoc.body.textContent).toContain("RAYHAR GROUP");
+  });
+});
+
+describe("formatBranchName across Main and Subsidiary companies", () => {
+  it("shows HQ - Casa Limbong for subsidiary World Currency Sdn Bhd HQ", () => {
+    expect(formatBranchName("HQ", "Casa Limbong", true)).toBe("HQ - Casa Limbong");
+  });
+
+  it("shows CODE - Branch Name for any subsidiary company branch (existing or future)", () => {
+    expect(formatBranchName("HQ", "Ray Rent HQ", true)).toBe("HQ - Ray Rent HQ");
+    expect(formatBranchName("RAYRENT", "Rayhar Rent", true)).toBe("RAYRENT - Rayhar Rent");
+    expect(formatBranchName("KLG", "Klang Branch", true)).toBe("KLG - Klang Branch");
+  });
+
+  it("keeps Main Company Rayhar Travels HQ as HQ and formats non-HQ branches with CODE - Name", () => {
+    expect(formatBranchName("HQ", "Rayhar HQ", false)).toBe("HQ");
+    expect(formatBranchName("KMM", "Kemaman", false)).toBe("KMM - Kemaman");
+    expect(formatBranchName("NEW", "Shah Alam", false)).toBe("NEW - Shah Alam");
   });
 });
