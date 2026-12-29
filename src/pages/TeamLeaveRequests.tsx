@@ -5,15 +5,17 @@ import { useState, useEffect, useRef } from "react";
 import { useLeaveFormPrint } from "@/hooks/useLeaveFormPrint";
 import { API_BASE_URL } from "@/config/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Users, CalendarClock, CalendarX2, Building2, FileText, Printer, MessageSquare, X } from 'lucide-react';
+import { Loader2, Users, CalendarClock, CalendarX2, Building2, FileText, Printer, MessageSquare, X, RotateCcw } from 'lucide-react';
 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { TableScrollTopButton } from "@/components/shared/TableScrollTopButton";
 import { LeaveDiscussionCard } from "@/components/leave/LeaveDiscussionCard";
 import { LeaveFormPrintSheet } from "@/components/leave/LeaveFormPrintSheet";
 import {
@@ -35,11 +37,20 @@ export default function TeamLeaveRequests() {
   const [loading, setLoading] = useState(true);
   const [leaveRequests, setLeaveRequests] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedLeaveType, setSelectedLeaveType] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedRequest, setSelectedRequest] = useState<any | null>(null);
   const [mcBlobUrl, setMcBlobUrl] = useState<string | null>(null);
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
+  const tableRef = useRef<HTMLTableElement>(null);
   const printRef = useRef<HTMLDivElement>(null);
   const printTitleRef = useRef<string>("LEAVE REQUEST");
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedLeaveType, statusFilter, itemsPerPage, activeCompany?.id]);
 
   const handlePrint = useLeaveFormPrint({
     contentRef: printRef,
@@ -106,6 +117,13 @@ export default function TeamLeaveRequests() {
       case "Pending Assure Leader":
       case "Pending Assure":
         return "Awaiting Assure Leader Approval";
+      case "Pending Administrative Assistant":
+      case "Pending Administrative Assistant Approval":
+      case "Pending Administrative":
+        return "Awaiting Administrative Assistant Approval";
+      case "Pending General Manager":
+      case "Pending General Manager Approval":
+        return "Awaiting General Manager Approval";
       default:
         if (status && status.startsWith("Pending ")) {
           const rolePart = status.replace(/^Pending\s+/, "");
@@ -280,12 +298,29 @@ export default function TeamLeaveRequests() {
     );
   }
 
-  // Calculate metrics
+  // Calculate metrics (overall team totals, independent of table filters)
   const pendingCount = leaveRequests.filter(r => r.status?.startsWith("Pending")).length;
   const approvedCount = leaveRequests.filter(r => r.status === "Approved").length;
   const rejectedCount = leaveRequests.filter(r => r.status === "Rejected").length;
 
-  const filteredList = leaveRequests.filter((r) => matchesLeaveSearchQuery(r, searchQuery));
+  const uniqueLeaveTypes = Array.from(new Set(leaveRequests.map((r) => r.type)))
+    .filter(Boolean)
+    .sort();
+
+  const filteredList = leaveRequests.filter((r) => {
+    if (!matchesLeaveSearchQuery(r, searchQuery)) return false;
+    if (selectedLeaveType !== "all" && r.type !== selectedLeaveType) return false;
+    if (statusFilter === "pending" && !r.status?.startsWith("Pending")) return false;
+    if (statusFilter === "approved" && r.status !== "Approved") return false;
+    if (statusFilter === "rejected" && r.status !== "Rejected") return false;
+    return true;
+  });
+
+  const totalPages = Math.ceil(filteredList.length / itemsPerPage);
+  const paginatedList = filteredList.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -346,116 +381,213 @@ export default function TeamLeaveRequests() {
 
         {/* Table */}
         <Card className="no-card-anim border-border shadow-sm">
-          <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <CardHeader className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <CardTitle>Team Leave Requests Log</CardTitle>
-            <div className="relative w-full sm:w-72">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-foreground" />
-              <Input
-                placeholder="Search employees or leave ID"
-                className="pl-8 pr-8"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-foreground" />
+                <Input
+                  placeholder="Search employees or leave ID"
+                  className="pl-8 pr-8 h-9 text-xs"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
                 {searchQuery && (
-                  <button 
-                    onClick={() => setSearchQuery('')} 
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/40 hover:text-foreground z-10 transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
+              </div>
+
+              <Select value={selectedLeaveType} onValueChange={setSelectedLeaveType}>
+                <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-[150px] shrink-0 h-9 text-xs font-medium rounded-md bg-transparent">
+                  <SelectValue placeholder="All Leave Types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all" className="text-xs">All Leave Types</SelectItem>
+                  {uniqueLeaveTypes.map((type) => (
+                    <SelectItem key={type} value={type} className="text-xs">{type}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="flex-1 min-w-[100px] sm:flex-none sm:w-[130px] shrink-0 h-9 text-xs font-medium rounded-md bg-transparent">
+                  <SelectValue placeholder="All Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all" className="text-xs">All Status</SelectItem>
+                  <SelectItem value="pending" className="text-xs">Pending</SelectItem>
+                  <SelectItem value="approved" className="text-xs">Approved</SelectItem>
+                  <SelectItem value="rejected" className="text-xs">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 px-3 shrink-0 border-dashed text-xs cursor-pointer"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSelectedLeaveType("all");
+                  setStatusFilter("all");
+                  setCurrentPage(1);
+                }}
+              >
+                <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+                Reset
+              </Button>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Start Date</TableHead>
-                    <TableHead>End Date</TableHead>
-                    <TableHead>Days</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Company</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredList.length === 0 ? (
+            <div className="rounded-md border overflow-hidden">
+              <div className="overflow-x-auto">
+                <Table ref={tableRef}>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center py-8 text-foreground">
-                        No team leave requests found.
-                      </TableCell>
+                      <TableHead>Employee</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Start Date</TableHead>
+                      <TableHead>End Date</TableHead>
+                      <TableHead>Days</TableHead>
+                      <TableHead>Status</TableHead>
                     </TableRow>
-                  ) : (
-                    filteredList.map((req) => (
-                      <TableRow 
-                        key={req.id} 
-                        className="cursor-pointer hover:bg-muted/50" 
-                        onClick={() => setSelectedRequest(req)}
-                      >
-                        <TableCell className="font-medium">
-                          <div>{req.employee}</div>
-                          <div className="text-xs text-foreground">{req.user_id}</div>
-                        </TableCell>
-                        <TableCell>{req.type}</TableCell>
-                        <TableCell>{req.from}</TableCell>
-                        <TableCell>{req.to}</TableCell>
-                        <TableCell>
-                          <div className="inline-flex flex-col items-start gap-0.5">
-                            <span className="font-semibold">{formatLeaveBalance(req.days)}</span>
-                            {getCompactSessionBadge(req) && (
-                              <span className="px-1.5 py-0 rounded bg-[#942392]/10 text-[#942392] text-xs font-semibold uppercase tracking-wider">
-                                {getCompactSessionBadge(req)}
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col items-start gap-1">
-                            <Badge 
-                              variant={
-                                req.status === "Approved" ? "default" : 
-                                req.status === "Rejected" ? "destructive" : 
-                                "default"
-                              } 
-                              className={
-                                req.status === "Approved" ? "bg-[#228b22] text-white hover:bg-[#1a661a]" : 
-                                req.status === "Rejected" ? "" :
-                                "bg-[#C2410C] hover:bg-[#A3370A] text-white border-none"
-                              }
-                              style={req.status !== "Approved" && req.status !== "Rejected" ? { backgroundColor: "#C2410C", color: "white" } : {}}
-                            >
-                              {getDisplayStatus(req.status, req.branch, req.company_name)}
-                            </Badge>
-                            {(req.unreadDiscussionCount ?? 0) > 0 ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#942392] text-white">
-                                <MessageSquare className="w-3 h-3" />
-                                {req.unreadDiscussionCount} New
-                              </span>
-                            ) : (req.discussionCount ?? 0) > 0 ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground border border-border/50">
-                                <MessageSquare className="w-3 h-3" />
-                                {req.discussionCount}
-                              </span>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border ${
-                            (req.company_name || "").toLowerCase().includes("rayrent") || req.branch?.toUpperCase() === "RAYRENT"
-                              ? "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/30"
-                              : "bg-[#942392]/10 text-[#942392] dark:text-[#f3a8f1] border-[#942392]/25"
-                          }`}>
-                            <Building2 className="w-3 h-3 shrink-0" />
-                            <span>{req.company_name || (req.branch?.toUpperCase() === "RAYRENT" ? "RayRent" : "Rayhar Travels")}</span>
-                          </span>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedList.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-foreground">
+                          No team leave requests found.
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    ) : (
+                      paginatedList.map((req) => (
+                        <TableRow 
+                          key={req.id} 
+                          className="cursor-pointer hover:bg-muted/50" 
+                          onClick={() => setSelectedRequest(req)}
+                        >
+                          <TableCell className="font-medium">
+                            <div>{req.employee}</div>
+                            <div className="text-xs text-foreground">{req.user_id}</div>
+                          </TableCell>
+                          <TableCell>{req.type}</TableCell>
+                          <TableCell>{req.from}</TableCell>
+                          <TableCell>{req.to}</TableCell>
+                          <TableCell>
+                            <div className="inline-flex flex-col items-start gap-0.5">
+                              <span className="font-semibold">{formatLeaveBalance(req.days)}</span>
+                              {getCompactSessionBadge(req) && (
+                                <span className="px-1.5 py-0 rounded bg-[#942392]/10 text-[#942392] text-xs font-semibold uppercase tracking-wider">
+                                  {getCompactSessionBadge(req)}
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col items-start gap-1">
+                              <span className={`inline-flex items-center justify-center px-3 py-1 text-[10px] tracking-wider font-extrabold uppercase rounded-full border-[1.5px] whitespace-normal text-center leading-tight max-w-[140px] ${
+                                req.status === "Approved"
+                                  ? "bg-green-50 text-green-600 border-green-200 dark:bg-green-500/10 dark:border-green-500/20"
+                                  : req.status === "Rejected"
+                                  ? "bg-red-50 text-[#ff0000] border-red-200 dark:bg-red-500/10 dark:border-red-500/20 dark:text-[#ff0000]"
+                                  : "bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/20"
+                              }`}>
+                                {getDisplayStatus(req.status, req.branch, req.company_name)}
+                              </span>
+                              {(req.unreadDiscussionCount ?? 0) > 0 ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#942392] text-white shadow-2xs">
+                                  <MessageSquare className="w-3 h-3" />
+                                  {req.unreadDiscussionCount} New
+                                </span>
+                              ) : (req.discussionCount ?? 0) > 0 ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground border border-border/50">
+                                  <MessageSquare className="w-3 h-3" />
+                                  {req.discussionCount}
+                                </span>
+                              ) : null}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {filteredList.length > 0 && (
+                <div className="print:hidden flex flex-col sm:flex-row items-center justify-between p-4 border-t border-gray-100 dark:border-slate-800 gap-4 bg-slate-50/50 dark:bg-slate-900/50">
+                  <div className="flex items-center gap-4 text-[10px] font-bold text-foreground uppercase tracking-widest">
+                    <span>
+                      TOTAL SHOWING {((currentPage - 1) * itemsPerPage) + 1} TO {Math.min(currentPage * itemsPerPage, filteredList.length)} OF {filteredList.length} ENTRIES
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span>Show</span>
+                      <Select
+                        value={itemsPerPage.toString()}
+                        onValueChange={(val) => {
+                          setItemsPerPage(Number(val));
+                          setCurrentPage(1);
+                        }}
+                      >
+                        <SelectTrigger className="h-7 text-[10px] font-bold rounded border-border w-[60px]">
+                          <SelectValue placeholder={itemsPerPage.toString()}>{itemsPerPage}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="10">10</SelectItem>
+                          <SelectItem value="25">25</SelectItem>
+                          <SelectItem value="50">50</SelectItem>
+                          <SelectItem value="100">100</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-[10px] font-bold rounded"
+                      onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                      disabled={currentPage === 1}
+                    >
+                      {"<"}
+                    </Button>
+                    <div className="flex items-center gap-1 overflow-x-auto max-w-[150px] sm:max-w-none scrollbar-hide">
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                        <Button
+                          key={pageNum}
+                          variant={currentPage === pageNum ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setCurrentPage(pageNum)}
+                          className={`h-7 w-7 p-0 text-[10px] font-bold rounded ${
+                            currentPage === pageNum
+                              ? "bg-[#942392] text-white hover:bg-[#680082]"
+                              : "text-foreground"
+                          }`}
+                        >
+                          {pageNum}
+                        </Button>
+                      ))}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-[10px] font-bold rounded"
+                      onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                      disabled={currentPage === totalPages || totalPages === 0}
+                    >
+                      {">"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              <TableScrollTopButton entriesPerPage={itemsPerPage} threshold={50} tableRef={tableRef} />
             </div>
           </CardContent>
         </Card>
