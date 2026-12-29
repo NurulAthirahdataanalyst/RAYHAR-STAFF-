@@ -30,12 +30,16 @@ import {
 } from "@/utils/leaveFormat";
 
 const formatDate = (value: string) => (value ? value.slice(0, 10) : "");
+const teamLeaveRequestsCache = new Map<string, any[]>();
 
 export default function TeamLeaveRequests() {
   const { role, roleName, scopeType, userId, userBranch, userDepartment, hasPermission, loading: roleLoading } = useRole();
-  const { activeCompany } = useCompany();
-  const [loading, setLoading] = useState(true);
-  const [leaveRequests, setLeaveRequests] = useState<any[]>([]);
+  const { activeCompany, loading: companyLoading } = useCompany();
+  const cacheKey = `${activeCompany?.id || 1}:${userId || ""}:${role || ""}:${scopeType || ""}:${userBranch || ""}:${userDepartment || ""}`;
+  const cachedInitial = teamLeaveRequestsCache.get(cacheKey);
+  const hasLoadedRef = useRef<boolean>(Boolean(cachedInitial));
+  const [loading, setLoading] = useState<boolean>(() => !cachedInitial);
+  const [leaveRequests, setLeaveRequests] = useState<any[]>(() => cachedInitial || []);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLeaveType, setSelectedLeaveType] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -134,9 +138,19 @@ export default function TeamLeaveRequests() {
   };
 
   useEffect(() => {
-    if (roleLoading) return;
+    if (roleLoading || companyLoading) return;
+    const controller = new AbortController();
+    const cached = teamLeaveRequestsCache.get(cacheKey);
+    if (cached) {
+      setLeaveRequests(cached);
+      setLoading(false);
+      hasLoadedRef.current = true;
+    }
+
     const fetchRequests = async () => {
-      setLoading(true);
+      if (!hasLoadedRef.current && !cached) {
+        setLoading(true);
+      }
       try {
         const normRoleToken = String(role || "").toLowerCase().trim().replace(/\s+/g, "_");
         const isAllCompanyAccess =
@@ -173,6 +187,7 @@ export default function TeamLeaveRequests() {
         });
 
         const response = await fetch(`${API_BASE_URL}/api/leave-requests?${params}`, {
+          signal: controller.signal,
           headers: {
             'x-company-id': String(activeCompany?.id || 1),
             ...(userId ? { 'x-operator-id': userId } : {}),
@@ -181,7 +196,7 @@ export default function TeamLeaveRequests() {
         });
         const data = await response.json();
 
-        if (data.success) {
+        if (!controller.signal.aborted && data.success) {
           // Filter by activeCompany (unless assure_leader whose active company is resolved server-side)
           const currentCompanyId = activeCompany?.id || 1;
           const isAssureViewer = normRoleToken.includes("assure");
@@ -257,46 +272,24 @@ export default function TeamLeaveRequests() {
           };
           });
 
+          teamLeaveRequestsCache.set(cacheKey, formatted);
+          hasLoadedRef.current = true;
           setLeaveRequests(formatted);
         }
-      } catch (error) {
-        console.error("Error fetching team leave requests:", error);
+      } catch (error: any) {
+        if (error?.name !== "AbortError") {
+          console.error("Error fetching team leave requests:", error);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchRequests();
-  }, [role, roleName, scopeType, userId, userBranch, userDepartment, roleLoading, activeCompany?.id]);
-
-  if (loading) {
-    return (
-      <div className="space-y-6 py-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {Array.from({ length: 3 }).map((_, idx) => (
-            <Card key={idx} className="p-5 space-y-2.5">
-              <Skeleton className="h-3.5 w-28 rounded" />
-              <Skeleton className={`h-8 ${idx % 2 === 0 ? "w-16" : "w-20"} rounded-lg`} />
-              <Skeleton className="h-3 w-24 rounded" />
-            </Card>
-          ))}
-        </div>
-        <Card className="p-4 space-y-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="flex items-center justify-between py-3 border-b border-border/50">
-              <div className="space-y-1.5 w-48 sm:w-56 shrink-0">
-                <Skeleton className={`h-4 ${idx % 2 === 0 ? "w-40" : "w-32"} rounded`} />
-                <Skeleton className="h-2.5 w-24 rounded" />
-              </div>
-              <Skeleton className="h-4 w-28 rounded" />
-              <Skeleton className="h-4 w-24 rounded" />
-              <Skeleton className="h-6 w-20 rounded-full" />
-            </div>
-          ))}
-        </Card>
-      </div>
-    );
-  }
+    return () => controller.abort();
+  }, [cacheKey, role, roleName, scopeType, userId, userBranch, userDepartment, roleLoading, companyLoading, activeCompany?.id]);
 
   // Calculate metrics (overall team totals, independent of table filters)
   const pendingCount = leaveRequests.filter(r => r.status?.startsWith("Pending")).length;
@@ -459,7 +452,23 @@ export default function TeamLeaveRequests() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paginatedList.length === 0 ? (
+                    {loading && leaveRequests.length === 0 ? (
+                      Array.from({ length: 6 }).map((_, idx) => (
+                        <TableRow key={`skeleton-${idx}`}>
+                          <TableCell>
+                            <div className="space-y-1.5">
+                              <Skeleton className={`h-4 ${idx % 2 === 0 ? "w-40" : "w-32"} rounded`} />
+                              <Skeleton className="h-2.5 w-20 rounded" />
+                            </div>
+                          </TableCell>
+                          <TableCell><Skeleton className="h-4 w-28 rounded" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-24 rounded" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-24 rounded" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-16 rounded" /></TableCell>
+                          <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+                        </TableRow>
+                      ))
+                    ) : paginatedList.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={6} className="text-center py-8 text-foreground">
                           No team leave requests found.
