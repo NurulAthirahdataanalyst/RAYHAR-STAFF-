@@ -179,15 +179,43 @@ export const multiCompanyApi = {
     return data.success ? data.departments : [];
   },
 
-  async createCompanyDepartment(companyId: number, name: string, code?: string): Promise<CompanyDepartment> {
+  async createCompanyDepartment(
+    companyId: number,
+    name: string,
+    code?: string,
+    status: 'active' | 'inactive' = 'active'
+  ): Promise<CompanyDepartment> {
     const res = await fetch(`${API_BASE_URL}/api/companies/${companyId}/departments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, code })
+      body: JSON.stringify({ name, code, status })
     });
     const data = await res.json();
     if (!res.ok || !data.success) throw new Error(data.error || 'Failed to create department');
     return data.department;
+  },
+
+  async updateCompanyDepartment(
+    companyId: number,
+    departmentId: number,
+    payload: { name: string; code?: string | null; status?: 'active' | 'inactive' }
+  ): Promise<CompanyDepartment> {
+    const res = await fetch(`${API_BASE_URL}/api/companies/${companyId}/departments/${departmentId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Failed to update department');
+    return data.department;
+  },
+
+  async deleteCompanyDepartment(companyId: number, departmentId: number): Promise<void> {
+    const res = await fetch(`${API_BASE_URL}/api/companies/${companyId}/departments/${departmentId}`, {
+      method: 'DELETE'
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Failed to delete department');
   },
 
   // Roles & IAM

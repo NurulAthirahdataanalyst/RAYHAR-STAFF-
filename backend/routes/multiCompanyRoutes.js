@@ -41,6 +41,12 @@ function createMultiCompanyRouter(pgPool) {
     ALTER TABLE leave_balance_adjustments ALTER COLUMN adjustment_days TYPE NUMERIC(5,1) USING adjustment_days::numeric(5,1);
   `).catch((err) => console.warn('Could not alter leave columns to decimal:', err.message));
 
+  // Ensure departments table has status column for Active / Inactive management
+  pgPool.query(`
+    ALTER TABLE departments ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active';
+    UPDATE departments SET status = 'active' WHERE status IS NULL;
+  `).catch((err) => console.warn('Could not ensure departments.status column:', err.message));
+
   // Helper to normalize zone codes consistently ('Zone A' -> 'ZONE_A', 'Zone B' -> 'ZONE_B')
   function cleanString(val) {
     return typeof val === 'string' ? val.trim() : '';
@@ -1720,14 +1726,93 @@ function createMultiCompanyRouter(pgPool) {
   // 4. DEPARTMENTS BY COMPANY
   // ==========================================
 
+  const normalizeDepartmentStatus = (rawStatus) => {
+    const cleaned = String(rawStatus || 'active').trim().toLowerCase();
+    return cleaned === 'inactive' ? 'inactive' : 'active';
+  };
+
+  const countActiveDepartmentEmployees = async (dbClient, companyId, deptName) => {
+    const countRes = await dbClient.query(`
+      SELECT COUNT(DISTINCT active_users.user_id)::int AS count
+      FROM (
+        SELECT cur.user_id
+        FROM company_user_roles cur
+        JOIN profiles p ON p.user_id = cur.user_id
+        WHERE cur.company_id = $1
+          AND cur.status = 'active'
+          AND LOWER(TRIM(COALESCE(cur.department_id, ''))) = LOWER(TRIM($2))
+          AND LOWER(TRIM(COALESCE(p.status, 'active'))) = 'active'
+          AND COALESCE(p.email, '') NOT LIKE '%_deleted_%'
+          AND p.user_id NOT LIKE '%_deleted_%'
+        UNION
+        SELECT p.user_id
+        FROM profiles p
+        WHERE LOWER(TRIM(COALESCE(p.department, ''))) = LOWER(TRIM($2))
+          AND LOWER(TRIM(COALESCE(p.status, 'active'))) = 'active'
+          AND COALESCE(p.email, '') NOT LIKE '%_deleted_%'
+          AND p.user_id NOT LIKE '%_deleted_%'
+          AND (
+            EXISTS (
+              SELECT 1 FROM company_user_roles cur2
+              WHERE cur2.user_id = p.user_id
+                AND cur2.company_id = $1
+                AND cur2.status = 'active'
+            )
+            OR (
+              $1 = 1 AND NOT EXISTS (
+                SELECT 1 FROM company_user_roles cur3
+                WHERE cur3.user_id = p.user_id
+              )
+            )
+          )
+      ) active_users;
+    `, [companyId, deptName]);
+    return Number(countRes.rows[0]?.count || 0);
+  };
+
   router.get('/companies/:companyId/departments', async (req, res) => {
     try {
-      const companyId = req.params.companyId;
+      const companyId = parseInt(req.params.companyId, 10) || 1;
       const depts = await pgPool.query(`
         SELECT d.*,
-          (SELECT COUNT(*)::int FROM company_user_roles cur WHERE cur.department_id = d.name AND cur.company_id = $1) AS employee_count
+          COALESCE(NULLIF(TRIM(d.status), ''), 'active') AS status,
+          (
+            SELECT COUNT(DISTINCT active_users.user_id)::int
+            FROM (
+              SELECT cur.user_id
+              FROM company_user_roles cur
+              JOIN profiles p ON p.user_id = cur.user_id
+              WHERE cur.company_id = $1
+                AND cur.status = 'active'
+                AND LOWER(TRIM(COALESCE(cur.department_id, ''))) = LOWER(TRIM(d.name))
+                AND LOWER(TRIM(COALESCE(p.status, 'active'))) = 'active'
+                AND COALESCE(p.email, '') NOT LIKE '%_deleted_%'
+                AND p.user_id NOT LIKE '%_deleted_%'
+              UNION
+              SELECT p.user_id
+              FROM profiles p
+              WHERE LOWER(TRIM(COALESCE(p.department, ''))) = LOWER(TRIM(d.name))
+                AND LOWER(TRIM(COALESCE(p.status, 'active'))) = 'active'
+                AND COALESCE(p.email, '') NOT LIKE '%_deleted_%'
+                AND p.user_id NOT LIKE '%_deleted_%'
+                AND (
+                  EXISTS (
+                    SELECT 1 FROM company_user_roles cur2
+                    WHERE cur2.user_id = p.user_id
+                      AND cur2.company_id = $1
+                      AND cur2.status = 'active'
+                  )
+                  OR (
+                    $1 = 1 AND NOT EXISTS (
+                      SELECT 1 FROM company_user_roles cur3
+                      WHERE cur3.user_id = p.user_id
+                    )
+                  )
+                )
+            ) active_users
+          ) AS employee_count
         FROM departments d
-        WHERE d.company_id = $1 OR d.company_id IS NULL
+        WHERE d.company_id = $1 OR ($1 = 1 AND d.company_id IS NULL)
         ORDER BY d.name ASC;
       `, [companyId]);
       res.json({ success: true, departments: depts.rows });
@@ -1738,22 +1823,222 @@ function createMultiCompanyRouter(pgPool) {
 
   router.post('/companies/:companyId/departments', async (req, res) => {
     try {
-      const companyId = req.params.companyId;
+      const companyId = parseInt(req.params.companyId, 10) || 1;
       const safeName = cleanString(req.body.name);
-      const safeCode = cleanString(req.body.code);
+      const safeCode = cleanString(req.body.code).toUpperCase() || null;
+      const safeStatus = normalizeDepartmentStatus(req.body.status);
+
       if (!safeName) {
         return res.status(400).json({ success: false, error: 'Department name is required' });
       }
 
+      const dupCheck = await pgPool.query(`
+        SELECT id, name, code FROM departments
+        WHERE (company_id = $1 OR ($1 = 1 AND company_id IS NULL))
+          AND (
+            LOWER(TRIM(name)) = LOWER(TRIM($2))
+            OR ($3::text IS NOT NULL AND UPPER(TRIM(COALESCE(code, ''))) = $3)
+          )
+        LIMIT 1;
+      `, [companyId, safeName, safeCode]);
+
+      if (dupCheck.rows.length > 0) {
+        return res.status(409).json({
+          success: false,
+          error: 'A department with this name or code already exists.'
+        });
+      }
+
       const ins = await pgPool.query(`
-        INSERT INTO departments (name, code, company_id)
-        VALUES ($1, $2, $3)
+        INSERT INTO departments (name, code, company_id, status)
+        VALUES ($1, $2, $3, $4)
         RETURNING *;
-      `, [safeName, safeCode ? safeCode.toUpperCase() : null, companyId]);
+      `, [safeName, safeCode, companyId, safeStatus]);
+
+      await logAudit(
+        req,
+        'DEPARTMENT_CREATE',
+        `Created department "${safeName}"${safeCode ? ` (${safeCode})` : ''}`,
+        null,
+        ins.rows[0],
+        companyId
+      );
 
       res.status(201).json({ success: true, department: ins.rows[0] });
     } catch (err) {
+      if (err.code === '23505') {
+        return res.status(409).json({
+          success: false,
+          error: 'A department with this name or code already exists.'
+        });
+      }
       res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  router.put('/companies/:companyId/departments/:departmentId', async (req, res) => {
+    const companyId = parseInt(req.params.companyId, 10) || 1;
+    const departmentId = parseInt(req.params.departmentId, 10);
+    if (!Number.isInteger(departmentId)) {
+      return res.status(400).json({ success: false, error: 'Invalid department ID' });
+    }
+
+    const safeName = cleanString(req.body.name);
+    const safeCode = cleanString(req.body.code).toUpperCase() || null;
+    const safeStatus = normalizeDepartmentStatus(req.body.status);
+
+    if (!safeName) {
+      return res.status(400).json({ success: false, error: 'Department name is required' });
+    }
+
+    const client = await pgPool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const existingRes = await client.query(`
+        SELECT * FROM departments
+        WHERE id = $1 AND (company_id = $2 OR ($2 = 1 AND company_id IS NULL))
+        FOR UPDATE;
+      `, [departmentId, companyId]);
+
+      if (existingRes.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ success: false, error: 'Department not found' });
+      }
+
+      const existing = existingRes.rows[0];
+
+      const dupCheck = await client.query(`
+        SELECT id, name, code FROM departments
+        WHERE id <> $1
+          AND (company_id = $2 OR ($2 = 1 AND company_id IS NULL))
+          AND (
+            LOWER(TRIM(name)) = LOWER(TRIM($3))
+            OR ($4::text IS NOT NULL AND UPPER(TRIM(COALESCE(code, ''))) = $4)
+          )
+        LIMIT 1;
+      `, [departmentId, companyId, safeName, safeCode]);
+
+      if (dupCheck.rows.length > 0) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({
+          success: false,
+          error: 'Another department with this name or code already exists.'
+        });
+      }
+
+      const updateRes = await client.query(`
+        UPDATE departments
+        SET name = $1, code = $2, status = $3
+        WHERE id = $4
+        RETURNING *;
+      `, [safeName, safeCode, safeStatus, departmentId]);
+
+      const updatedDept = updateRes.rows[0];
+
+      // Cascade department rename to employee assignments, profiles, and work schedules in this company
+      if (cleanString(existing.name).toLowerCase() !== safeName.toLowerCase() || existing.name !== safeName) {
+        await client.query(`
+          UPDATE company_user_roles
+          SET department_id = $1, updated_at = CURRENT_TIMESTAMP
+          WHERE company_id = $2
+            AND LOWER(TRIM(COALESCE(department_id, ''))) = LOWER(TRIM($3));
+        `, [safeName, companyId, existing.name]);
+
+        await client.query(`
+          UPDATE profiles
+          SET department = $1, updated_at = CURRENT_TIMESTAMP
+          WHERE LOWER(TRIM(COALESCE(department, ''))) = LOWER(TRIM($2))
+            AND (
+              user_id IN (SELECT user_id FROM company_user_roles WHERE company_id = $3)
+              OR ($3 = 1 AND NOT EXISTS (SELECT 1 FROM company_user_roles cur2 WHERE cur2.user_id = profiles.user_id))
+            );
+        `, [safeName, existing.name, companyId]);
+
+        await client.query(`
+          UPDATE work_schedules
+          SET department_id = $1, updated_at = CURRENT_TIMESTAMP
+          WHERE company_id = $2
+            AND LOWER(TRIM(COALESCE(department_id, ''))) = LOWER(TRIM($3));
+        `, [safeName, companyId, existing.name]).catch((e) => console.warn('Could not cascade work_schedules.department_id:', e.message));
+      }
+
+      await client.query('COMMIT');
+
+      await logAudit(
+        req,
+        'DEPARTMENT_UPDATE',
+        `Updated department "${existing.name}" -> "${safeName}" (${safeCode || '—'}, ${safeStatus})`,
+        existing,
+        updatedDept,
+        companyId
+      );
+
+      res.json({ success: true, department: updatedDept });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      if (err.code === '23505') {
+        return res.status(409).json({
+          success: false,
+          error: 'Another department with this name or code already exists.'
+        });
+      }
+      console.error('Error updating department:', err);
+      res.status(500).json({ success: false, error: err.message || 'Failed to update department' });
+    } finally {
+      client.release();
+    }
+  });
+
+  router.delete('/companies/:companyId/departments/:departmentId', async (req, res) => {
+    const companyId = parseInt(req.params.companyId, 10) || 1;
+    const departmentId = parseInt(req.params.departmentId, 10);
+    if (!Number.isInteger(departmentId)) {
+      return res.status(400).json({ success: false, error: 'Invalid department ID' });
+    }
+
+    try {
+      const existingRes = await pgPool.query(`
+        SELECT * FROM departments
+        WHERE id = $1 AND (company_id = $2 OR ($2 = 1 AND company_id IS NULL));
+      `, [departmentId, companyId]);
+
+      if (existingRes.rows.length === 0) {
+        return res.status(404).json({ success: false, error: 'Department not found' });
+      }
+
+      const targetDept = existingRes.rows[0];
+      const activeEmployeeCount = await countActiveDepartmentEmployees(pgPool, companyId, targetDept.name);
+
+      if (activeEmployeeCount > 0) {
+        return res.status(400).json({
+          success: false,
+          error: `Cannot delete department "${targetDept.name}": ${activeEmployeeCount} active employee(s) are currently assigned to it.`
+        });
+      }
+
+      await pgPool.query(`
+        UPDATE work_schedules
+        SET department_id = NULL, updated_at = CURRENT_TIMESTAMP
+        WHERE company_id = $1
+          AND LOWER(TRIM(COALESCE(department_id, ''))) = LOWER(TRIM($2));
+      `, [companyId, targetDept.name]).catch((e) => console.warn('Could not clear work_schedules.department_id:', e.message));
+
+      await pgPool.query('DELETE FROM departments WHERE id = $1;', [departmentId]);
+
+      await logAudit(
+        req,
+        'DEPARTMENT_DELETE',
+        `Deleted department "${targetDept.name}"${targetDept.code ? ` (${targetDept.code})` : ''}`,
+        targetDept,
+        null,
+        companyId
+      );
+
+      res.json({ success: true, message: `Department "${targetDept.name}" deleted successfully.` });
+    } catch (err) {
+      console.error('Error deleting department:', err);
+      res.status(500).json({ success: false, error: err.message || 'Failed to delete department' });
     }
   });
 

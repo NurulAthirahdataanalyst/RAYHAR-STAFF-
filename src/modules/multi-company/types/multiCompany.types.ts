@@ -46,6 +46,7 @@ export interface CompanyDepartment {
   name: string;
   code?: string | null;
   company_id?: number | null;
+  status?: 'active' | 'inactive' | string;
   employee_count?: number;
 }
 
