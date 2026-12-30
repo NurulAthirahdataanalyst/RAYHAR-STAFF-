@@ -76,6 +76,8 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
   const isReplacementLeave = leaveType === "Replacement Leave" || leaveType === "Cuti Ganti";
   const isUnpaidLeave = leaveType === "Unpaid Leave" || leaveType === "Cuti Tanpa Gaji";
   const isSickLeave = leaveType === "Sick Leave" || leaveType === "Cuti Sakit";
+  const isMaternityLeave = /maternity|bersalin/i.test(leaveType);
+  const hideBalance = isUnpaidLeave || isMaternityLeave;
 
   const resolvedName = employeeName || request.employee || request.full_name || request.name || "-";
   const resolvedBranch = branchCode || request.branch || request.branch_code || "HQ";
@@ -250,11 +252,16 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
           </div>
         </div>
 
-        <div className="leave-section-duration space-y-4 print:space-y-0 print:w-full">
+        <div
+          className={`leave-section-duration space-y-4 print:space-y-0 print:w-full ${
+            isReplacementLeave ? "print:hidden" : ""
+          }`}
+          data-print-exclude={isReplacementLeave ? "true" : undefined}
+        >
           {!isReplacementLeave ? (
             <div
               className={`leave-duration-strip grid ${
-                isUnpaidLeave
+                hideBalance
                   ? "grid-cols-3"
                   : "grid-cols-2 sm:grid-cols-4 print:grid-cols-4"
               } gap-4 print:gap-0 print:items-center text-xs font-bold print:font-normal print:bg-white`}
@@ -288,7 +295,7 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
                   ) : null}
                 </p>
               </div>
-              {!isUnpaidLeave && (
+              {!hideBalance && (
                 <div className="space-y-1 print:space-y-[2.5mm] print:py-[2.5mm] print:px-[2mm] print:text-center print:bg-white min-w-0">
                   <span className="text-[9px] print:text-[10.5pt] print:normal-case print:leading-[1.4] uppercase font-black print:font-normal text-slate-950 dark:text-slate-50 print:text-[#111] block">
                     Baki Layak
@@ -307,7 +314,10 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-between p-3 bg-muted/30 rounded-[20px] border border-border/50">
+            <div
+              className="flex items-center justify-between p-3 bg-muted/30 rounded-[20px] border border-border/50 print:hidden"
+              data-print-exclude="true"
+            >
               <span className="text-[10px] print:text-[15px] font-black uppercase text-slate-950 dark:text-slate-50 tracking-wider pl-2">
                 Jumlah Hari Cuti Ganti
               </span>
@@ -322,13 +332,15 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
             </div>
           )}
 
-          <HalfDayScheduleNotice
-            request={request}
-            perspective={halfDayPerspective}
-            canVerify={canVerifyHalfDay}
-            actorId={halfDayActorId}
-            actorRole={halfDayActorRole}
-          />
+          <div className="print:hidden" data-print-exclude="true">
+            <HalfDayScheduleNotice
+              request={request}
+              perspective={halfDayPerspective}
+              canVerify={canVerifyHalfDay}
+              actorId={halfDayActorId}
+              actorRole={halfDayActorRole}
+            />
+          </div>
         </div>
 
         {isReplacementLeave &&
@@ -356,145 +368,206 @@ export const LeaveFormPrintSheet: React.FC<LeaveFormPrintSheetProps> = ({
               });
             };
             return (
-              <div className="space-y-3">
-                <p className="text-[10px] print:text-[14.5px] font-black uppercase text-blue-600 opacity-80 tracking-widest px-1">
-                  Butiran Cuti Ganti
-                </p>
-                <div className="border border-blue-500/20 rounded-[20px] overflow-x-auto bg-blue-500/5">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-blue-500/10 hover:bg-blue-500/10 border-b border-blue-500/20">
-                        <TableHead className="py-2.5 px-4 text-[8px] print:text-[14.5px]">
-                          Tarikh Cuti
-                        </TableHead>
-                        <TableHead className="py-2.5 px-4 text-[8px] print:text-[14.5px]">
-                          Tarikh/Hari Cuti Ganti
-                        </TableHead>
-                        <TableHead className="py-2.5 px-4 text-[8px] print:text-[14.5px]">
-                          Keterangan / Tugasan
-                        </TableHead>
-                        <TableHead className="py-2.5 px-4 text-[8px] print:text-[14.5px] text-right">
-                          Jam Bekerja
-                        </TableHead>
-                        {replacementValidationMode === "hoursAndStatus" && (
-                          <TableHead className="py-2.5 px-4 text-[8px] print:text-[14.5px] text-center">
-                            Status
+              <>
+                <div className="space-y-3 print:hidden" data-print-exclude="true">
+                  <p className="text-[10px] print:text-[14.5px] font-black uppercase text-blue-600 opacity-80 tracking-widest px-1">
+                    Butiran Cuti Ganti
+                  </p>
+                  <div className="border border-blue-500/20 rounded-[20px] overflow-x-auto bg-blue-500/5">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-blue-500/10 hover:bg-blue-500/10 border-b border-blue-500/20">
+                          <TableHead className="py-2.5 px-4 text-[8px] print:text-[14.5px]">
+                            Tarikh Cuti
                           </TableHead>
-                        )}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody className="divide-y divide-blue-500/10 font-bold text-foreground/80 print:text-[14.5px]">
+                          <TableHead className="py-2.5 px-4 text-[8px] print:text-[14.5px]">
+                            Tarikh/Hari Cuti Ganti
+                          </TableHead>
+                          <TableHead className="py-2.5 px-4 text-[8px] print:text-[14.5px]">
+                            Keterangan / Tugasan
+                          </TableHead>
+                          <TableHead className="py-2.5 px-4 text-[8px] print:text-[14.5px] text-right">
+                            Jam Bekerja
+                          </TableHead>
+                          {replacementValidationMode === "hoursAndStatus" && (
+                            <TableHead className="py-2.5 px-4 text-[8px] print:text-[14.5px] text-center">
+                              Status
+                            </TableHead>
+                          )}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody className="divide-y divide-blue-500/10 font-bold text-foreground/80 print:text-[14.5px]">
+                        {rows.map((row: any, idx: number) => {
+                          const validation =
+                            replacementValidationMode !== "none"
+                              ? findValidation(row.tarikhGanti)
+                              : null;
+                          const hasCalculatedHours =
+                            validation &&
+                            (validation.validation_status === "Passed" ||
+                              validation.validation_status === "Validated" ||
+                              validation.validation_status === "Failed" ||
+                              validation.validation_status === "Completed" ||
+                              (validation.actual_hours !== null &&
+                                validation.actual_hours !== undefined &&
+                                Number(validation.actual_hours) > 0));
+
+                          let statusBadge: React.ReactNode = null;
+                          if (replacementValidationMode === "hoursAndStatus") {
+                            if (validation) {
+                              if (
+                                validation.validation_status === "Pending" ||
+                                validation.validation_status === "Awaiting Replacement Date" ||
+                                validation.validation_status === "Waiting for Replacement Date"
+                              ) {
+                                statusBadge = (
+                                  <Badge
+                                    variant="outline"
+                                    className="bg-yellow-50 text-yellow-700 border-yellow-200"
+                                  >
+                                    {validation.validation_status === "Pending"
+                                      ? "Pending"
+                                      : "Awaiting Replacement Date"}
+                                  </Badge>
+                                );
+                              } else if (
+                                validation.validation_status === "Passed" ||
+                                validation.validation_status === "Validated"
+                              ) {
+                                statusBadge = (
+                                  <Badge
+                                    variant="outline"
+                                    className="bg-green-50 text-green-700 border-green-200"
+                                  >
+                                    Passed
+                                  </Badge>
+                                );
+                              } else if (validation.validation_status === "Cancelled") {
+                                statusBadge = (
+                                  <Badge
+                                    variant="outline"
+                                    className="bg-slate-50 text-slate-600 border-slate-200"
+                                  >
+                                    Cancelled
+                                  </Badge>
+                                );
+                              } else {
+                                statusBadge = (
+                                  <Badge
+                                    variant="outline"
+                                    className="bg-red-50 text-red-700 border-red-200"
+                                  >
+                                    Failed
+                                  </Badge>
+                                );
+                              }
+                            } else {
+                              statusBadge = (
+                                <Badge variant="outline" className="opacity-50">
+                                  N/A
+                                </Badge>
+                              );
+                            }
+                          }
+
+                          return (
+                            <TableRow key={idx} className="hover:bg-blue-500/5">
+                              <TableCell className="py-2 px-4">{row.tarikhCuti || "-"}</TableCell>
+                              <TableCell className="py-2 px-4">{row.tarikhGanti || "-"}</TableCell>
+                              <TableCell className="py-2 px-4 whitespace-normal break-words max-w-[200px] text-[9px] print:text-[14.5px] text-blue-900/80 font-medium">
+                                {row.keterangan || "-"}
+                              </TableCell>
+                              <TableCell className="py-2 px-4 text-right">
+                                {replacementValidationMode === "hoursAndStatus" ? (
+                                  validation?.actual_hours !== undefined &&
+                                  validation.actual_hours !== null ? (
+                                    <span className="font-bold text-blue-600">
+                                      {Number(validation.actual_hours).toFixed(1)} /{" "}
+                                      {row.jamGanti || 4} Jam
+                                    </span>
+                                  ) : (
+                                    <span>{row.jamGanti || 0} Jam</span>
+                                  )
+                                ) : replacementValidationMode === "hoursOnly" ? (
+                                  hasCalculatedHours ? (
+                                    `${validation.actual_hours} Jam`
+                                  ) : (
+                                    "-- Jam"
+                                  )
+                                ) : (
+                                  `${row.jamGanti || 0} Jam`
+                                )}
+                              </TableCell>
+                              {replacementValidationMode === "hoursAndStatus" && (
+                                <TableCell className="py-2 px-4 text-center">{statusBadge}</TableCell>
+                              )}
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+
+                {/* Clean 1-Page Borderless Print Table for Replacement Leave (Cuti Ganti) */}
+                <div className="leave-section-replacement hidden print:block print:w-full">
+                  <div className="flex items-center justify-between mb-[3mm] text-[10.5pt] text-[#111]">
+                    <span className="font-bold uppercase tracking-[0.02em]">
+                      BUTIRAN CUTI GANTI
+                    </span>
+                    <span>
+                      Jumlah Hari Cuti Ganti : <strong>{formatLeaveDays(request.days)} Days</strong>
+                    </span>
+                  </div>
+                  <table className="leave-cg-print-table w-full border-collapse text-[9.5pt] text-[#111]">
+                    <thead>
+                      <tr>
+                        <th className="w-[18%] text-left font-bold py-[2mm] px-[1.5mm] border-t border-b border-[#111]">
+                          Tarikh Cuti
+                        </th>
+                        <th className="w-[26%] text-left font-bold py-[2mm] px-[1.5mm] border-t border-b border-[#111]">
+                          Tarikh / Hari Ganti
+                        </th>
+                        <th className="w-[42%] text-left font-bold py-[2mm] px-[1.5mm] border-t border-b border-[#111]">
+                          Keterangan / Tugasan
+                        </th>
+                        <th className="w-[14%] text-right font-bold py-[2mm] px-[1.5mm] border-t border-b border-[#111]">
+                          Jam
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
                       {rows.map((row: any, idx: number) => {
                         const validation =
                           replacementValidationMode !== "none"
                             ? findValidation(row.tarikhGanti)
                             : null;
-                        const hasCalculatedHours =
-                          validation &&
-                          (validation.validation_status === "Passed" ||
-                            validation.validation_status === "Validated" ||
-                            validation.validation_status === "Failed" ||
-                            validation.validation_status === "Completed" ||
-                            (validation.actual_hours !== null &&
-                              validation.actual_hours !== undefined &&
-                              Number(validation.actual_hours) > 0));
-
-                        let statusBadge: React.ReactNode = null;
-                        if (replacementValidationMode === "hoursAndStatus") {
-                          if (validation) {
-                            if (
-                              validation.validation_status === "Pending" ||
-                              validation.validation_status === "Awaiting Replacement Date" ||
-                              validation.validation_status === "Waiting for Replacement Date"
-                            ) {
-                              statusBadge = (
-                                <Badge
-                                  variant="outline"
-                                  className="bg-yellow-50 text-yellow-700 border-yellow-200"
-                                >
-                                  {validation.validation_status === "Pending"
-                                    ? "Pending"
-                                    : "Awaiting Replacement Date"}
-                                </Badge>
-                              );
-                            } else if (
-                              validation.validation_status === "Passed" ||
-                              validation.validation_status === "Validated"
-                            ) {
-                              statusBadge = (
-                                <Badge
-                                  variant="outline"
-                                  className="bg-green-50 text-green-700 border-green-200"
-                                >
-                                  Passed
-                                </Badge>
-                              );
-                            } else if (validation.validation_status === "Cancelled") {
-                              statusBadge = (
-                                <Badge
-                                  variant="outline"
-                                  className="bg-slate-50 text-slate-600 border-slate-200"
-                                >
-                                  Cancelled
-                                </Badge>
-                              );
-                            } else {
-                              statusBadge = (
-                                <Badge
-                                  variant="outline"
-                                  className="bg-red-50 text-red-700 border-red-200"
-                                >
-                                  Failed
-                                </Badge>
-                              );
-                            }
-                          } else {
-                            statusBadge = (
-                              <Badge variant="outline" className="opacity-50">
-                                N/A
-                              </Badge>
-                            );
-                          }
-                        }
-
+                        const jamDisplay =
+                          validation?.actual_hours !== undefined &&
+                          validation.actual_hours !== null
+                            ? `${Number(validation.actual_hours).toFixed(1)} Jam`
+                            : `${row.jamGanti || 0} Jam`;
                         return (
-                          <TableRow key={idx} className="hover:bg-blue-500/5">
-                            <TableCell className="py-2 px-4">{row.tarikhCuti || "-"}</TableCell>
-                            <TableCell className="py-2 px-4">{row.tarikhGanti || "-"}</TableCell>
-                            <TableCell className="py-2 px-4 whitespace-normal break-words max-w-[200px] text-[9px] print:text-[14.5px] text-blue-900/80 font-medium">
+                          <tr key={idx}>
+                            <td className="py-[2mm] px-[1.5mm] border-b border-[#d1d5db] align-top">
+                              {row.tarikhCuti || "-"}
+                            </td>
+                            <td className="py-[2mm] px-[1.5mm] border-b border-[#d1d5db] align-top">
+                              {row.tarikhGanti || "-"}
+                            </td>
+                            <td className="py-[2mm] px-[1.5mm] border-b border-[#d1d5db] align-top break-words">
                               {row.keterangan || "-"}
-                            </TableCell>
-                            <TableCell className="py-2 px-4 text-right">
-                              {replacementValidationMode === "hoursAndStatus" ? (
-                                validation?.actual_hours !== undefined &&
-                                validation.actual_hours !== null ? (
-                                  <span className="font-bold text-blue-600">
-                                    {Number(validation.actual_hours).toFixed(1)} /{" "}
-                                    {row.jamGanti || 4} Jam
-                                  </span>
-                                ) : (
-                                  <span>{row.jamGanti || 0} Jam</span>
-                                )
-                              ) : replacementValidationMode === "hoursOnly" ? (
-                                hasCalculatedHours ? (
-                                  `${validation.actual_hours} Jam`
-                                ) : (
-                                  "-- Jam"
-                                )
-                              ) : (
-                                `${row.jamGanti || 0} Jam`
-                              )}
-                            </TableCell>
-                            {replacementValidationMode === "hoursAndStatus" && (
-                              <TableCell className="py-2 px-4 text-center">{statusBadge}</TableCell>
-                            )}
-                          </TableRow>
+                            </td>
+                            <td className="py-[2mm] px-[1.5mm] border-b border-[#d1d5db] align-top text-right whitespace-nowrap">
+                              {jamDisplay}
+                            </td>
+                          </tr>
                         );
                       })}
-                    </TableBody>
-                  </Table>
+                    </tbody>
+                  </table>
                 </div>
-              </div>
+              </>
             );
           })()}
 

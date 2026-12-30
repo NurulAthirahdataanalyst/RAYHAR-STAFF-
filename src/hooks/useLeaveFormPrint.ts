@@ -102,15 +102,19 @@ const SAFETY_PRINT_CSS = `
       outline: none !important;
       width: 210mm !important;
       max-width: 210mm !important;
-      padding: 18mm 18mm 15mm 18mm !important;
-      min-height: 297mm !important;
-      height: auto !important;
+      padding: 16mm 18mm 14mm 18mm !important;
+      min-height: 295mm !important;
+      max-height: 296mm !important;
+      height: 295mm !important;
+      overflow: hidden !important;
       box-sizing: border-box !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: flex-start !important;
       row-gap: 0 !important;
       background: #ffffff !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
     }
     #leave-form-print .leave-kv-grid,
     .leave-print-root .leave-kv-grid {
@@ -138,22 +142,27 @@ const SAFETY_PRINT_CSS = `
     #leave-form-print .leave-section-header,
     .leave-print-root .leave-section-header {
       margin-top: 0 !important;
-      margin-bottom: 9mm !important;
+      margin-bottom: 8mm !important;
     }
     #leave-form-print .leave-section-staff,
     .leave-print-root .leave-section-staff {
       margin-top: 0 !important;
-      margin-bottom: 10mm !important;
+      margin-bottom: 8mm !important;
     }
     #leave-form-print .leave-section-duration,
     .leave-print-root .leave-section-duration {
       margin-top: 2mm !important;
-      margin-bottom: 12mm !important;
+      margin-bottom: 10mm !important;
+    }
+    #leave-form-print .leave-section-replacement,
+    .leave-print-root .leave-section-replacement {
+      margin-top: 0 !important;
+      margin-bottom: 10mm !important;
     }
     #leave-form-print .leave-section-waris,
     .leave-print-root .leave-section-waris {
       margin-top: 0 !important;
-      margin-bottom: 14mm !important;
+      margin-bottom: 12mm !important;
     }
     #leave-form-print .leave-section-kelulusan,
     .leave-print-root .leave-section-kelulusan {
