@@ -44,6 +44,7 @@ import { API_BASE_URL } from '@/config/api';
 interface ApprovalBuilderProps {
   companyId: number;
   companyName: string;
+  readOnly?: boolean;
 }
 
 interface StaffMember {
@@ -151,7 +152,7 @@ export interface WorkflowTrack {
   branchSearch?: string;
 }
 
-export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, companyName }) => {
+export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, companyName, readOnly = false }) => {
   const isMainCompany = companyId === 1 || companyName.toLowerCase().includes('rayhar travels');
 
   const [tracks, setTracks] = useState<WorkflowTrack[]>([]);
@@ -753,6 +754,10 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
 
   // Reset to Defaults
   const handleResetDefaults = () => {
+    if (readOnly) {
+      toast.error("View-only access: you do not have permission to edit approval workflows.");
+      return;
+    }
     if (isMainCompany) {
       const def = buildDefaultRayharTracks(availableRoles, branches);
       setTracks(def);
@@ -766,6 +771,10 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
 
   // Save All Workflows to Backend
   const handleSave = async () => {
+    if (readOnly) {
+      toast.error("View-only access: you do not have permission to edit approval workflows.");
+      return;
+    }
     const allStepsToSave: ApprovalWorkflowStep[] = [];
     const seenBranchOwners = new Map<string, string>();
 
@@ -1148,41 +1157,52 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* + Add Workflow Button */}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleAddWorkflow}
-            className="text-xs font-bold border-[#942392]/40 bg-[#942392]/5 hover:bg-[#942392]/15 text-[#942392] dark:text-[#f885d5] h-8 shadow-xs cursor-pointer"
-          >
-            + Add Workflow
-          </Button>
+        {!readOnly && (
+          <div className="flex flex-wrap items-center gap-2">
+            {/* + Add Workflow Button */}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleAddWorkflow}
+              className="text-xs font-bold border-[#942392]/40 bg-[#942392]/5 hover:bg-[#942392]/15 text-[#942392] dark:text-[#f885d5] h-8 shadow-xs cursor-pointer"
+            >
+              + Add Workflow
+            </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleResetDefaults}
-            className="text-xs font-bold border-border hover:bg-muted h-8 cursor-pointer"
-            title="Reset to recommended standard workflows"
-          >
-            Reset Default
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleResetDefaults}
+              className="text-xs font-bold border-border hover:bg-muted h-8 cursor-pointer"
+              title="Reset to recommended standard workflows"
+            >
+              Reset Default
+            </Button>
 
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-[#942392] hover:bg-[#800A7A] text-white font-bold text-xs h-8 shadow-xs cursor-pointer"
-          >
-            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Check className="w-3.5 h-3.5 mr-1" />}
-            Save Workflow
-          </Button>
-        </div>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSave}
+              disabled={saving}
+              className="bg-[#942392] hover:bg-[#800A7A] text-white font-bold text-xs h-8 shadow-xs cursor-pointer"
+            >
+              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Check className="w-3.5 h-3.5 mr-1" />}
+              Save Workflow
+            </Button>
+          </div>
+        )}
       </div>
+
+      <fieldset
+        disabled={readOnly}
+        className={`space-y-6 border-0 p-0 m-0 min-w-0 ${
+          readOnly
+            ? "[&_[role=combobox]]:pointer-events-none [&_[role=combobox]]:opacity-70 [&_[role=checkbox]]:pointer-events-none"
+            : ""
+        }`}
+      >
 
       {/* Dynamic Company Banner — Branch-Based Leave Approval Routing Rules */}
       <div className="p-4 bg-white dark:bg-neutral-900 rounded-2xl border border-border/80 dark:border-neutral-800 space-y-3 shadow-xs">
@@ -1634,17 +1654,20 @@ export const ApprovalBuilder: React.FC<ApprovalBuilderProps> = ({ companyId, com
       </div>
 
       {/* Bottom Action: Add New Branch Approval Workflow */}
-      <div className="pt-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleAddWorkflow}
-          className="w-full h-11 border-2 border-dashed border-[#942392]/40 bg-[#942392]/5 hover:bg-[#942392]/15 text-[#942392] dark:text-[#f885d5] font-black uppercase tracking-wider text-xs rounded-2xl gap-2 shadow-xs cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          + Add New Branch Approval Workflow for {companyName}
-        </Button>
-      </div>
+      {!readOnly && (
+        <div className="pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleAddWorkflow}
+            className="w-full h-11 border-2 border-dashed border-[#942392]/40 bg-[#942392]/5 hover:bg-[#942392]/15 text-[#942392] dark:text-[#f885d5] font-black uppercase tracking-wider text-xs rounded-2xl gap-2 shadow-xs cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            + Add New Branch Approval Workflow for {companyName}
+          </Button>
+        </div>
+      )}
+      </fieldset>
     </div>
   );
 };

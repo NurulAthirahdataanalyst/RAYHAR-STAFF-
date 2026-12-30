@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, Navigate } from 'react-router-dom';
+import { useSearchParams, Navigate, useNavigate } from 'react-router-dom';
 import { 
   Settings, 
   Building2, 
@@ -9,6 +9,9 @@ import {
   History,
   PanelLeftClose,
   PanelLeftOpen,
+  ShieldAlert,
+  ArrowLeft,
+  Eye,
 } from 'lucide-react';
 import { Tab1_SystemConfig } from './tabs/Tab1_SystemConfig';
 import { Tab6_WorkScheduleMgmt } from './tabs/Tab6_WorkScheduleMgmt';
@@ -20,6 +23,7 @@ import { useCompany } from '../../contexts/CompanyContext';
 import { multiCompanyApi } from '../../services/multiCompanyApi';
 import { AuditLogItem } from '../../types/multiCompany.types';
 import PageActions, { PageHeaderMeta } from '@/components/layout/PageActions';
+import { useRole } from '@/contexts/RoleContext';
 
 export type SettingsTabId = 
   | 'attendance'
@@ -52,6 +56,10 @@ const LEGACY_TAB_REDIRECTS: Record<string, string> = {
 };
 
 export const SettingsLayout: React.FC = () => {
+  const navigate = useNavigate();
+  const { hasPermission, canEdit, loading: roleLoading } = useRole();
+  const canViewSettings = hasPermission('settings.manage');
+  const canEditSettings = canEdit('settings.manage');
   const [searchParams, setSearchParams] = useSearchParams();
   const rawParam = (searchParams.get('tab') || '').toLowerCase();
   const initialTab: SettingsTabId = (rawParam && SETTINGS_TABS.some(t => t.id === rawParam)) 
@@ -88,6 +96,50 @@ export const SettingsLayout: React.FC = () => {
     return <Navigate to={LEGACY_TAB_REDIRECTS[rawParam]} replace />;
   }
 
+  if (roleLoading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#942392]" />
+      </div>
+    );
+  }
+
+  if (!canViewSettings) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="settings-forbidden-title"
+          className="w-full max-w-md rounded-2xl bg-card dark:bg-neutral-900 border border-border dark:border-neutral-800 shadow-2xl p-6 sm:p-8 text-center space-y-5 animate-in fade-in zoom-in-95 duration-200"
+        >
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
+            <ShieldAlert className="h-7 w-7" />
+          </div>
+          <div className="space-y-2">
+            <h2
+              id="settings-forbidden-title"
+              className="text-lg font-black tracking-tight text-foreground"
+            >
+              403 | Forbidden
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              You are not authorized to view this page.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/', { replace: true })}
+            className="inline-flex items-center justify-center gap-2 w-full px-5 py-2.5 rounded-xl bg-[#942392] hover:bg-[#7d1d7b] text-white text-xs font-black uppercase tracking-wider shadow-md transition-all active:scale-98 cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Return to Dashboard</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const handleTabChange = (tabId: SettingsTabId) => {
     setActiveTab(tabId);
     setSearchParams({ tab: tabId });
@@ -121,6 +173,24 @@ export const SettingsLayout: React.FC = () => {
           <span>View Audit Log</span>
         </button>
       </PageActions>
+
+      {/* VIEW-ONLY ACCESS BANNER */}
+      {!canEditSettings && (
+        <div
+          role="status"
+          className="flex items-center gap-3 px-4 py-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-300/70 dark:border-amber-700/40 text-amber-950 dark:text-amber-100 text-xs"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300">
+            <Eye className="w-4 h-4" />
+          </span>
+          <div>
+            <span className="font-black uppercase tracking-wider mr-1.5">View-Only Access:</span>
+            <span className="font-medium opacity-90">
+              Your role has read-only permission for Settings &amp; Policies. Editing and saving changes are disabled.
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* 2-COLUMN ENTERPRISE LAYOUT: ASIDE TABS ON LEFT, ACTIVE CARD ON RIGHT */}
       <div className="flex flex-col lg:flex-row gap-6 items-start w-full">
@@ -208,9 +278,9 @@ export const SettingsLayout: React.FC = () => {
 
         {/* ACTIVE TAB CONTENTS */}
         <div className="flex-1 min-w-0 w-full space-y-4">
-          {activeTab === 'attendance' && <Tab7_AttendanceConfig />}
-          {activeTab === 'schedule' && <Tab6_WorkScheduleMgmt />}
-          {activeTab === 'leave' && <Tab8_LeaveWorkflowConfig />}
+          {activeTab === 'attendance' && <Tab7_AttendanceConfig readOnly={!canEditSettings} />}
+          {activeTab === 'schedule' && <Tab6_WorkScheduleMgmt readOnly={!canEditSettings} />}
+          {activeTab === 'leave' && <Tab8_LeaveWorkflowConfig readOnly={!canEditSettings} />}
           {activeTab === 'system' && <Tab1_SystemConfig />}
         </div>
       </div>

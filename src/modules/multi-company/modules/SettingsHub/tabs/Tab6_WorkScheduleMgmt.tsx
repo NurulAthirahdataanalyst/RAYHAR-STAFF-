@@ -22,7 +22,7 @@ import {
 } from '@/utils/scheduleZoneUtils';
 import { toProperCase } from '@/utils/branchUtils';
 
-export const Tab6_WorkScheduleMgmt: React.FC = () => {
+export const Tab6_WorkScheduleMgmt: React.FC<{ readOnly?: boolean }> = ({ readOnly = false }) => {
   const { companies, activeCompany } = useCompany();
   const [selectedCompanyId, setSelectedCompanyId] = useState<number>(activeCompany?.id || 1);
   const [schedules, setSchedules] = useState<WorkSchedule[]>([]);
@@ -208,6 +208,10 @@ export const Tab6_WorkScheduleMgmt: React.FC = () => {
   };
 
   const handleOpenCreate = () => {
+    if (readOnly) {
+      toast.error("View-only access: you do not have permission to edit work schedules.");
+      return;
+    }
     setEditingScheduleId(null);
     let defaultZone = 'ZONE_A';
     if (branches.length > 0) {
@@ -236,6 +240,10 @@ export const Tab6_WorkScheduleMgmt: React.FC = () => {
   };
 
   const handleOpenEdit = (s: WorkSchedule) => {
+    if (readOnly) {
+      toast.error("View-only access: you do not have permission to edit work schedules.");
+      return;
+    }
     setEditingScheduleId(s.id);
     setScheduleName(s.schedule_name);
     setSelectedDept(s.department_id || 'ALL');
@@ -320,6 +328,10 @@ export const Tab6_WorkScheduleMgmt: React.FC = () => {
 
   const handleSaveSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (readOnly) {
+      toast.error("View-only access: you do not have permission to edit work schedules.");
+      return;
+    }
     if (!scheduleName.trim()) {
       toast.error('Schedule name is required');
       return;
@@ -383,12 +395,14 @@ export const Tab6_WorkScheduleMgmt: React.FC = () => {
           </span>
         </div>
 
-        <Button
-          onClick={handleOpenCreate}
-          className="bg-[#942392] hover:bg-[#800A7A] text-white font-black text-xs uppercase tracking-wider shadow-sm h-9 px-4 rounded-xl self-start sm:self-auto"
-        >
-          Create Work Schedule
-        </Button>
+        {!readOnly && (
+          <Button
+            onClick={handleOpenCreate}
+            className="bg-[#942392] hover:bg-[#800A7A] text-white font-black text-xs uppercase tracking-wider shadow-sm h-9 px-4 rounded-xl self-start sm:self-auto"
+          >
+            Create Work Schedule
+          </Button>
+        )}
       </div>
 
       {/* Priority Engine Info Banner */}
@@ -438,7 +452,7 @@ export const Tab6_WorkScheduleMgmt: React.FC = () => {
                   <th className="px-4 py-3">Core Hours</th>
                   <th className="px-4 py-3">Break Timing</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  {!readOnly && <th className="px-4 py-3 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40 dark:divide-neutral-800/40">
@@ -521,16 +535,18 @@ export const Tab6_WorkScheduleMgmt: React.FC = () => {
                           Active
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleOpenEdit(s)}
-                          className="h-8 px-3 rounded-full text-xs font-bold border-border/80 hover:bg-muted"
-                        >
-                          Edit Hours
-                        </Button>
-                      </td>
+                      {!readOnly && (
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleOpenEdit(s)}
+                            className="h-8 px-3 rounded-full text-xs font-bold border-border/80 hover:bg-muted"
+                          >
+                            Edit Hours
+                          </Button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

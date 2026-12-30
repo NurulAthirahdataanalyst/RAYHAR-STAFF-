@@ -137,6 +137,17 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return [];
   };
 
+  const getInitialPermissionLevels = (): Record<string, 'view' | 'edit'> => {
+    try {
+      const cached = sessionStorage.getItem("presence_cached_permission_levels");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return {};
+  };
+
   const getInitialBranch = (): string => {
     if (user?.branch) return user.branch;
     try {
@@ -175,7 +186,7 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return normalizeScopeType("", initialR);
   });
   const [permissions, setPermissions] = useState<string[]>(getInitialPermissions);
-  const [permissionLevels, setPermissionLevels] = useState<Record<string, 'view' | 'edit'>>({});
+  const [permissionLevels, setPermissionLevels] = useState<Record<string, 'view' | 'edit'>>(getInitialPermissionLevels);
   const [userName, setUserName] = useState<string>(getInitialName);
   const [userBranch, setUserBranch] = useState<string>(getInitialBranch);
   const [userDepartment, setUserDepartment] = useState<string>(getInitialDept);
@@ -269,6 +280,7 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
           sessionStorage.setItem("presence_cached_name", fetchedName);
           sessionStorage.setItem("presence_cached_scope_type", resolvedScopeType);
           sessionStorage.setItem("presence_cached_permissions", JSON.stringify(fetchedPerms));
+          sessionStorage.setItem("presence_cached_permission_levels", JSON.stringify(fetchedPermLevels));
           if (resolvedRId) sessionStorage.setItem("presence_cached_role_id", resolvedRId);
         } catch {}
 
@@ -314,6 +326,9 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setScopeType("Own Data Only");
       setPermissions([]);
       setPermissionLevels({});
+      try {
+        sessionStorage.removeItem("presence_cached_permission_levels");
+      } catch {}
       return;
     }
 

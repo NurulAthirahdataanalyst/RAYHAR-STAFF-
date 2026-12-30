@@ -254,7 +254,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
         { title: "Branches & Geofence", icon: MapPin, path: "/organization/branches", permission: "organization.branches" },
         { title: "Departments", icon: Layers, path: "/organization/departments", permission: "organization.departments" },
         { title: "Roles & Permissions (RBAC)", icon: ShieldCheck, path: "/organization/roles", permission: "organization.roles" },
-        { title: "Settings", icon: Settings, path: "/settings" },
+        { title: "Settings", icon: Settings, path: "/settings", permission: "settings.manage" },
 
         ...(isParentGroupAdmin
           ? [
@@ -382,25 +382,25 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
     if (isMD_OM) {
       return [
         { title: "MY WORKSPACE", isSection: true },
-        { title: "Dashboard", icon: LayoutDashboard, path: "/" },
+        { title: "Dashboard", icon: LayoutDashboard, path: "/", permission: "dashboard.view" },
         {
           title: "Calendar",
           icon: Calendar,
           path: "/calendar",
           children: [
-            { title: "Work Calendar", icon: Calendar, path: "/calendar" },
-            { title: "Company Leave Calendar", icon: CalendarDays, path: "/calendar/company-leave" },
+            { title: "Work Calendar", icon: Calendar, path: "/calendar", permission: "calendar.work" },
+            { title: "Company Leave Calendar", icon: CalendarDays, path: "/calendar/company-leave", permission: "calendar.company_leave" },
           ],
         },
-        { title: "My Attendance", icon: Clock, path: "/attendance" },
+        { title: "My Attendance", icon: Clock, path: "/attendance", permission: "attendance.my" },
         {
           id: "main_outstation",
           title: "My Outstation",
           icon: Plane,
           path: "/outstation/my",
           children: [
-            { title: "My Outstation", icon: Plane, path: "/outstation/my" },
-            { title: "My Outstation Calendar", icon: Calendar, path: "/outstation/my-calendar" },
+            { title: "My Outstation", icon: Plane, path: "/outstation/my", permission: "outstation.my" },
+            { title: "My Outstation Calendar", icon: Calendar, path: "/outstation/my-calendar", permission: "outstation.my_calendar" },
           ],
         },
         {
@@ -409,12 +409,12 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           icon: CalendarDays,
           path: "/leave",
           children: [
-            { title: "Leave Overview", icon: ClipboardList, path: "/leave" },
-            { title: "Leave Application", icon: FilePlus2, path: "/leave/apply" },
-            { title: "My Leave Requests", icon: FileText, path: "/leave/forms" },
+            { title: "Leave Overview", icon: ClipboardList, path: "/leave", permission: ["leave.apply", "leave.my_requests"] },
+            { title: "Leave Application", icon: FilePlus2, path: "/leave/apply", permission: "leave.apply" },
+            { title: "My Leave Requests", icon: FileText, path: "/leave/forms", permission: "leave.my_requests" },
           ],
         },
-        { title: "My Analytics", icon: BarChart3, path: "/analytics" },
+        { title: "My Analytics", icon: BarChart3, path: "/analytics", permission: "analytics.employee" },
 
         { title: "MANAGEMENT & ADMINISTRATION", isSection: true },
         {
@@ -422,8 +422,8 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           icon: Users,
           path: "/employees",
           children: [
-            { title: "Employee Directory", icon: Users, path: "/employees" },
-            { title: "Temporary Assignments", icon: Briefcase, path: "/branches/temporary-assignments" },
+            { title: "Employee Directory", icon: Users, path: "/employees", permission: "employee.directory" },
+            { title: "Temporary Assignments", icon: Briefcase, path: "/branches/temporary-assignments", permission: "employee.temporary_assignment" },
           ],
         },
         {
@@ -431,9 +431,9 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           icon: CheckSquare,
           path: "/leave/admin",
           children: [
-            { title: "Leave Approval", icon: ClipboardList, path: "/leave/admin" },
-            { title: "Leave Entitlement Management", icon: CalendarDays, path: "/leave/entitlement" },
-            { title: "Leave Calendar", icon: Calendar, path: "/leave/calendar" },
+            { title: "Leave Approval", icon: ClipboardList, path: "/leave/admin", permission: "leave.approval" },
+            { title: "Leave Entitlement Management", icon: CalendarDays, path: "/leave/entitlement", permission: "leave.entitlement" },
+            { title: "Leave Calendar", icon: Calendar, path: "/leave/calendar", permission: "leave.calendar" },
           ],
         },
         {
@@ -442,10 +442,10 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           icon: Plane,
           path: "/outstation",
           children: [
-            { title: "Outstation Dashboard", icon: Plane, path: "/outstation" },
-            { title: "Outstation Assignment", icon: Plane, path: "/outstation/assignment" },
-            { title: "Outstation Calendar", icon: Calendar, path: "/outstation/calendar" },
-            { title: "Outstation Analytics", icon: BarChart3, path: "/outstation/analytics" },
+            { title: "Outstation Dashboard", icon: Plane, path: "/outstation", permission: "outstation.dashboard" },
+            { title: "Outstation Assignment", icon: Plane, path: "/outstation/assignment", permission: "outstation.assignment" },
+            { title: "Outstation Calendar", icon: Calendar, path: "/outstation/calendar", permission: "outstation.calendar" },
+            { title: "Outstation Analytics", icon: BarChart3, path: "/outstation/analytics", permission: "outstation.analytics" },
           ],
         },
         {
@@ -453,10 +453,10 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           icon: PieChart,
           path: "/hr-analytics/attendance",
           children: [
-            { title: "Attendance Dashboard", icon: BarChart3, path: "/hr-analytics/attendance" },
-            { title: "Leave Analytics", icon: BarChart3, path: "/hr-analytics/leave" },
-            { title: "Workforce Insights", icon: PieChart, path: "/hr-analytics/workforce" },
-            { title: "Workforce Calendar", icon: Calendar, path: "/hr-analytics/calendar" },
+            { title: "Attendance Dashboard", icon: BarChart3, path: "/hr-analytics/attendance", permission: "analytics.attendance" },
+            { title: "Leave Analytics", icon: BarChart3, path: "/hr-analytics/leave", permission: "analytics.leave" },
+            { title: "Workforce Insights", icon: PieChart, path: "/hr-analytics/workforce", permission: "analytics.workforce" },
+            { title: "Workforce Calendar", icon: Calendar, path: "/hr-analytics/calendar", permission: "analytics.workforce_calendar" },
           ],
         },
         {
@@ -464,19 +464,19 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           icon: FileSearch,
           path: "/reports",
           children: [
-            { title: "Attendance Reports", icon: FileSearch, path: "/reports/attendance" },
-            { title: "Leave Reports", icon: FileSearch, path: "/reports/leave" },
-            { title: "Outstation Reports", icon: FileSearch, path: "/outstation/reports" },
-            { title: "Department & Branch Reports", icon: Building2, path: "/reports/department" },
+            { title: "Attendance Reports", icon: FileSearch, path: "/reports/attendance", permission: "report.attendance" },
+            { title: "Leave Reports", icon: FileSearch, path: "/reports/leave", permission: "report.leave" },
+            { title: "Outstation Reports", icon: FileSearch, path: "/outstation/reports", permission: "report.outstation" },
+            { title: "Department & Branch Reports", icon: Building2, path: "/reports/department", permission: "report.department" },
           ],
         },
-        { title: "GPS Live Tracker", icon: MapPinned, path: "/gps-location-tracker" },
+        { title: "GPS Live Tracker", icon: MapPinned, path: "/gps-location-tracker", permission: ["gps.live_tracker", "gps.tracker"] },
 
         { title: "COMPANY SETUP", isSection: true },
-        { title: "Branches & Geofence", icon: MapPin, path: "/organization/branches", permission: "organization.branches" },
-        { title: "Departments", icon: Layers, path: "/organization/departments", permission: "organization.departments" },
-        { title: "Roles & Permissions (RBAC)", icon: ShieldCheck, path: "/organization/roles", permission: "organization.roles" },
-        { title: "Settings", icon: Settings, path: "/settings" },
+        { title: "Branches & Geofence", icon: MapPin, path: "/organization/branches", permission: ["organization.branches", "employee.branch"] },
+        { title: "Departments", icon: Layers, path: "/organization/departments", permission: ["organization.departments", "employee.department"] },
+        { title: "Roles & Permissions (RBAC)", icon: ShieldCheck, path: "/organization/roles", permission: ["organization.roles", "employee.role"] },
+        { title: "Settings", icon: Settings, path: "/settings", permission: "settings.manage" },
 
         ...(isParentGroupAdmin
           ? [
@@ -605,9 +605,9 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
         ],
       },
       { title: "COMPANY SETUP", isSection: true },
-      { title: "Branches & Geofence", icon: MapPin, path: "/organization/branches", permission: "employee.branch" },
-      { title: "Departments", icon: Layers, path: "/organization/departments", permission: "employee.department" },
-      { title: "Roles & Permissions (RBAC)", icon: ShieldCheck, path: "/organization/roles", permission: "employee.role" },
+      { title: "Branches & Geofence", icon: MapPin, path: "/organization/branches", permission: ["organization.branches", "employee.branch"] },
+      { title: "Departments", icon: Layers, path: "/organization/departments", permission: ["organization.departments", "employee.department"] },
+      { title: "Roles & Permissions (RBAC)", icon: ShieldCheck, path: "/organization/roles", permission: ["organization.roles", "employee.role"] },
       { title: "Settings", icon: Settings, path: "/settings", permission: "settings.manage" },
     ];
   }, [role, hasPermission, isParentGroupAdmin]);
@@ -654,10 +654,10 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
 
       let isVisible = false;
       let resolvedItem = { ...item };
+      const checkPermEnabled = (perm: string | string[]) =>
+        Array.isArray(perm) ? perm.some((p) => isPermissionEnabled(p)) : isPermissionEnabled(perm);
 
       if (item.children) {
-        const checkPermEnabled = (perm: string | string[]) =>
-          Array.isArray(perm) ? perm.some((p) => isPermissionEnabled(p)) : isPermissionEnabled(perm);
         const visibleChildren = item.children.filter((child: any) => {
           const childMod = getModuleKeyForMenuItem(child);
           if (childMod && !isModuleEnabled(childMod)) return false;
@@ -673,7 +673,7 @@ const AppSidebar = ({ mobileOpen, onMobileClose }: AppSidebarProps) => {
           }
         }
       } else {
-        isVisible = (!item.permission || (isPermissionEnabled(item.permission) && hasPermission(item.permission)));
+        isVisible = (!item.permission || (checkPermEnabled(item.permission) && hasPermission(item.permission)));
       }
 
       if (isVisible) {

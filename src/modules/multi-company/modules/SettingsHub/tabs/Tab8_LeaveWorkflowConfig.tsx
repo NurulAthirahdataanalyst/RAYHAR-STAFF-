@@ -45,7 +45,7 @@ const DEFAULT_MEDICAL_TIERS: LeaveTenureTier[] = [
   { min_years: 5, max_years: null, days: 22 },
 ];
 
-export const Tab8_LeaveWorkflowConfig: React.FC = () => {
+export const Tab8_LeaveWorkflowConfig: React.FC<{ readOnly?: boolean }> = ({ readOnly = false }) => {
   const { companies, activeCompany } = useCompany();
   const [selectedCompanyId, setSelectedCompanyId] = useState<number>(activeCompany?.id || 1);
   const [leaveTypes, setLeaveTypes] = useState<LeaveTypeSetting[]>([]);
@@ -147,6 +147,10 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
   }, [selectedCompanyId]);
 
   const handleSavePolicies = async () => {
+    if (readOnly) {
+      toast.error("View-only access: you do not have permission to edit leave policies.");
+      return;
+    }
     try {
       setSavingPolicies(true);
       const nextAnnual = roundLeaveDays(annualDays, 14);
@@ -210,6 +214,14 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <fieldset
+        disabled={readOnly}
+        className={`space-y-6 border-0 p-0 m-0 min-w-0 ${
+          readOnly
+            ? "[&_[role=switch]]:pointer-events-none [&_[role=switch]]:opacity-70 [&_[role=combobox]]:pointer-events-none [&_[role=combobox]]:opacity-70"
+            : ""
+        }`}
+      >
       {/* Top Company Scope */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-muted/30 dark:bg-neutral-900/40 rounded-xl border border-border dark:border-neutral-800">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#942392]/10 dark:bg-purple-950/40 border border-[#942392]/20 text-xs font-bold text-foreground self-start sm:self-auto">
@@ -237,20 +249,22 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
             </p>
           </div>
 
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleSavePolicies}
-            disabled={savingPolicies || loading}
-            className="bg-[#942392] hover:bg-[#800A7A] text-white font-bold text-xs h-8 shadow-xs shrink-0 cursor-pointer"
-          >
-            {savingPolicies ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
-            ) : (
-              <Save className="w-3.5 h-3.5 mr-1" />
-            )}
-            Save Entitlements
-          </Button>
+          {!readOnly && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSavePolicies}
+              disabled={savingPolicies || loading}
+              className="bg-[#942392] hover:bg-[#800A7A] text-white font-bold text-xs h-8 shadow-xs shrink-0 cursor-pointer"
+            >
+              {savingPolicies ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+              ) : (
+                <Save className="w-3.5 h-3.5 mr-1" />
+              )}
+              Save Entitlements
+            </Button>
+          )}
         </div>
 
         {/* 4 Cards Grid */}
@@ -474,20 +488,22 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
             </p>
           </div>
 
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleSavePolicies}
-            disabled={savingPolicies || loading}
-            className="bg-[#942392] hover:bg-[#800A7A] text-white font-bold text-xs h-8 shadow-xs shrink-0 cursor-pointer"
-          >
-            {savingPolicies ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
-            ) : (
-              <Save className="w-3.5 h-3.5 mr-1" />
-            )}
-            Save Policy
-          </Button>
+          {!readOnly && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSavePolicies}
+              disabled={savingPolicies || loading}
+              className="bg-[#942392] hover:bg-[#800A7A] text-white font-bold text-xs h-8 shadow-xs shrink-0 cursor-pointer"
+            >
+              {savingPolicies ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+              ) : (
+                <Save className="w-3.5 h-3.5 mr-1" />
+              )}
+              Save Policy
+            </Button>
+          )}
         </div>
 
         {/* Enable Toggle + Effective Year */}
@@ -641,11 +657,14 @@ export const Tab8_LeaveWorkflowConfig: React.FC = () => {
         </div>
       </Card>
 
+      </fieldset>
+
       {/* Part 2: Visual Multi-Tier Approval Sequence Builder */}
       <Card className="no-card-anim border border-border dark:border-neutral-800 shadow-xs bg-card rounded-2xl p-5">
         <ApprovalBuilder
           companyId={selectedCompanyId}
           companyName={currentCompanyName}
+          readOnly={readOnly}
         />
       </Card>
     </div>

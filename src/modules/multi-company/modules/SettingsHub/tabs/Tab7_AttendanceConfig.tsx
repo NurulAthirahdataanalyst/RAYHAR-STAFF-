@@ -25,7 +25,7 @@ import { multiCompanyApi } from '../../../services/multiCompanyApi';
 import { WorkSchedule, WorkScheduleDay } from '../../../types/multiCompany.types';
 import { CustomTimePicker } from '@/components/ui/custom-time-picker';
 
-export const Tab7_AttendanceConfig: React.FC = () => {
+export const Tab7_AttendanceConfig: React.FC<{ readOnly?: boolean }> = ({ readOnly = false }) => {
   const { companies, activeCompany } = useCompany();
   const [selectedCompanyId, setSelectedCompanyId] = useState<number>(activeCompany?.id || 1);
 
@@ -92,6 +92,10 @@ export const Tab7_AttendanceConfig: React.FC = () => {
   }, [selectedCompanyId]);
 
   const handleSave = async () => {
+    if (readOnly) {
+      toast.error("View-only access: you do not have permission to edit settings.");
+      return;
+    }
     try {
       setSaving(true);
       await multiCompanyApi.saveAttendanceSettings(selectedCompanyId, {
@@ -257,7 +261,14 @@ export const Tab7_AttendanceConfig: React.FC = () => {
   const testTotalMinutesLate = Math.max(0, testMinutesTotal - activeGroup.startMinutes);
 
   return (
-    <div className="space-y-6">
+    <fieldset
+      disabled={readOnly}
+      className={`space-y-6 border-0 p-0 m-0 min-w-0 ${
+        readOnly
+          ? "[&_[role=switch]]:pointer-events-none [&_[role=switch]]:opacity-70 [&_[role=combobox]]:pointer-events-none [&_[role=combobox]]:opacity-70"
+          : ""
+      }`}
+    >
       {/* Top Active Company Context */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#942392]/10 dark:bg-purple-950/40 border border-[#942392]/20 text-xs font-bold text-foreground">
@@ -746,16 +757,18 @@ export const Tab7_AttendanceConfig: React.FC = () => {
       </div>
 
       {/* Save Button */}
-      <div className="flex justify-end pt-2">
-        <Button
-          onClick={handleSave}
-          disabled={saving || loading}
-          className="bg-[#942392] hover:bg-[#800A7A] text-white font-black text-[11px] uppercase tracking-wider shadow-sm h-9 px-6 rounded-xl"
-        >
-          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Save className="w-3.5 h-3.5 mr-1.5" />}
-          Deploy Attendance Configurations
-        </Button>
-      </div>
-    </div>
+      {!readOnly && (
+        <div className="flex justify-end pt-2">
+          <Button
+            onClick={handleSave}
+            disabled={saving || loading}
+            className="bg-[#942392] hover:bg-[#800A7A] text-white font-black text-[11px] uppercase tracking-wider shadow-sm h-9 px-6 rounded-xl"
+          >
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Save className="w-3.5 h-3.5 mr-1.5" />}
+            Deploy Attendance Configurations
+          </Button>
+        </div>
+      )}
+    </fieldset>
   );
 };
