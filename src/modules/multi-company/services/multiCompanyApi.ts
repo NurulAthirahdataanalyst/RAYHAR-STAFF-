@@ -420,7 +420,7 @@ export const multiCompanyApi = {
       query.set('company_id', 'all');
     }
     query.set('limit', limit.toString());
-    if (month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    if (month && /^\d{4}-(0[1-9]|1[0-2]|all)$/i.test(month)) {
       query.set('month', month);
     }
     const res = await fetch(`${API_BASE_URL}/api/audit-logs?${query.toString()}`);

@@ -3244,7 +3244,8 @@ function createMultiCompanyRouter(pgPool) {
       const limit = Number.isSafeInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 1000) : 500;
 
       const rawMonth = req.query.month ? String(req.query.month).trim() : '';
-      const hasMonthFilter = /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonth);
+      const isSpecificMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonth);
+      const isFullYear = /^\d{4}-all$/i.test(rawMonth);
 
       const whereClauses = [];
       const params = [];
@@ -3254,7 +3255,7 @@ function createMultiCompanyRouter(pgPool) {
         whereClauses.push(`al.company_id = $${params.length}`);
       }
 
-      if (hasMonthFilter) {
+      if (isSpecificMonth) {
         const [yrStr, moStr] = rawMonth.split('-');
         const yr = parseInt(yrStr, 10);
         const mo = parseInt(moStr, 10);
@@ -3266,6 +3267,19 @@ function createMultiCompanyRouter(pgPool) {
         params.push(startDate);
         const startParam = `$${params.length}`;
         params.push(nextMonthDate);
+        const endParam = `$${params.length}`;
+        whereClauses.push(
+          `al.created_at >= (${startParam}::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur') AND al.created_at < (${endParam}::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur')`
+        );
+      } else if (isFullYear) {
+        const yrStr = rawMonth.slice(0, 4);
+        const yr = parseInt(yrStr, 10);
+        const startDate = `${yrStr}-01-01 00:00:00`;
+        const nextYearDate = `${String(yr + 1).padStart(4, '0')}-01-01 00:00:00`;
+
+        params.push(startDate);
+        const startParam = `$${params.length}`;
+        params.push(nextYearDate);
         const endParam = `$${params.length}`;
         whereClauses.push(
           `al.created_at >= (${startParam}::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur') AND al.created_at < (${endParam}::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur')`

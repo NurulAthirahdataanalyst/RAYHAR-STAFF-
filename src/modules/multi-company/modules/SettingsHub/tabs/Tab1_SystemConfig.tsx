@@ -4,6 +4,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { MonthPicker } from '@/components/shared/MonthPicker';
 import { useCompany } from '../../../contexts/CompanyContext';
 import { multiCompanyApi } from '../../../services/multiCompanyApi';
 import { AuditLogItem } from '../../../types/multiCompany.types';
@@ -185,12 +186,10 @@ export const Tab1_SystemConfig: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5">
-            <input
-              type="month"
-              aria-label="Filter activity by month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="h-9 px-3 text-xs font-bold rounded-xl border border-border dark:border-neutral-800 bg-background dark:bg-neutral-900 text-black dark:text-white shadow-xs focus:outline-none focus:ring-2 focus:ring-[#942392]/30 cursor-pointer"
+            <MonthPicker
+              monthYear={selectedMonth}
+              onSelectMonthYear={setSelectedMonth}
+              className="h-9 min-w-[155px] rounded-xl bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 shadow-xs"
             />
             {selectedMonth && (
               <Button

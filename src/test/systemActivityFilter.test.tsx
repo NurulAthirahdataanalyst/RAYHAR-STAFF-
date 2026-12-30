@@ -206,8 +206,9 @@ describe('Tab1_SystemConfig UI filtering and empty state', () => {
     expect(container.textContent).not.toContain('RayRent');
   });
 
-  it('filters by selected month via the Month Picker and resets with All Months', async () => {
+  it('filters by selected month and full year via the custom MonthPicker and resets with All Months', async () => {
     mockGetAuditLogs.mockResolvedValue(sampleLogs);
+    const currentYear = new Date().getFullYear();
 
     await act(async () => {
       root.render(<Tab1_SystemConfig />);
@@ -216,29 +217,48 @@ describe('Tab1_SystemConfig UI filtering and empty state', () => {
       await Promise.resolve();
     });
 
-    const monthInput = container.querySelector('input[type="month"]') as HTMLInputElement | null;
-    expect(monthInput).toBeTruthy();
-    expect(monthInput!.value).toBe('');
+    // Trigger button should show "All Months" by default
+    const pickerTrigger = Array.from(container.querySelectorAll('button')).find((b) =>
+      /^All Months$/i.test((b.textContent || '').trim())
+    );
+    expect(pickerTrigger).toBeTruthy();
 
-    // Simulate selecting December 2026
-    const nativeValueSetter = Object.getOwnPropertyDescriptor(
-      window.HTMLInputElement.prototype,
-      'value'
-    )!.set!;
+    // Open MonthPicker popover
     await act(async () => {
-      nativeValueSetter.call(monthInput, '2026-12');
-      monthInput!.dispatchEvent(new Event('input', { bubbles: true }));
-      monthInput!.dispatchEvent(new Event('change', { bubbles: true }));
+      pickerTrigger!.click();
+    });
+
+    // Select "Dec" from popover (rendered in portal under document.body)
+    const decBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      /^Dec$/i.test((b.textContent || '').trim())
+    );
+    expect(decBtn).toBeTruthy();
+    await act(async () => {
+      decBtn!.click();
     });
     await act(async () => {
       await Promise.resolve();
     });
 
-    expect(mockGetAuditLogs).toHaveBeenLastCalledWith('all', 500, '2026-12');
+    expect(mockGetAuditLogs).toHaveBeenLastCalledWith('all', 500, `${currentYear}-12`);
 
-    // Click All Months reset button
+    // Select "This Year" from popover
+    const thisYearBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      /^This Year$/i.test((b.textContent || '').trim())
+    );
+    expect(thisYearBtn).toBeTruthy();
+    await act(async () => {
+      thisYearBtn!.click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(mockGetAuditLogs).toHaveBeenLastCalledWith('all', 500, `${currentYear}-all`);
+
+    // Click All Months reset button beside MonthPicker
     const allMonthsBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      /All Months/i.test(b.textContent || '')
+      /^All Months$/i.test((b.textContent || '').trim())
     );
     expect(allMonthsBtn).toBeTruthy();
     await act(async () => {
