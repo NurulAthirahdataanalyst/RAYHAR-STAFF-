@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildEmployeeExportFileName,
+  buildPersonnelReportNames,
   buildWorkforceReportNames,
   buildWorkforceReportToast,
   formatCompanyReportPrefix,
@@ -159,5 +160,53 @@ describe("buildEmployeeExportFileName", () => {
     expect(buildEmployeeExportFileName(null, fixedDate)).toBe(
       "Employee_Rayhar_Travels_2026-12-30.csv"
     );
+  });
+});
+
+describe("buildPersonnelReportNames", () => {
+  const fixedDate = new Date(2026, 11, 30, 0, 30, 0);
+
+  it("formats single company with full company name and local date", () => {
+    const res = buildPersonnelReportNames({
+      companyNames: ["WORLD CURRENCY SDN BHD"],
+      date: fixedDate,
+    });
+    expect(res.baseFileName).toBe("Personnel_Information_World_Currency_Sdn_Bhd_2026-12-30");
+    expect(res.csvFileName).toBe("Personnel_Information_World_Currency_Sdn_Bhd_2026-12-30.csv");
+    expect(res.xlsxFileName).toBe("Personnel_Information_World_Currency_Sdn_Bhd_2026-12-30.xlsx");
+    expect(res.sheetName).toBe("personnel-2026-12-30");
+    expect(res.pdfTitle).toBe("Personnel Information World Currency Sdn Bhd 2026-12-30");
+  });
+
+  it("uses Rayhar_Group when multiple or all companies are selected", () => {
+    const allRes = buildPersonnelReportNames({
+      companyNames: ["Rayhar Travels", "Ray Rent Travels", "WORLD CURRENCY SDN BHD"],
+      isAllCompanies: true,
+      date: fixedDate,
+    });
+    expect(allRes.csvFileName).toBe("Personnel_Information_Rayhar_Group_2026-12-30.csv");
+
+    const multiRes = buildPersonnelReportNames({
+      companyNames: ["Rayhar Travels", "Ray Rent Travels"],
+      date: fixedDate,
+    });
+    expect(multiRes.xlsxFileName).toBe("Personnel_Information_Rayhar_Group_2026-12-30.xlsx");
+  });
+
+  it("uses Personal prefix when Own Data Only scope is active", () => {
+    const ownRes = buildPersonnelReportNames({
+      companyNames: ["Rayhar Travels"],
+      isOwnDataOnly: true,
+      userName: "Nurul Athirah",
+      date: fixedDate,
+    });
+    expect(ownRes.csvFileName).toBe("Personal_Nurul_Athirah_Personnel_Information_2026-12-30.csv");
+  });
+
+  it("formats toast message for personnel report", () => {
+    expect(buildWorkforceReportToast("personnel", 42)).toEqual({
+      title: "Export Completed",
+      description: "Personnel Information report successfully generated (42 records).",
+    });
   });
 });

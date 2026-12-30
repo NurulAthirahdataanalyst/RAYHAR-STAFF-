@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
-  Download, FileBarChart, Loader2, Clock, Sparkles, Building2, Briefcase, PieChart, ShieldCheck, User
+  Download, FileBarChart, Loader2, Clock, Sparkles, Building2, Briefcase, PieChart, ShieldCheck, User, Users
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { toast } from "sonner";
@@ -24,7 +24,8 @@ import {
   calculateDayStatus,
 } from "@/utils/workingHoursCalculator";
 import { downloadXlsxFile } from "@/utils/xlsxExport";
-import { buildWorkforceReportNames, buildWorkforceReportToast } from "@/utils/reportExportNames";
+import { buildPersonnelReportNames, buildWorkforceReportNames, buildWorkforceReportToast } from "@/utils/reportExportNames";
+import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate } from "@/utils/mykadUtils";
 
 const calculateWorkingHours = (clockIn: string | null | undefined, clockOut: string | null | undefined, scheduledStartTime?: string | null) => {
   if (!clockIn) return "--";
@@ -154,9 +155,10 @@ export default function Reports() {
   }, [branches, selectedCompanyIds, companies?.length, isFullAdmin]);
 
   // Report Generator State
-  const [generatorType, setGeneratorType] = useState<"stability" | "trends" | "leave" | "financial" | "outstation" | "company_leave">("trends");
+  const [generatorType, setGeneratorType] = useState<"stability" | "trends" | "leave" | "financial" | "outstation" | "company_leave" | "personnel">("trends");
   const [generatorDept, setGeneratorDept] = useState("all");
   const [generatorBranch, setGeneratorBranch] = useState("all");
+  const [generatorStatus, setGeneratorStatus] = useState<"Active" | "all" | "Inactive" | "Deleted">("Active");
   const [generatorFormat, setGeneratorFormat] = useState<"pdf" | "excel" | "csv">("pdf");
   const [isGenerating, setIsGenerating] = useState(false);
   const [previewCount, setPreviewCount] = useState(0);
@@ -212,6 +214,7 @@ export default function Reports() {
         year: selectedYear,
         branch: effectiveBranch || "all",
         department: effectiveDept || "all",
+        ...(generatorType === "personnel" ? { status: generatorStatus } : {}),
         companies: companiesParam,
         company_id: String(activeCompany?.id || 1),
         scope_type: effectiveScope,
@@ -231,7 +234,7 @@ export default function Reports() {
       console.error("Error fetching preview count:", e);
       setPreviewCount(0);
     }
-  }, [generatorType, selectedMonth, selectedYear, generatorBranch, generatorDept, selectedCompanyIds, companies?.length, isParentGroup, isOwnDataOnly, isBranchOnly, isBranchLeader, isHOD, activeCompany?.id, effectiveScope, role, userBranch, userDepartment, userId]);
+  }, [generatorType, selectedMonth, selectedYear, generatorBranch, generatorDept, generatorStatus, selectedCompanyIds, companies?.length, isParentGroup, isOwnDataOnly, isBranchOnly, isBranchLeader, isHOD, activeCompany?.id, effectiveScope, role, userBranch, userDepartment, userId]);
 
   useEffect(() => {
     fetchPreviewCount();
@@ -311,6 +314,7 @@ export default function Reports() {
         year: selectedYear,
         branch: effectiveBranch || "all",
         department: effectiveDept || "all",
+        ...(generatorType === "personnel" ? { status: generatorStatus } : {}),
         companies: companiesParam,
         company_id: String(activeCompany?.id || 1),
         scope_type: effectiveScope,
@@ -336,26 +340,35 @@ export default function Reports() {
           (companies?.length || 0) > 1 &&
           (selectedCompanyIds.length === 0 || selectedCompanyIds.length === (companies?.length || 0));
 
+        const resolvedCompanyNames = selectedCompanyNames.length > 0
+          ? selectedCompanyNames
+          : activeCompany?.company_name
+          ? [activeCompany.company_name]
+          : undefined;
+
         const {
           baseFileName,
           csvFileName,
           xlsxFileName,
           sheetName,
           pdfTitle,
-        } = buildWorkforceReportNames({
-          reportType: generatorType,
-          periodMode,
-          month: selectedMonth,
-          year: selectedYear,
-          isOwnDataOnly,
-          userName,
-          companyNames: selectedCompanyNames.length > 0
-            ? selectedCompanyNames
-            : activeCompany?.company_name
-            ? [activeCompany.company_name]
-            : undefined,
-          isAllCompanies: exportingAllCompanies,
-        });
+        } = generatorType === "personnel"
+          ? buildPersonnelReportNames({
+              companyNames: resolvedCompanyNames,
+              isAllCompanies: exportingAllCompanies,
+              isOwnDataOnly,
+              userName,
+            })
+          : buildWorkforceReportNames({
+              reportType: generatorType,
+              periodMode,
+              month: selectedMonth,
+              year: selectedYear,
+              isOwnDataOnly,
+              userName,
+              companyNames: resolvedCompanyNames,
+              isAllCompanies: exportingAllCompanies,
+            });
         const formatDmyDate = (value: any) => {
           if (!value) return "--";
           if (typeof value === "string") {
@@ -474,6 +487,67 @@ export default function Reports() {
             formatDmyDate(r.end_date),
             r.applies_to, r.branch_id || "All", r.department_id || "All", r.status
           ]);
+        } else if (generatorType === "personnel") {
+          headers = [
+            "Employee ID",
+            "Full Name",
+            "Email Address",
+            "Phone Number",
+            "IC Number (MyKad)",
+            "Date of Birth",
+            "Age",
+            "Gender",
+            "Branch",
+            "Department",
+            "Company",
+            "Role",
+            "Date of Join",
+            "Employment Status",
+            "Date Created",
+          ];
+          rows = data.data.map((emp: any) => {
+            const parsedIc = parseMyKad(emp.ic_number || "");
+            const employeeId = emp.user_id || emp.id || "-";
+            const fullName = emp.full_name || emp.name || "-";
+            const emailAddress = emp.email || "-";
+            const phoneNumber = emp.phone ? formatMalaysianPhone(emp.phone) : "-";
+            const icNumber = emp.ic_number ? formatMyKad(emp.ic_number) : (parsedIc.formatted || "-");
+            const dateOfBirth = emp.dob ? formatDisplayDate(emp.dob) : (parsedIc.formattedDob || "-");
+            const age = parsedIc.age !== null && parsedIc.age !== undefined ? String(parsedIc.age) : "-";
+            const gender = emp.gender || parsedIc.gender || "-";
+            const branchVal = emp.branch || "-";
+            const departmentVal = emp.department || "-";
+            const companyName = emp.company_name || activeCompany?.company_name || "Rayhar Travels";
+
+            let roleDisplay = emp.role_name || emp.position || emp.role || "Employee";
+            if (roleDisplay === "Finance Manager" || roleDisplay === "finance_manager") {
+              roleDisplay = "Operation Manager";
+            } else if (typeof roleDisplay === "string") {
+              roleDisplay = roleDisplay.replace(/_/g, " ");
+            }
+
+            const dateOfJoin = emp.join_date ? formatDisplayDate(emp.join_date) : "-";
+            const employmentStatus = emp.status || "Active";
+            const dateCreated = emp.created_at ? formatDisplayDate(emp.created_at) : "-";
+
+            return [
+              employeeId,
+              fullName,
+              emailAddress,
+              phoneNumber,
+              icNumber,
+              dateOfBirth,
+              age,
+              gender,
+              branchVal,
+              departmentVal,
+              companyName,
+              roleDisplay,
+              dateOfJoin,
+              employmentStatus,
+              dateCreated,
+            ];
+          });
         } else {
           headers = ["Employee ID", "Employee Name", "Company", "Branch", "Department", "Leave Type", "Days", "Status"];
           rows = data.data.map((r: any) => [r.user_id, r.full_name, r.company_name || (r.branch === 'RAYRENT' ? 'RayRent' : 'Rayhar Travels'), r.branch, r.department, r.leave_type, r.days, r.status]);
@@ -526,9 +600,9 @@ export default function Reports() {
                   body { font-family: 'Inter', Arial, sans-serif; padding: 12px; color: #1e293b; margin: 0; }
                   h2 { color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 16px; font-weight: 800; margin-top: 0; text-transform: uppercase; }
                   .meta { font-size: 10px; color: #64748b; margin-bottom: 10px; }
-                  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9px; }
-                  th, td { padding: 4px 6px; text-align: left; border: 1px solid #cbd5e1; word-break: break-word; }
-                  th { background: #f1f5f9; font-weight: 700; color: #334155; text-transform: uppercase; font-size: 8.5px; }
+                  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: ${generatorType === 'personnel' ? '7.5px' : '9px'}; }
+                  th, td { padding: ${generatorType === 'personnel' ? '3px 4px' : '4px 6px'}; text-align: left; border: 1px solid #cbd5e1; word-break: break-word; }
+                  th { background: #f1f5f9; font-weight: 700; color: #334155; text-transform: uppercase; font-size: ${generatorType === 'personnel' ? '7px' : '8.5px'}; }
                   tr:nth-child(even) { background: #f8fafc; }
                 </style>
               </head>
@@ -679,6 +753,27 @@ export default function Reports() {
                       </div>
                       <hr className="border-border/50 dark:border-slate-800 my-2.5 w-full" />
                       <span className="text-[10px] font-medium leading-normal text-foreground dark:text-slate-300">Corporate holidays and organization-wide leave schedule</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setGeneratorType("personnel")}
+                      className={`p-4 rounded-xl border-2 text-left flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:col-span-2 ${
+                        generatorType === "personnel"
+                          ? "border-[#942392] dark:border-fuchsia-500 bg-[#942392]/5 dark:bg-[#942392]/20 text-foreground"
+                          : "border-border/40 dark:border-slate-800 bg-white/40 dark:bg-card/20 text-foreground hover:bg-muted/40 hover:text-foreground"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                          generatorType === "personnel" ? "bg-[#942392]/15 dark:bg-[#942392]/30 text-[#942392] dark:text-fuchsia-300" : "bg-muted dark:bg-slate-800 text-foreground"
+                        }`}>
+                          <Users className="w-5 h-5" />
+                        </div>
+                        <span className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">Personnel Information</span>
+                      </div>
+                      <hr className="border-border/50 dark:border-slate-800 my-2.5 w-full" />
+                      <span className="text-[10px] font-medium leading-normal text-foreground dark:text-slate-300">Full staff directory, contact details, MyKad, roles, and joining dates</span>
                     </button>
                   </div>
                 </div>
@@ -876,45 +971,62 @@ export default function Reports() {
                       </div>
                     )}
 
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Period</label>
-                        <div className="flex items-center bg-white dark:bg-slate-900 rounded-full p-1 border border-slate-200 dark:border-slate-800 shadow-sm gap-0.5">
-                          <button 
-                            type="button"
-                            onClick={() => { setPeriodMode("year"); setSelectedMonth("all"); }} 
-                            className={`px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase transition-all ${periodMode === 'year' ? 'bg-[#ffff00] text-[#942392] shadow-sm' : 'text-slate-600 dark:text-white hover:text-[#942392] dark:hover:text-[#ffff00]'}`}
-                          >
-                            Year
-                          </button>
-                          <button 
-                            type="button"
-                            onClick={() => { setPeriodMode("month"); setSelectedMonth(String(new Date().getMonth() + 1).padStart(2, "0")); }} 
-                            className={`px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase transition-all ${periodMode === 'month' ? 'bg-[#ffff00] text-[#942392] shadow-sm' : 'text-slate-600 dark:text-white hover:text-[#942392] dark:hover:text-[#ffff00]'}`}
-                          >
-                            Month
-                          </button>
-                        </div>
+                    {generatorType === "personnel" ? (
+                      <div className="space-y-1.5 min-w-0">
+                        <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Employment Status</label>
+                        <Select value={generatorStatus} onValueChange={(v) => setGeneratorStatus(v as "Active" | "all" | "Inactive" | "Deleted")}>
+                          <SelectTrigger className="w-full h-11 text-xs font-black uppercase tracking-widest rounded-xl border-border bg-background/30">
+                            <SelectValue placeholder="Active Only" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                            <SelectItem value="Active" className="text-[10px] font-black uppercase tracking-widest">Active Only</SelectItem>
+                            <SelectItem value="all" className="text-[10px] font-black uppercase tracking-widest">All Statuses</SelectItem>
+                            <SelectItem value="Inactive" className="text-[10px] font-black uppercase tracking-widest">Inactive</SelectItem>
+                            <SelectItem value="Deleted" className="text-[10px] font-black uppercase tracking-widest">Deleted</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
-                      {periodMode === 'year' ? (
-                        <YearPopover
-                          year={selectedYear}
-                          onSelectYear={(y) => { setSelectedYear(y); setSelectedMonth("all"); }}
-                          className="w-full h-11 px-3.5 flex items-center justify-between text-xs font-black uppercase tracking-widest rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/80 text-foreground dark:text-white outline-none cursor-pointer hover:border-[#942392] dark:hover:border-[#942392] transition-colors focus:ring-1 focus:ring-[#942392]"
-                        />
-                      ) : (
-                        <MonthPicker
-                          hideAllYear={true}
-                          monthYear={selectedMonth === 'all' ? `${selectedYear}-${String(new Date().getMonth()+1).padStart(2, '0')}` : `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`}
-                          onSelectMonthYear={(val) => {
-                            const [y, m] = val.split('-');
-                            setSelectedYear(y);
-                            setSelectedMonth(m);
-                          }}
-                          className="w-full h-11"
-                        />
-                      )}
-                    </div>
+                    ) : (
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[9px] font-semibold text-foreground uppercase tracking-widest">Period</label>
+                          <div className="flex items-center bg-white dark:bg-slate-900 rounded-full p-1 border border-slate-200 dark:border-slate-800 shadow-sm gap-0.5">
+                            <button 
+                              type="button"
+                              onClick={() => { setPeriodMode("year"); setSelectedMonth("all"); }} 
+                              className={`px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase transition-all ${periodMode === 'year' ? 'bg-[#ffff00] text-[#942392] shadow-sm' : 'text-slate-600 dark:text-white hover:text-[#942392] dark:hover:text-[#ffff00]'}`}
+                            >
+                              Year
+                            </button>
+                            <button 
+                              type="button"
+                              onClick={() => { setPeriodMode("month"); setSelectedMonth(String(new Date().getMonth() + 1).padStart(2, "0")); }} 
+                              className={`px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase transition-all ${periodMode === 'month' ? 'bg-[#ffff00] text-[#942392] shadow-sm' : 'text-slate-600 dark:text-white hover:text-[#942392] dark:hover:text-[#ffff00]'}`}
+                            >
+                              Month
+                            </button>
+                          </div>
+                        </div>
+                        {periodMode === 'year' ? (
+                          <YearPopover
+                            year={selectedYear}
+                            onSelectYear={(y) => { setSelectedYear(y); setSelectedMonth("all"); }}
+                            className="w-full h-11 px-3.5 flex items-center justify-between text-xs font-black uppercase tracking-widest rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/80 text-foreground dark:text-white outline-none cursor-pointer hover:border-[#942392] dark:hover:border-[#942392] transition-colors focus:ring-1 focus:ring-[#942392]"
+                          />
+                        ) : (
+                          <MonthPicker
+                            hideAllYear={true}
+                            monthYear={selectedMonth === 'all' ? `${selectedYear}-${String(new Date().getMonth()+1).padStart(2, '0')}` : `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`}
+                            onSelectMonthYear={(val) => {
+                              const [y, m] = val.split('-');
+                              setSelectedYear(y);
+                              setSelectedMonth(m);
+                            }}
+                            className="w-full h-11"
+                          />
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1027,10 +1139,22 @@ export default function Reports() {
                         {isOwnDataOnly ? (userDepartment || "Your Dept") : (generatorDept === 'all' ? 'All Departments' : generatorDept)}
                       </span>
                     </div>
+                    {generatorType === "personnel" && (
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-bold text-muted-foreground uppercase text-[9px]">Status:</span>
+                        <span className="font-bold text-foreground text-right">
+                          {generatorStatus === "Active" ? "Active Only" : generatorStatus === "all" ? "All Statuses" : generatorStatus}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-bold text-muted-foreground uppercase text-[9px]">Period:</span>
                       <span className="font-bold text-foreground text-right">
-                        {periodMode === 'year' ? selectedYear : `${months.find(m => Number(m.value) === Number(selectedMonth))?.label || selectedMonth} ${selectedYear}`}
+                        {generatorType === "personnel"
+                          ? "Live Snapshot"
+                          : periodMode === 'year'
+                          ? selectedYear
+                          : `${months.find(m => Number(m.value) === Number(selectedMonth))?.label || selectedMonth} ${selectedYear}`}
                       </span>
                     </div>
                   </div>

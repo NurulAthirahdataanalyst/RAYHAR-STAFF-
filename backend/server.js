@@ -19420,6 +19420,7 @@ app.get("/api/reports/generator", async (req, res) => {
     let year = safeString(req.query.year);
     let branch = safeString(req.query.branch);
     let department = safeString(req.query.department);
+    let statusFilter = safeString(req.query.status);
     let requesterRole = safeLower(req.query.requesterRole);
     let requesterBranch = safeString(req.query.requesterBranch);
     let requesterDept = safeString(req.query.requesterDept);
@@ -20111,6 +20112,124 @@ app.get("/api/reports/generator", async (req, res) => {
         ORDER BY start_date DESC
       `, clParams);
       
+      res.json({ success: true, data: rows });
+    } else if (type === 'personnel') {
+      let persFilters = [];
+      let persParams = [];
+
+      if (selectedCompanyIds.length > 0) {
+        const placeholders = selectedCompanyIds.map(() => '?').join(',');
+        persFilters.push(`(
+          EXISTS (
+            SELECT 1 FROM company_user_roles cur
+            WHERE cur.user_id = p.user_id
+              AND cur.status = 'active'
+              AND cur.company_id IN (${placeholders})
+          )
+          OR (
+            NOT EXISTS (
+              SELECT 1 FROM company_user_roles cur_any
+              WHERE cur_any.user_id = p.user_id AND cur_any.status = 'active'
+            )
+            AND COALESCE(
+              (SELECT b.company_id FROM branches b WHERE UPPER(b.code) = UPPER(p.branch) LIMIT 1),
+              CASE WHEN UPPER(COALESCE(p.branch, '')) LIKE 'RV%' THEN 3
+                   WHEN UPPER(COALESCE(p.branch, '')) = 'RAYRENT' THEN 2
+                   ELSE 1 END
+            )::int IN (${placeholders})
+          )
+        )`);
+        persParams.push(...selectedCompanyIds, ...selectedCompanyIds);
+      }
+
+      if (branch && branch !== 'all') {
+        persFilters.push("LOWER(p.branch) = LOWER(?)");
+        persParams.push(branch);
+      }
+
+      if (department && department !== 'all') {
+        persFilters.push("(LOWER(p.department) = LOWER(?) OR LOWER(REPLACE(p.department, ' department', '')) = LOWER(REPLACE(?, ' department', '')))");
+        persParams.push(department, department);
+      }
+
+      const normStatus = (statusFilter || 'Active').toLowerCase().trim();
+      if (normStatus && normStatus !== 'all') {
+        if (normStatus === 'active') {
+          persFilters.push("COALESCE(LOWER(p.status), 'active') = 'active'");
+        } else {
+          persFilters.push("LOWER(COALESCE(p.status, '')) = ?");
+          persParams.push(normStatus);
+        }
+      }
+
+      if ((isOwnDataOnly || requesterRole === 'employee') && requesterId) {
+        persFilters.push("p.user_id = ?");
+        persParams.push(requesterId);
+      } else if (resolvedScope === 'Department Data Only') {
+        const d = requesterDept || department || "INVALID_BYPASS";
+        persFilters.push(getNormalizedDeptSql("p.department"));
+        persParams.push(d, d);
+      } else if (resolvedScope === 'Branch Data Only' && (requesterBranch || branch) && (requesterBranch || branch) !== 'all') {
+        persFilters.push("LOWER(p.branch) = LOWER(?)");
+        persParams.push(requesterBranch || branch);
+      }
+
+      const persWhere = persFilters.length > 0 ? "WHERE " + persFilters.join(" AND ") : "";
+      const singleCompanyId = selectedCompanyIds.length === 1 ? selectedCompanyIds[0] : null;
+      const selectParams = [];
+
+      const companyNameExpr = singleCompanyId
+        ? `COALESCE(
+            (SELECT c.company_name FROM company_user_roles cur JOIN companies c ON c.id = cur.company_id WHERE cur.user_id = p.user_id AND cur.company_id = ? AND cur.status = 'active' ORDER BY cur.is_default DESC LIMIT 1),
+            (SELECT c.company_name FROM company_user_roles cur JOIN companies c ON c.id = cur.company_id WHERE cur.user_id = p.user_id AND cur.status = 'active' ORDER BY cur.is_default DESC, cur.company_id ASC LIMIT 1),
+            (SELECT c.company_name FROM branches b JOIN companies c ON c.id = b.company_id WHERE UPPER(b.code) = UPPER(p.branch) LIMIT 1),
+            CASE WHEN UPPER(COALESCE(p.branch, '')) = 'RAYRENT' THEN 'RayRent' ELSE 'Rayhar Travels' END
+          )`
+        : `COALESCE(
+            (SELECT c.company_name FROM company_user_roles cur JOIN companies c ON c.id = cur.company_id WHERE cur.user_id = p.user_id AND cur.status = 'active' ORDER BY cur.is_default DESC, cur.company_id ASC LIMIT 1),
+            (SELECT c.company_name FROM branches b JOIN companies c ON c.id = b.company_id WHERE UPPER(b.code) = UPPER(p.branch) LIMIT 1),
+            CASE WHEN UPPER(COALESCE(p.branch, '')) = 'RAYRENT' THEN 'RayRent' ELSE 'Rayhar Travels' END
+          )`;
+      if (singleCompanyId) selectParams.push(singleCompanyId);
+
+      const roleNameExpr = singleCompanyId
+        ? `COALESCE(
+            (SELECT r2.name FROM company_user_roles cur2 JOIN roles r2 ON r2.id = cur2.role_id WHERE cur2.user_id = p.user_id AND cur2.company_id = ? AND cur2.status = 'active' ORDER BY cur2.is_default DESC LIMIT 1),
+            r.name,
+            (SELECT ur.role FROM user_roles ur WHERE ur.user_id = p.user_id LIMIT 1),
+            'Employee'
+          )`
+        : `COALESCE(
+            r.name,
+            (SELECT ur.role FROM user_roles ur WHERE ur.user_id = p.user_id LIMIT 1),
+            'Employee'
+          )`;
+      if (singleCompanyId) selectParams.push(singleCompanyId);
+
+      const [rows] = await pool.query(`
+        SELECT
+          p.user_id,
+          p.full_name,
+          p.email,
+          p.phone,
+          p.ic_number,
+          p.dob,
+          p.gender,
+          p.branch,
+          p.department,
+          ${companyNameExpr} AS company_name,
+          ${roleNameExpr} AS role_name,
+          p.join_date,
+          COALESCE(p.status, 'Active') AS status,
+          p.created_at
+        FROM profiles p
+        LEFT JOIN roles r ON r.id = p.role_id
+        ${persWhere}
+        ORDER BY
+          CASE WHEN LOWER(COALESCE(p.status, 'active')) = 'deleted' THEN 1 ELSE 0 END ASC,
+          p.full_name ASC
+      `, [...selectParams, ...persParams]);
+
       res.json({ success: true, data: rows });
     } else {
       let leaveFilters = companyClause ? [companyClause] : [];

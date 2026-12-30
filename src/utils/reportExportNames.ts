@@ -4,7 +4,8 @@ export type WorkforceReportType =
   | "leave"
   | "financial"
   | "outstation"
-  | "company_leave";
+  | "company_leave"
+  | "personnel";
 
 export interface ReportNamingInput {
   reportType: WorkforceReportType;
@@ -58,6 +59,11 @@ const REPORT_TYPE_TOKENS: Record<
     fileLabel: "Financial",
     sheetPrefix: "financial",
     toastModuleLabel: "Financial report",
+  },
+  personnel: {
+    fileLabel: "Personnel_Information",
+    sheetPrefix: "personnel",
+    toastModuleLabel: "Personnel Information report",
   },
 };
 
@@ -193,6 +199,24 @@ export function formatLocalIsoDate(date: Date = new Date()): string {
 }
 
 /**
+ * Formats a full company name into a safe Title_Case filename token
+ * while preserving suffixes such as "Sdn Bhd" and "Travels".
+ */
+export function formatFullCompanyFileToken(companyName?: string | null): string {
+  const cleaned = String(companyName || "")
+    .replace(/[^a-zA-Z0-9\s_-]+/g, " ")
+    .replace(/[_-]+/g, " ")
+    .trim();
+
+  if (!cleaned) return "Rayhar_Travels";
+
+  return cleaned
+    .split(/\s+/)
+    .map(toTitleWord)
+    .join("_");
+}
+
+/**
  * Builds an employee CSV export filename based on the full company name
  * (preserving suffixes such as "Sdn Bhd" and "Travels", Title Case, underscores for spaces)
  * and the browser's local date.
@@ -205,17 +229,55 @@ export function buildEmployeeExportFileName(
   companyName?: string | null,
   date: Date = new Date()
 ): string {
-  const cleaned = String(companyName || "")
-    .replace(/[^a-zA-Z0-9\s_-]+/g, " ")
-    .replace(/[_-]+/g, " ")
-    .trim();
+  return `Employee_${formatFullCompanyFileToken(companyName)}_${formatLocalIsoDate(date)}.csv`;
+}
 
-  const formattedCompany = cleaned
-    ? cleaned
-        .split(/\s+/)
-        .map(toTitleWord)
-        .join("_")
-    : "Rayhar_Travels";
+/**
+ * Builds standardized file names and Excel sheet names for the Personnel Information report
+ * in Workforce Reports & Analytics.
+ * Examples:
+ * - Single company: "Personnel_Information_World_Currency_Sdn_Bhd_2026-12-30"
+ * - Multiple / All companies: "Personnel_Information_Rayhar_Group_2026-12-30"
+ * - Own Data Only: "Personal_<UserName>_Personnel_Information_2026-12-30"
+ */
+export function buildPersonnelReportNames(input: {
+  companyNames?: string[];
+  isAllCompanies?: boolean;
+  isOwnDataOnly?: boolean;
+  userName?: string | null;
+  date?: Date;
+}): ReportNamingResult {
+  const {
+    companyNames,
+    isAllCompanies = false,
+    isOwnDataOnly = false,
+    userName,
+    date = new Date(),
+  } = input;
 
-  return `Employee_${formattedCompany}_${formatLocalIsoDate(date)}.csv`;
+  const dateStr = formatLocalIsoDate(date);
+  const cleanedList = (Array.isArray(companyNames) ? companyNames : [])
+    .map((name) => String(name || "").trim())
+    .filter(Boolean);
+
+  let baseFileName: string;
+  if (isOwnDataOnly) {
+    const cleanUser = String(userName || "My")
+      .trim()
+      .replace(/[^a-zA-Z0-9\s_-]+/g, " ")
+      .replace(/\s+/g, "_") || "My";
+    baseFileName = `Personal_${cleanUser}_Personnel_Information_${dateStr}`;
+  } else if (isAllCompanies || cleanedList.length > 1) {
+    baseFileName = `Personnel_Information_Rayhar_Group_${dateStr}`;
+  } else {
+    baseFileName = `Personnel_Information_${formatFullCompanyFileToken(cleanedList[0])}_${dateStr}`;
+  }
+
+  return {
+    baseFileName,
+    csvFileName: `${baseFileName}.csv`,
+    xlsxFileName: `${baseFileName}.xlsx`,
+    sheetName: `personnel-${dateStr}`.slice(0, 31),
+    pdfTitle: baseFileName.replace(/_/g, " "),
+  };
 }
