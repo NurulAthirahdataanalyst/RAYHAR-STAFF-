@@ -687,13 +687,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <PageHeader sticky showSeparator isScrolled={isMainScrolled} />
               )}
               <div
-                key={`${location.pathname}-${refreshKey}-${activeCompany?.id || 1}`}
+                key={`${refreshKey}-${activeCompany?.id || 1}`}
                 className={`w-full space-y-2.5 sm:space-y-3 ${getPageTransitionClass(location.pathname)}`}
               >
                 {isLeaveApplicationPage && (
                   <PageHeader sticky={false} showSeparator={false} />
                 )}
-                <div className="w-full">
+                <div className="w-full" data-page-route-root="true">
                   {children}
                 </div>
               </div>

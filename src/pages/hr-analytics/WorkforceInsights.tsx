@@ -307,6 +307,8 @@ interface PendingItem {
   status: string;
 }
 
+const workforceInsightsCache = new Map<string, any>();
+
 export default function WorkforceInsights() {
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
   const { user } = useAuth();
@@ -316,17 +318,20 @@ export default function WorkforceInsights() {
     ? userDepartment
     : ((scopeType === "Branch Data Only" || role === "branch_leader") ? userBranch : "");
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<any>(null);
-  const [isAllMonth, setIsAllMonth] = useState(false);
-  const [trendWeekStart, setTrendWeekStart] = useState<Date>(
-    startOfWeek(new Date(), { weekStartsOn: 6 })
-  );
   const [month, setMonth] = useState((new Date().getMonth() + 1).toString().padStart(2, '0'));
   const [year, setYear] = useState(new Date().getFullYear().toString());
   const [day, setDay] = useState(new Date().getDate().toString().padStart(2, '0'));
   const [viewMode, setViewMode] = useState<'day' | 'month' | 'year'>('month');
+  const insightsCacheKey = `${activeCompany?.id || 1}:${role || ""}:${userBranch || ""}:${userDepartment || ""}:${month}:${year}:${day}:${viewMode}`;
+  const initialCachedInsights = workforceInsightsCache.get(insightsCacheKey) ?? null;
+  const hasInsightsDataRef = useRef<boolean>(Boolean(initialCachedInsights));
+  const [loading, setLoading] = useState<boolean>(() => !initialCachedInsights);
+  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<any>(() => initialCachedInsights);
+  const [isAllMonth, setIsAllMonth] = useState(false);
+  const [trendWeekStart, setTrendWeekStart] = useState<Date>(
+    startOfWeek(new Date(), { weekStartsOn: 6 })
+  );
   const [selectedRegion, setSelectedRegion] = useState<string>('All Regions');
 
   const regionMap: Record<string, string> = {
@@ -602,7 +607,14 @@ export default function WorkforceInsights() {
     `${activeCompany?.id || 1}_${role || ""}_${userBranch || ""}_${userDepartment || ""}_${month}_${year}_${format(weekStart, "yyyy-MM-dd")}`;
 
   const fetchInsights = async () => {
-    setLoading(true);
+    const cached = workforceInsightsCache.get(insightsCacheKey);
+    if (cached) {
+      setData(cached);
+      hasInsightsDataRef.current = true;
+      setLoading(false);
+    } else if (!hasInsightsDataRef.current) {
+      setLoading(true);
+    }
     weeklyTrendCacheRef.current = {};
     trendAbortRef.current?.abort();
     trendLoadingRef.current = false;
@@ -644,6 +656,8 @@ export default function WorkforceInsights() {
       
       const json = await res.json();
       if (json.success) {
+        workforceInsightsCache.set(insightsCacheKey, json);
+        hasInsightsDataRef.current = true;
         setData(json);
         if (json.attendanceOverview?.weeklyAttendanceTrend) {
           const k = getTrendCacheKey(targetWeekStart);
@@ -1030,7 +1044,7 @@ export default function WorkforceInsights() {
     return () => window.removeEventListener('rayhar_company_switched', handleCompSwitch);
   }, [role, userBranch, userDepartment, month, year, day, viewMode, activeCompany?.id]);
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className="space-y-6 py-4 analytics-panel-enter">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

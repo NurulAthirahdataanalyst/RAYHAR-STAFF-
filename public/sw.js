@@ -1,17 +1,16 @@
 // Rayhar Staff Portal - Service Worker
-const CACHE_NAME = 'rayhar-staff-v6';
+const CACHE_NAME = 'rayhar-staff-v7';
 const STATIC_ASSETS = [
   '/favicon.png',
 ];
 
-// Install event - cache static assets
+// Install event - cache static assets (do not force skipWaiting/clients.claim to avoid mid-session controllerchange reloads)
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(STATIC_ASSETS);
     })
   );
-  self.skipWaiting();
 });
 
 // Activate event - clean old caches
@@ -23,7 +22,7 @@ self.addEventListener('activate', (event) => {
           .filter((name) => name !== CACHE_NAME)
           .map((name) => caches.delete(name))
       );
-    }).then(() => self.clients.claim())
+    })
   );
 });
 

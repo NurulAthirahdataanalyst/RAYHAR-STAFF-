@@ -23,17 +23,25 @@ import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { Calendar as CalendarWidget } from "@/components/ui/calendar";
 import { calculateTotalRestMinutes, calculateTotalWorkingHoursFormatted } from "@/utils/workingHoursCalculator";
 
+const teamAttendanceCache = new Map<
+  string,
+  { employees: any[]; attendanceData: any[]; workAssignments: any[] }
+>();
+
 export default function TeamAttendance() {
-  const { role, userId, userBranch, userDepartment, scopeType } = useRole();
-  const { activeCompany } = useCompany();
-  const [loading, setLoading] = useState(true);
-  const [employees, setEmployees] = useState<any[]>([]);
-  const [attendanceData, setAttendanceData] = useState<any[]>([]);
-  const [workAssignments, setWorkAssignments] = useState<any[]>([]);
-  const workAssignmentsRef = useRef<any[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
+  const { role, userId, userBranch, userDepartment, scopeType, loading: roleLoading } = useRole();
+  const { activeCompany, loading: companyLoading } = useCompany();
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [dateViewMode, setDateViewMode] = useState("DAY");
+  const cacheKey = `${activeCompany?.id || 1}:${userId || ""}:${role || ""}:${scopeType || ""}:${userBranch || ""}:${userDepartment || ""}:${selectedDate}:${dateViewMode}`;
+  const cachedInitial = teamAttendanceCache.get(cacheKey);
+  const hasLoadedRef = useRef<boolean>(Boolean(cachedInitial));
+  const [loading, setLoading] = useState<boolean>(() => !cachedInitial);
+  const [employees, setEmployees] = useState<any[]>(() => cachedInitial?.employees || []);
+  const [attendanceData, setAttendanceData] = useState<any[]>(() => cachedInitial?.attendanceData || []);
+  const [workAssignments, setWorkAssignments] = useState<any[]>(() => cachedInitial?.workAssignments || []);
+  const workAssignmentsRef = useRef<any[]>(cachedInitial?.workAssignments || []);
+  const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Status");
 
   const getTempBranchForDate = (userId: string, dateStr?: string | null) => {
@@ -171,8 +179,22 @@ export default function TeamAttendance() {
   }, []);
 
   useEffect(() => {
+    if (roleLoading || companyLoading) return;
+    const controller = new AbortController();
+    const cached = teamAttendanceCache.get(cacheKey);
+    if (cached) {
+      workAssignmentsRef.current = cached.workAssignments;
+      setWorkAssignments(cached.workAssignments);
+      setEmployees(cached.employees);
+      setAttendanceData(cached.attendanceData);
+      setLoading(false);
+      hasLoadedRef.current = true;
+    }
+
     const fetchData = async () => {
-      setLoading(true);
+      if (!hasLoadedRef.current && !cached) {
+        setLoading(true);
+      }
       try {
         // Fetch employees for this manager
         const empParams = new URLSearchParams({
@@ -186,11 +208,12 @@ export default function TeamAttendance() {
           status: "Active",
         });
         const [empRes, workAssignRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/employees?${empParams}`),
-          fetch(`${API_BASE_URL}/api/work-assignments-all`)
+          fetch(`${API_BASE_URL}/api/employees?${empParams}`, { signal: controller.signal }),
+          fetch(`${API_BASE_URL}/api/work-assignments-all`, { signal: controller.signal })
         ]);
         const empData = await empRes.json();
         const workAssignData = await workAssignRes.json();
+        if (controller.signal.aborted) return;
         
         const assignmentsList = (workAssignData.success && Array.isArray(workAssignData.assignments))
           ? workAssignData.assignments
@@ -218,6 +241,7 @@ export default function TeamAttendance() {
         setEmployees(teamEmployees);
 
         const targetDate = new Date(selectedDate);
+        let filteredAttendance: any[] = [];
 
         if (dateViewMode === 'DAY') {
           // Fetch today's scoped attendance
@@ -230,13 +254,14 @@ export default function TeamAttendance() {
             scope_type: scopeType || "",
             company_id: String(activeCompany?.id || 1),
           });
-          const attRes = await fetch(`${API_BASE_URL}/api/reports/daily-attendance?${attParams}`);
+          const attRes = await fetch(`${API_BASE_URL}/api/reports/daily-attendance?${attParams}`, { signal: controller.signal });
           const attData = await attRes.json();
+          if (controller.signal.aborted) return;
           const globalAttendance = attData.success ? (attData.report || attData.data || []) : [];
 
           // Map attendance to our team employees
           const teamIds = new Set(teamEmployees.map((e: any) => e.user_id));
-          const filteredAttendance = globalAttendance.filter((a: any) => teamIds.has(a.user_id));
+          filteredAttendance = globalAttendance.filter((a: any) => teamIds.has(a.user_id));
           setAttendanceData(filteredAttendance);
         } else {
           // Fetch monthly attendance
@@ -252,56 +277,37 @@ export default function TeamAttendance() {
             scope_type: scopeType || "",
             company_id: String(activeCompany?.id || 1),
           });
-          const attRes = await fetch(`${API_BASE_URL}/api/reports/monthly-attendance?${attParams}`);
+          const attRes = await fetch(`${API_BASE_URL}/api/reports/monthly-attendance?${attParams}`, { signal: controller.signal });
           const attData = await attRes.json();
+          if (controller.signal.aborted) return;
           const monthlyAttendance = attData.success ? (attData.report || attData.data || []) : [];
           
           const teamIds = new Set(teamEmployees.map((e: any) => e.user_id));
-          const filteredAttendance = monthlyAttendance.filter((a: any) => teamIds.has(a.user_id));
+          filteredAttendance = monthlyAttendance.filter((a: any) => teamIds.has(a.user_id));
           setAttendanceData(filteredAttendance);
         }
 
-      } catch (error) {
-        console.error("Error fetching team attendance:", error);
+        teamAttendanceCache.set(cacheKey, {
+          employees: teamEmployees,
+          attendanceData: filteredAttendance,
+          workAssignments: assignmentsList,
+        });
+        hasLoadedRef.current = true;
+
+      } catch (error: any) {
+        if (error?.name !== "AbortError") {
+          console.error("Error fetching team attendance:", error);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchData();
-  }, [role, userId, userBranch, userDepartment, scopeType, activeCompany?.id, selectedDate, dateViewMode]);
-
-  if (loading) {
-    return (
-      <div className="space-y-6 py-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, idx) => (
-            <Card key={idx} className="p-5 space-y-2.5">
-              <Skeleton className="h-3.5 w-28 rounded" />
-              <Skeleton className={`h-8 ${idx % 2 === 0 ? "w-16" : "w-20"} rounded-lg`} />
-              <Skeleton className="h-3 w-24 rounded" />
-            </Card>
-          ))}
-        </div>
-        <Card className="p-4 space-y-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="flex items-center justify-between py-3 border-b border-border/50">
-              <div className="flex items-center gap-3 w-52 sm:w-60 shrink-0">
-                <Skeleton className="w-9 h-9 rounded-full shrink-0" />
-                <div className="space-y-1.5">
-                  <Skeleton className={`h-4 ${idx % 2 === 0 ? "w-40" : "w-32"} rounded`} />
-                  <Skeleton className="h-2.5 w-24 rounded" />
-                </div>
-              </div>
-              <Skeleton className="h-4 w-20 rounded" />
-              <Skeleton className="h-4 w-20 rounded" />
-              <Skeleton className="h-6 w-24 rounded-full" />
-            </div>
-          ))}
-        </Card>
-      </div>
-    );
-  }
+    return () => controller.abort();
+  }, [cacheKey, role, userId, userBranch, userDepartment, scopeType, roleLoading, companyLoading, activeCompany?.id, selectedDate, dateViewMode]);
 
   // Calculate metrics (will compute after merging attendance into employee list)
   const totalTeam = employees.length;
@@ -647,7 +653,24 @@ export default function TeamAttendance() {
                     </TableRow>
                   </TableHeader>
                 <TableBody>
-                  {paginatedList.length === 0 ? (
+                  {loading && employees.length === 0 ? (
+                    Array.from({ length: 6 }).map((_, idx) => (
+                      <TableRow key={`skeleton-${idx}`}>
+                        <TableCell><Skeleton className="h-4 w-20 rounded" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-16 rounded" /></TableCell>
+                        <TableCell><Skeleton className={`h-4 ${idx % 2 === 0 ? "w-36" : "w-28"} rounded`} /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-16 rounded" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-14 rounded" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-14 rounded" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-14 rounded" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-14 rounded" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-28 rounded" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-14 rounded" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+                      </TableRow>
+                    ))
+                  ) : paginatedList.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={12} className="text-center py-8 text-foreground">
                         No team members found.

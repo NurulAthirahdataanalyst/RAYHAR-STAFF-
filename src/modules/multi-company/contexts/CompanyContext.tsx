@@ -242,7 +242,22 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       if (selected) {
-        setActiveCompany(selected);
+        const nextSelected = selected;
+        setActiveCompany((prev) => {
+          if (
+            prev &&
+            prev.id === nextSelected.id &&
+            prev.company_name === nextSelected.company_name &&
+            prev.company_type === nextSelected.company_type &&
+            prev.logo_url === nextSelected.logo_url &&
+            prev.status === nextSelected.status &&
+            prev.branches_count === nextSelected.branches_count &&
+            prev.active_employees_count === nextSelected.active_employees_count
+          ) {
+            return prev;
+          }
+          return nextSelected;
+        });
         sessionStorage.setItem(STORAGE_ACTIVE_COMPANY_KEY, selected.id.toString());
       }
     } catch (err) {

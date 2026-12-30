@@ -183,10 +183,11 @@ function AuthRecoveryListener() {
 
     if (isRecovery && location.pathname !== "/reset-password") {
       navigate(`/reset-password${search}${hash}`, { replace: true });
-      return;
     }
+  }, [navigate, location.pathname, location.search, location.hash]);
 
-    // Also listen to Supabase auth events
+  useEffect(() => {
+    // Listen to Supabase auth events once
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         if (window.location.pathname !== "/reset-password") {
@@ -198,7 +199,7 @@ function AuthRecoveryListener() {
     return () => {
       subscription.unsubscribe();
     };
-  }, [navigate, location]);
+  }, [navigate]);
 
   return null;
 }
