@@ -61,6 +61,13 @@ import { API_BASE_URL } from "../config/api";
 import { ExportDropdown } from "@/components/shared/ExportDropdown";
 import { StaffProfileDialog } from "@/components/shared/StaffProfileDialog";
 import { buildEmployeeExportFileName } from "@/utils/reportExportNames";
+import {
+  AddStaffDraft,
+  clearAddStaffDraft,
+  hasMeaningfulAddStaffDraft,
+  loadAddStaffDraft,
+  saveAddStaffDraft,
+} from "@/utils/addStaffDraft";
 
 const BRANCH_NAMES: Record<string, string> = {
   HQ: "Rayhar HQ",
@@ -372,6 +379,77 @@ export default function Employees() {
   const [modalLeavePolicy, setModalLeavePolicy] = useState<CompanyLeavePolicyData | null>(null);
   const [isSignupLeaveManual, setIsSignupLeaveManual] = useState<boolean>(false);
   const [loadingModalData, setLoadingModalData] = useState(false);
+  const [isDraftRestored, setIsDraftRestored] = useState(false);
+  const [hasSavedDraft, setHasSavedDraft] = useState<boolean>(() =>
+    Boolean(loadAddStaffDraft(activeCompany?.id || 1))
+  );
+  const hasUserEditedAddFormRef = useRef(false);
+
+  const resetAddStaffForm = (companyId: number, clearStorage = true) => {
+    hasUserEditedAddFormRef.current = false;
+    setIsDraftRestored(false);
+    setSignupName("");
+    setSignupEmail("");
+    setSignupPassword("");
+    setSignupIc("");
+    setSignupPhone("");
+    setSignupJoinDate("");
+    setSignupAnnualLeave("");
+    setSignupMedicalLeave("");
+    setSignupReplacementLeave("");
+    setSignupUnpaidLeave("");
+    setIsSignupLeaveManual(false);
+    setShowPassword(false);
+    if (clearStorage) {
+      clearAddStaffDraft(companyId);
+      setHasSavedDraft(false);
+    }
+  };
+
+  useEffect(() => {
+    const cId = activeCompany?.id || 1;
+    setHasSavedDraft(Boolean(loadAddStaffDraft(cId)));
+  }, [activeCompany?.id]);
+
+  useEffect(() => {
+    if (!isAddModalOpen || loadingModalData || !hasUserEditedAddFormRef.current) return;
+    const draft: AddStaffDraft = {
+      companyId: signupCompanyId,
+      name: signupName,
+      ic: signupIc,
+      phone: signupPhone,
+      joinDate: signupJoinDate,
+      branch: signupBranch,
+      department: signupDepartment,
+      role: signupRole,
+      email: signupEmail,
+      isLeaveManual: isSignupLeaveManual,
+      annualLeave: signupAnnualLeave,
+      medicalLeave: signupMedicalLeave,
+      replacementLeave: signupReplacementLeave,
+      unpaidLeave: signupUnpaidLeave,
+      updatedAt: new Date().toISOString(),
+    };
+    saveAddStaffDraft(draft);
+    setHasSavedDraft(hasMeaningfulAddStaffDraft(draft));
+  }, [
+    isAddModalOpen,
+    loadingModalData,
+    signupCompanyId,
+    signupName,
+    signupIc,
+    signupPhone,
+    signupJoinDate,
+    signupBranch,
+    signupDepartment,
+    signupRole,
+    signupEmail,
+    isSignupLeaveManual,
+    signupAnnualLeave,
+    signupMedicalLeave,
+    signupReplacementLeave,
+    signupUnpaidLeave,
+  ]);
 
   const signupPolicyCalc = useMemo(
     () => calculatePolicyLeaveAllocation(modalLeavePolicy, signupJoinDate),
@@ -386,9 +464,9 @@ export default function Employees() {
     setSignupUnpaidLeave(String(signupPolicyCalc.unpaidDays));
   }, [modalLeavePolicy, signupPolicyCalc, isSignupLeaveManual]);
 
-  const fetchModalDataForCompany = async (companyId: number) => {
+  const fetchModalDataForCompany = async (companyId: number, draftToRestore?: AddStaffDraft | null) => {
     setLoadingModalData(true);
-    setIsSignupLeaveManual(false);
+    setIsSignupLeaveManual(Boolean(draftToRestore?.isLeaveManual));
     try {
       const [bRes, dRes, rRes, leavePolicyData] = await Promise.all([
         fetch(`${API_BASE_URL}/api/branches?company_id=${companyId}`),
@@ -406,7 +484,12 @@ export default function Employees() {
 
       const branches = bData.success && Array.isArray(bData.branches) ? bData.branches : [];
       setModalBranches(branches);
-      const nextBranchCode = branches.length > 0 ? branches[0].code : "";
+      const hasRestoredBranch =
+        Boolean(draftToRestore?.branch) &&
+        branches.some((b: any) => b.code === draftToRestore?.branch);
+      const nextBranchCode = hasRestoredBranch
+        ? draftToRestore!.branch
+        : (branches.length > 0 ? branches[0].code : "");
       setSignupBranch(nextBranchCode);
 
       const targetCompany = companies.find((c) => Number(c.id) === Number(companyId));
@@ -416,7 +499,16 @@ export default function Employees() {
       const depts = dData.success && Array.isArray(dData.departments) ? dData.departments : [];
       setModalDepartments(depts);
       if (depts.length > 0 && !isNonHq) {
-        setSignupDepartment(depts[0].name || depts[0].department_name || "");
+        const restoredDept = draftToRestore?.department;
+        const hasRestoredDept =
+          restoredDept === "NONE" ||
+          (Boolean(restoredDept) &&
+            depts.some((d: any) => (d.name || d.department_name) === restoredDept));
+        setSignupDepartment(
+          hasRestoredDept
+            ? restoredDept!
+            : (depts[0].name || depts[0].department_name || "")
+        );
       } else {
         setSignupDepartment("");
       }
@@ -425,7 +517,10 @@ export default function Employees() {
       setModalRoles(roles);
       const activeRoles = roles.filter((r: any) => r.status === 'Active');
       if (activeRoles.length > 0) {
-        setSignupRole(activeRoles[0].name);
+        const hasRestoredRole =
+          Boolean(draftToRestore?.role) &&
+          activeRoles.some((r: any) => r.name === draftToRestore?.role);
+        setSignupRole(hasRestoredRole ? draftToRestore!.role : activeRoles[0].name);
       } else {
         setSignupRole("");
       }
@@ -434,6 +529,39 @@ export default function Employees() {
     } finally {
       setLoadingModalData(false);
     }
+  };
+
+  const handleAddModalOpenChange = (open: boolean) => {
+    if (!open && isAddModalOpen) {
+      const currentDraft: AddStaffDraft = {
+        companyId: signupCompanyId,
+        name: signupName,
+        ic: signupIc,
+        phone: signupPhone,
+        joinDate: signupJoinDate,
+        branch: signupBranch,
+        department: signupDepartment,
+        role: signupRole,
+        email: signupEmail,
+        isLeaveManual: isSignupLeaveManual,
+        annualLeave: signupAnnualLeave,
+        medicalLeave: signupMedicalLeave,
+        replacementLeave: signupReplacementLeave,
+        unpaidLeave: signupUnpaidLeave,
+        updatedAt: new Date().toISOString(),
+      };
+      if (hasUserEditedAddFormRef.current && hasMeaningfulAddStaffDraft(currentDraft)) {
+        saveAddStaffDraft(currentDraft);
+        setHasSavedDraft(true);
+        toast({
+          title: "Draft saved",
+          description: "Your unsaved staff details were kept. Click Add Staff anytime to resume.",
+        });
+      } else {
+        setHasSavedDraft(Boolean(loadAddStaffDraft(signupCompanyId)));
+      }
+    }
+    setIsAddModalOpen(open);
   };
 
   useEffect(() => {
@@ -1070,18 +1198,8 @@ export default function Employees() {
         });
         toast({ title: "User Created!", description: `Successfully created user ${data.user.full_name}` });
         setIsAddModalOpen(false);
-        // Reset form
-        setSignupName("");
-        setSignupEmail("");
-        setSignupPassword("");
-        setSignupIc("");
-        setSignupPhone("");
-        setSignupJoinDate("");
-        setSignupAnnualLeave("");
-        setSignupMedicalLeave("");
-        setSignupReplacementLeave("");
-        setSignupUnpaidLeave("");
-        setIsSignupLeaveManual(false);
+        // Reset form and clear saved draft
+        resetAddStaffForm(signupCompanyId, true);
         setSignupBranch("HQ");
         setSignupDepartment("");
         setSignupRole(""); // reset so placeholder shows
@@ -1140,24 +1258,41 @@ export default function Employees() {
                 onClick={() => {
                   const currentCid = activeCompany?.id || 1;
                   setSignupCompanyId(currentCid);
-                  setSignupName("");
-                  setSignupEmail("");
-                  setSignupPassword("");
-                  setSignupIc("");
-                  setSignupPhone("");
-                  setSignupJoinDate("");
-                  setSignupAnnualLeave("");
-                  setSignupMedicalLeave("");
-                  setSignupReplacementLeave("");
-                  setSignupUnpaidLeave("");
-                  setIsSignupLeaveManual(false);
-                  void fetchModalDataForCompany(currentCid);
+                  const existingDraft = loadAddStaffDraft(currentCid);
+                  if (existingDraft) {
+                    hasUserEditedAddFormRef.current = true;
+                    setIsDraftRestored(true);
+                    setSignupName(existingDraft.name);
+                    setSignupEmail(existingDraft.email);
+                    setSignupPassword("");
+                    setSignupIc(existingDraft.ic);
+                    setSignupPhone(existingDraft.phone);
+                    setSignupJoinDate(existingDraft.joinDate);
+                    setSignupBranch(existingDraft.branch);
+                    setSignupDepartment(existingDraft.department);
+                    setSignupRole(existingDraft.role);
+                    setIsSignupLeaveManual(existingDraft.isLeaveManual);
+                    setSignupAnnualLeave(existingDraft.annualLeave);
+                    setSignupMedicalLeave(existingDraft.medicalLeave);
+                    setSignupReplacementLeave(existingDraft.replacementLeave);
+                    setSignupUnpaidLeave(existingDraft.unpaidLeave);
+                    setShowPassword(false);
+                    void fetchModalDataForCompany(currentCid, existingDraft);
+                  } else {
+                    resetAddStaffForm(currentCid, false);
+                    void fetchModalDataForCompany(currentCid, null);
+                  }
                   setIsAddModalOpen(true);
                 }}
                 className="h-10 px-4 rounded-xl bg-[#942392] text-white hover:bg-[#942392]/95 font-black text-xs print:text-[13px] uppercase tracking-wider shadow-md transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer active:scale-95"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Staff</span>
+                {hasSavedDraft && (
+                  <span className="ml-0.5 px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider leading-none">
+                    Draft
+                  </span>
+                )}
               </Button>
             )}
           </div>
@@ -2337,7 +2472,7 @@ export default function Employees() {
       </Dialog>
 
       {/* Add User Modal - 4-Column Desktop Layout */}
-      <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+      <Dialog open={isAddModalOpen} onOpenChange={handleAddModalOpenChange}>
         <DialogContent className="sm:max-w-4xl md:max-w-5xl lg:max-w-6xl w-full max-h-[90vh] flex flex-col gap-0 overflow-hidden p-0 border-0 border-none shadow-2xl rounded-3xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
           <DialogHeader className="bg-[#942392] px-6 py-5 text-white border-b border-white/20 shrink-0 text-left">
             <DialogTitle className="text-white font-bold uppercase tracking-tight text-lg m-0">Add New Staff</DialogTitle>
@@ -2345,8 +2480,38 @@ export default function Employees() {
               Create a new user account for an employee with designated company, branch, and role.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSignup} className="flex flex-col flex-1 min-h-0 bg-card">
+          <form
+            onSubmit={handleSignup}
+            autoComplete="off"
+            onInput={() => {
+              hasUserEditedAddFormRef.current = true;
+            }}
+            className="flex flex-col flex-1 min-h-0 bg-card"
+          >
             <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
+              {isDraftRestored && (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl border border-amber-300/80 bg-amber-50/90 dark:bg-amber-950/30 dark:border-amber-700/60 text-xs">
+                  <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-semibold">
+                    <span className="inline-flex h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+                    <span>
+                      Unsaved draft restored. Please re-enter <strong>Initial Password</strong> before creating the account.
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      resetAddStaffForm(signupCompanyId, true);
+                      void fetchModalDataForCompany(signupCompanyId, null);
+                    }}
+                    className="h-7 px-2.5 rounded-lg text-[11px] font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200 hover:bg-amber-200/60 dark:hover:bg-amber-900/40 flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Clear Form</span>
+                  </Button>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Locked Target Company Badge */}
               <div className="space-y-1.5 col-span-1 sm:col-span-2 lg:col-span-2">
@@ -2465,9 +2630,11 @@ export default function Employees() {
                             });
                             return;
                           }
+                          hasUserEditedAddFormRef.current = true;
                           const localIso = new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
                           setSignupJoinDate(localIso);
                         } else {
+                          hasUserEditedAddFormRef.current = true;
                           setSignupJoinDate("");
                         }
                       }}
@@ -2485,6 +2652,7 @@ export default function Employees() {
                 <Select
                   value={signupBranch}
                   onValueChange={(val) => {
+                    hasUserEditedAddFormRef.current = true;
                     setSignupBranch(val);
                     if (isModalMainCompany && val.toUpperCase() !== "HQ") {
                       setSignupDepartment("");
@@ -2514,7 +2682,14 @@ export default function Employees() {
                   Department {modalDepartments.length > 0 && !isModalNonHqBranch && <span className="text-slate-400 font-normal normal-case">(Optional)</span>}
                 </Label>
                 {modalDepartments.length > 0 && !isModalNonHqBranch ? (
-                  <Select value={signupDepartment} onValueChange={setSignupDepartment} disabled={loadingModalData}>
+                  <Select
+                    value={signupDepartment}
+                    onValueChange={(val) => {
+                      hasUserEditedAddFormRef.current = true;
+                      setSignupDepartment(val);
+                    }}
+                    disabled={loadingModalData}
+                  >
                     <SelectTrigger className="h-11 px-4 rounded-xl border border-input bg-background/50 text-xs font-bold shadow-xs">
                       <SelectValue placeholder="Select Department" />
                     </SelectTrigger>
@@ -2547,7 +2722,14 @@ export default function Employees() {
                 <Label htmlFor="signup-role" className="text-[10px] font-semibold uppercase tracking-widest text-foreground">
                   Role <span className="text-rose-500">*</span>
                 </Label>
-                <Select value={signupRole} onValueChange={setSignupRole} disabled={loadingModalData}>
+                <Select
+                  value={signupRole}
+                  onValueChange={(val) => {
+                    hasUserEditedAddFormRef.current = true;
+                    setSignupRole(val);
+                  }}
+                  disabled={loadingModalData}
+                >
                   <SelectTrigger className="h-11 px-4 rounded-xl border border-input bg-background/50 text-xs font-bold shadow-xs">
                     <SelectValue placeholder={loadingModalData ? "Loading roles..." : "Select Role"} />
                   </SelectTrigger>
@@ -2726,7 +2908,9 @@ export default function Employees() {
                 </Label>
                 <Input
                   id="signup-email"
+                  name="new-staff-official-email"
                   type="email"
+                  autoComplete="off"
                   className="h-11 px-4 bg-background/50 border border-border/80 focus:border-[#942392] focus:ring-2 focus:ring-[#942392]/10 rounded-xl text-xs font-bold"
                   placeholder="ahmad@rayhar.com"
                   value={signupEmail}
@@ -2743,7 +2927,9 @@ export default function Employees() {
                 <div className="relative">
                   <Input
                     id="signup-password"
+                    name="new-staff-initial-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     className="h-11 px-4 bg-background/50 border border-border/80 focus:border-[#942392] focus:ring-2 focus:ring-[#942392]/10 rounded-xl text-xs font-bold pr-10"
                     placeholder="Min. 6 characters"
                     value={signupPassword}
@@ -2767,7 +2953,10 @@ export default function Employees() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setIsAddModalOpen(false)}
+                onClick={() => {
+                  resetAddStaffForm(signupCompanyId, true);
+                  setIsAddModalOpen(false);
+                }}
                 className="h-11 px-6 rounded-xl text-xs font-black uppercase tracking-wider"
               >
                 Cancel
