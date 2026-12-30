@@ -412,7 +412,7 @@ export const multiCompanyApi = {
   },
 
   // Audit Logs
-  async getAuditLogs(companyId?: number | 'all', limit = 100): Promise<AuditLogItem[]> {
+  async getAuditLogs(companyId?: number | 'all', limit = 500): Promise<AuditLogItem[]> {
     const query = new URLSearchParams();
     if (companyId && companyId !== 'all') {
       query.set('company_id', companyId.toString());

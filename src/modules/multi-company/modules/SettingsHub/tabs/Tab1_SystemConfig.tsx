@@ -10,93 +10,66 @@ import { AuditLogItem } from '../../../types/multiCompany.types';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-// Standard demo audit events to guarantee immediate visibility if the remote database log table is empty
-const INITIAL_DEMO_LOGS: AuditLogItem[] = [
-  {
-    id: 101,
-    operator_id: 'HR-001',
-    operator_name: 'Nurul Athirah Abdul Rahman',
-    operator_role: 'hr_admin',
-    company_id: 2,
-    company_name: 'RayRent',
-    action_category: 'COMPANY_CREATE',
-    action_description: 'HR added new company: RayRent (Subsidiary under Rayhar Group holding structure)',
-    old_values: null,
-    new_values: { company_name: 'RayRent', company_type: 'subsidiary', parent_company_id: 1, registration_no: 'RR-2026-992' },
-    ip_address: '127.0.0.1',
-    created_at: new Date(Date.now() - 1000 * 60 * 15).toISOString()
-  },
-  {
-    id: 102,
-    operator_id: 'HR-001',
-    operator_name: 'Nurul Athirah Abdul Rahman',
-    operator_role: 'hr_admin',
-    company_id: 2,
-    company_name: 'RayRent',
-    action_category: 'LEAVE_SETTINGS_UPDATE',
-    action_description: 'HR configured leave entitlements & policies for RayRent (Annual & Emergency: 14 days, Sick Leave: 14 days)',
-    old_values: null,
-    new_values: { annual_days: 14, sick_days: 14, replacement_days: 0, mc_required: true },
-    ip_address: '127.0.0.1',
-    created_at: new Date(Date.now() - 1000 * 60 * 45).toISOString()
-  },
-  {
-    id: 103,
-    operator_id: 'HR-001',
-    operator_name: 'Nurul Athirah Abdul Rahman',
-    operator_role: 'hr_admin',
-    company_id: 2,
-    company_name: 'RayRent',
-    action_category: 'LEAVE_WORKFLOW_UPDATE',
-    action_description: 'HR saved branch-based leave approval workflow: 1 Branch Workflow Configured (Highest: Branch Leader)',
-    old_values: null,
-    new_values: { workflow_tracks_count: 1, highest_approval: 'Branch Leader' },
-    ip_address: '127.0.0.1',
-    created_at: new Date(Date.now() - 1000 * 60 * 120).toISOString()
-  },
-  {
-    id: 104,
-    operator_id: 'HR-001',
-    operator_name: 'Nurul Athirah Abdul Rahman',
-    operator_role: 'hr_admin',
-    company_id: 1,
-    company_name: 'Rayhar Travels',
-    action_category: 'BRANCH_CREATE',
-    action_description: 'HR registered operating branch: Kemaman Branch (Zone B, Geofence Radius 55m)',
-    old_values: null,
-    new_values: { branch_code: 'RAYRENT', location: 'Taman Jakar, Chukai, Kemaman', radius: 55 },
-    ip_address: '127.0.0.1',
-    created_at: new Date(Date.now() - 1000 * 60 * 240).toISOString()
-  },
-  {
-    id: 105,
-    operator_id: 'HR-001',
-    operator_name: 'Nurul Athirah Abdul Rahman',
-    operator_role: 'hr_admin',
-    company_id: 1,
-    company_name: 'Rayhar Travels',
-    action_category: 'EMPLOYEE_TRANSFER',
-    action_description: 'HR transferred employee record to subsidiary RayRent with IAM permissions preserved',
-    old_values: { company: 'Rayhar Travels' },
-    new_values: { company: 'RayRent' },
-    ip_address: '127.0.0.1',
-    created_at: new Date(Date.now() - 1000 * 60 * 600).toISOString()
-  },
-  {
-    id: 106,
-    operator_id: 'HR-001',
-    operator_name: 'Nurul Athirah Abdul Rahman',
-    operator_role: 'hr_admin',
-    company_id: 3,
-    company_name: 'Rayhar Vacation',
-    action_category: 'COMPANY_MODULE_UPDATE',
-    action_description: 'HR configured operating modules for subsidiary Rayhar Vacation',
-    old_values: null,
-    new_values: { modules_enabled: ['leave', 'attendance', 'gps'] },
-    ip_address: '127.0.0.1',
-    created_at: new Date(Date.now() - 1000 * 60 * 720).toISOString()
+export const SYSTEM_ACTIVITY_FILTERS = [
+  { id: 'all', label: 'All Activities' },
+  { id: 'company', label: 'Company & Entities' },
+  { id: 'leave', label: 'Leave & Workflows' },
+  { id: 'branch', label: 'Branches' },
+  { id: 'personnel', label: 'Personnel' },
+  { id: 'approvals', label: 'Approvals' },
+  { id: 'role', label: 'IAM Roles' },
+] as const;
+
+export type SystemActivityFilterId = (typeof SYSTEM_ACTIVITY_FILTERS)[number]['id'];
+
+export function matchesCategoryFilter(actionCategory: string | null | undefined, filterId: string): boolean {
+  if (filterId === 'all') return true;
+  const cat = (actionCategory || '').toUpperCase().trim();
+  if (!cat) return false;
+
+  switch (filterId) {
+    case 'company':
+      return cat.startsWith('COMPANY_');
+    case 'leave':
+      return cat.startsWith('LEAVE_') || cat.startsWith('ATTENDANCE_SETTINGS_');
+    case 'branch':
+      return cat.startsWith('BRANCH_');
+    case 'personnel':
+      return cat.startsWith('PERSONNEL_') || cat.startsWith('EMPLOYEE_') || cat === 'WORKSPACE_ASSIGNMENT';
+    case 'approvals':
+      return cat.startsWith('APPROVAL_');
+    case 'role':
+      return cat.startsWith('ROLE_') || cat.startsWith('IAM_') || cat.startsWith('PERMISSION_');
+    default:
+      return cat.toLowerCase().includes(filterId.toLowerCase());
   }
-];
+}
+
+export function getCategoryBadgeClass(category: string): string {
+  const cat = (category || '').toUpperCase();
+  if (cat.startsWith('APPROVAL_')) {
+    if (cat.includes('REJECT') || cat.includes('CANCEL')) {
+      return 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400';
+    }
+    return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
+  }
+  if (cat.startsWith('PERSONNEL_') || cat.startsWith('EMPLOYEE_') || cat === 'WORKSPACE_ASSIGNMENT') {
+    return 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300';
+  }
+  if (cat.includes('COMPANY')) {
+    return 'border-[#942392]/30 bg-[#942392]/10 text-[#942392] dark:text-[#f885d5]';
+  }
+  if (cat.includes('LEAVE') || cat.startsWith('ATTENDANCE_SETTINGS_')) {
+    return 'border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300';
+  }
+  if (cat.includes('BRANCH')) {
+    return 'border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400';
+  }
+  if (cat.includes('ROLE') || cat.includes('IAM') || cat.includes('PERMISSION')) {
+    return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300';
+  }
+  return 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200';
+}
 
 export const Tab1_SystemConfig: React.FC = () => {
   const { companies, activeCompany } = useCompany();
@@ -113,22 +86,11 @@ export const Tab1_SystemConfig: React.FC = () => {
     try {
       setLoading(true);
       const cId = selectedCompanyFilter === 'all' ? 'all' : parseInt(selectedCompanyFilter, 10);
-      const data = await multiCompanyApi.getAuditLogs(cId);
-      
-      // Combine remote data with sample activities to ensure rich feedback
-      if (Array.isArray(data) && data.length > 0) {
-        setLogs(data);
-      } else {
-        // Filter demo logs by company if selected
-        if (typeof cId === 'number') {
-          setLogs(INITIAL_DEMO_LOGS.filter((l) => l.company_id === cId));
-        } else {
-          setLogs(INITIAL_DEMO_LOGS);
-        }
-      }
+      const data = await multiCompanyApi.getAuditLogs(cId, 500);
+      setLogs(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load system audit logs:', err);
-      setLogs(INITIAL_DEMO_LOGS);
+      setLogs([]);
     } finally {
       setLoading(false);
     }
@@ -141,10 +103,8 @@ export const Tab1_SystemConfig: React.FC = () => {
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
       // Category filter
-      if (selectedCategoryFilter !== 'all') {
-        if (!log.action_category?.toLowerCase().includes(selectedCategoryFilter.toLowerCase())) {
-          return false;
-        }
+      if (!matchesCategoryFilter(log.action_category, selectedCategoryFilter)) {
+        return false;
       }
 
       // Search query across operator name, description, category, and company
@@ -177,26 +137,6 @@ export const Tab1_SystemConfig: React.FC = () => {
 
   const fromIndex = filteredLogs.length === 0 ? 0 : indexOfFirstItem + 1;
   const toIndex = Math.min(indexOfLastItem, filteredLogs.length);
-
-  const getCategoryBadgeClass = (category: string) => {
-    const cat = (category || '').toUpperCase();
-    if (cat.includes('COMPANY')) {
-      return 'border-[#942392]/30 bg-[#942392]/10 text-[#942392] dark:text-[#f885d5]';
-    }
-    if (cat.includes('LEAVE')) {
-      return 'border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300';
-    }
-    if (cat.includes('BRANCH')) {
-      return 'border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400';
-    }
-    if (cat.includes('EMPLOYEE') || cat.includes('TRANSFER')) {
-      return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
-    }
-    if (cat.includes('ROLE') || cat.includes('IAM')) {
-      return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300';
-    }
-    return 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200';
-  };
 
   const formatTimestamp = (dateStr: string) => {
     try {
@@ -259,14 +199,7 @@ export const Tab1_SystemConfig: React.FC = () => {
       <Card className="p-4 border border-border dark:border-neutral-800 shadow-xs bg-white/70 dark:bg-card/70 backdrop-blur-md rounded-2xl space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {[
-              { id: 'all', label: 'All Activities' },
-              { id: 'company', label: 'Company & Entities' },
-              { id: 'leave', label: 'Leave & Workflows' },
-              { id: 'branch', label: 'Branches' },
-              { id: 'employee', label: 'Staff & Transfers' },
-              { id: 'role', label: 'IAM Roles' }
-            ].map((cat) => (
+            {SYSTEM_ACTIVITY_FILTERS.map((cat) => (
               <button
                 key={cat.id}
                 type="button"

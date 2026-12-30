@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { classifyRoleCategory } = require('../utils/leaveWorkflowResolver');
+const { logAudit: writeAuditLog } = require('../services/auditLogService');
 
 function createMultiCompanyRouter(pgPool) {
   const router = express.Router();
@@ -417,24 +418,15 @@ function createMultiCompanyRouter(pgPool) {
     }
   });
 
-  // Helper for audit logging
+  // Helper for audit logging (delegates to shared auditLogService)
   async function logAudit(req, category, description, oldVals = null, newVals = null, companyId = null) {
-    try {
-      const rawOpName = req.headers['x-operator-name'] ? decodeURIComponent(req.headers['x-operator-name']) : null;
-      const rawOpRole = req.headers['x-operator-role'] ? decodeURIComponent(req.headers['x-operator-role']) : null;
-      const operatorId = req.user?.user_id || req.user?.id || req.headers['x-operator-id'] || req.body?.operatorId || 'system';
-      const operatorName = req.user?.full_name || req.user?.name || rawOpName || req.body?.operatorName || 'HR Admin';
-      const operatorRole = req.user?.role || rawOpRole || req.body?.operatorRole || 'hr_admin';
-      const ip = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '127.0.0.1';
-      const ua = req.headers['user-agent'] || '';
-
-      await pgPool.query(`
-        INSERT INTO audit_logs (operator_id, operator_name, operator_role, company_id, action_category, action_description, old_values, new_values, ip_address, user_agent)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
-      `, [operatorId, operatorName, operatorRole, companyId, category, description, oldVals ? JSON.stringify(oldVals) : null, newVals ? JSON.stringify(newVals) : null, ip, ua]);
-    } catch (e) {
-      console.warn('Audit log write error:', e.message);
-    }
+    await writeAuditLog(pgPool, req, {
+      category,
+      description,
+      oldValues: oldVals,
+      newValues: newVals,
+      companyId,
+    });
   }
 
   // ==========================================
@@ -3248,8 +3240,8 @@ function createMultiCompanyRouter(pgPool) {
         return res.status(400).json({ success: false, error: 'Invalid company_id' });
       }
 
-      const parsedLimit = parseInt(String(req.query.limit ?? '100'), 10);
-      const limit = Number.isSafeInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 1000) : 100;
+      const parsedLimit = parseInt(String(req.query.limit ?? '500'), 10);
+      const limit = Number.isSafeInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 1000) : 500;
 
       const logs = hasCompanyFilter
         ? await pgPool.query(

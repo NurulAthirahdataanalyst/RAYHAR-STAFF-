@@ -2782,7 +2782,12 @@ function getNormalizedDeptSql(columnExpr = "p.department") {
 
 // Mount Multi-Company and IAM Routes
 const { createMultiCompanyRouter } = require('./routes/multiCompanyRoutes');
+const { logAudit: writeAuditLog, resolveCompanyIdForUser } = require('./services/auditLogService');
 app.use('/api', createMultiCompanyRouter(pgPool));
+
+async function recordSystemAudit(req, opts) {
+  return writeAuditLog(pgPool, req, opts);
+}
 
 // Helper: replace ? placeholders with $1, $2, ... for PostgreSQL and expand array params for IN (?)
 // Then bind any company-scope tokens as real parameters (see bindCompanyIdParams).
@@ -5198,6 +5203,23 @@ app.post(["/api/signup", "/api/employees"], async (req, res) => {
       action: `Onboarded new staff: ${full_name} (${role || 'employee'})`
     });
 
+    await recordSystemAudit(req, {
+      category: 'PERSONNEL_CREATE',
+      description: `Created new staff ${full_name} (${userId}) — Role: ${resolvedRoleName}, Branch: ${branch}${department ? `, Dept: ${department}` : ''}`,
+      newValues: {
+        user_id: userId,
+        full_name,
+        email,
+        role: resolvedRoleName,
+        branch,
+        department: department || null,
+        status: status || 'Active',
+        join_date: safeJoinDate || null,
+        company_id: signupCompanyId,
+      },
+      companyId: signupCompanyId,
+    });
+
     return res.status(201).json({
       success: true,
       message: "User signed up successfully",
@@ -5534,6 +5556,23 @@ app.post("/api/profiles/:userId/leave-adjustments", async (req, res) => {
       [userId, leaveType, roundedAdj, reason, approvedBy || 'Admin', targetYear]
     );
 
+    const [adjEmpRows] = await pool.query("SELECT full_name FROM profiles WHERE user_id = ? LIMIT 1", [userId]).catch(() => [[]]);
+    const adjEmpName = adjEmpRows?.[0]?.full_name || userId;
+    const adjCompId = await resolveCompanyIdForUser(pgPool, userId, req.companyId);
+    await recordSystemAudit(req, {
+      category: 'PERSONNEL_ENTITLEMENT_ADJUST',
+      description: `Adjusted ${leaveType} by ${roundedAdj > 0 ? '+' : ''}${roundedAdj} day(s) for ${adjEmpName} (${userId}) [${targetYear}]${reason ? ` — Reason: ${reason}` : ''}`,
+      newValues: {
+        user_id: userId,
+        full_name: adjEmpName,
+        leave_type: leaveType,
+        adjustment_days: roundedAdj,
+        year: targetYear,
+        reason: reason || null,
+      },
+      companyId: adjCompId,
+    });
+
     res.json({ message: "Leave adjustment applied successfully", year: targetYear });
   } catch (error) {
     console.error("Error applying leave adjustment:", error);
@@ -5721,6 +5760,12 @@ app.get("/api/replacement-leaves", async (req, res) => {
 app.post("/api/replacement-leaves/validate", async (req, res) => {
   try {
     const summary = await validateReplacementLeaves();
+    await recordSystemAudit(req, {
+      category: 'APPROVAL_REPLACEMENT_LEAVE',
+      description: `Validated replacement leaves: ${summary.processed} processed (${summary.passed} passed, ${summary.failed} failed)`,
+      newValues: summary,
+      companyId: req.companyId || 1,
+    });
     res.json({
       success: true,
       message: "Validation triggered successfully",
@@ -9699,6 +9744,41 @@ app.patch("/api/leave-requests/:leaveId/status", async (req, res) => {
             sendPush: true,
           });
         }
+        // Record immutable audit trail entry for leave approval/rejection/step progression
+        const auditCategory = nextStatus === "Approved"
+          ? "APPROVAL_LEAVE_APPROVED"
+          : nextStatus === "Rejected"
+            ? "APPROVAL_LEAVE_REJECTED"
+            : "APPROVAL_LEAVE_STEP";
+        const auditVerb = nextStatus === "Approved"
+          ? "Approved"
+          : nextStatus === "Rejected"
+            ? "Rejected"
+            : "Approved step & forwarded";
+        const auditRemarks = remarks || approver_note || "";
+        const startIso = leaveData.start_date ? String(leaveData.start_date).slice(0, 10) : "";
+        const endIso = leaveData.end_date ? String(leaveData.end_date).slice(0, 10) : "";
+        const dateRange = startIso && endIso && startIso !== endIso ? `${startIso} to ${endIso}` : startIso;
+        const leaveCompId = empCompId || await resolveCompanyIdForUser(pgPool, leaveData.user_id, req.companyId);
+
+        await recordSystemAudit(req, {
+          category: auditCategory,
+          description: `${auditVerb} ${leaveData.leave_type} (${leaveData.days}d${dateRange ? `, ${dateRange}` : ""}) for ${leaveData.employee_name || leaveData.user_id} (${leaveData.user_id}) — Status: ${nextStatus}${auditRemarks ? ` — Remarks: ${auditRemarks}` : ""}`,
+          oldValues: { status: currentStatus },
+          newValues: {
+            leave_id: leaveId,
+            employee_id: leaveData.user_id,
+            employee_name: leaveData.employee_name,
+            leave_type: leaveData.leave_type,
+            days: leaveData.days,
+            start_date: startIso || null,
+            end_date: endIso || null,
+            status: nextStatus,
+            approver_role: approver_role || null,
+            remarks: auditRemarks || null,
+          },
+          companyId: leaveCompId,
+        });
       }
     } catch (mailErr) {
       console.error("Error sending status change email:", mailErr);
@@ -9818,6 +9898,22 @@ app.post("/api/leave-requests/:id/verify-half-day", async (req, res) => {
       leaveId,
       userId: leaveRow.user_id,
       halfDayTrackingStatus: "Leave Verified",
+    });
+
+    const halfDayCompId = await resolveCompanyIdForUser(pgPool, leaveRow.user_id, req.companyId);
+    await recordSystemAudit(req, {
+      category: 'APPROVAL_HALF_DAY_VERIFY',
+      description: `Verified half-day leave #${leaveId} for ${leaveRow.full_name || leaveRow.user_id} (${leaveRow.user_id})${targetLeaveDate ? ` on ${targetLeaveDate}` : ''}${notes ? ` — Notes: ${notes}` : ''}`,
+      newValues: {
+        leave_id: leaveId,
+        employee_id: leaveRow.user_id,
+        employee_name: leaveRow.full_name,
+        leave_date: targetLeaveDate || null,
+        tracking_status: 'Leave Verified',
+        notes: notes || null,
+      },
+      companyId: halfDayCompId,
+      operator: { id: actorId, name: actorName, role: actorRole || undefined },
     });
 
     res.json({ success: true, half_day_tracking: updatedRows || [] });
@@ -10758,6 +10854,25 @@ app.patch("/api/attendances/:id/adjust", async (req, res) => {
       sendPush: true,
     });
 
+    const [attEmpRows] = await pool.query("SELECT full_name FROM profiles WHERE user_id = ? LIMIT 1", [att.user_id]).catch(() => [[]]);
+    const attEmpName = attEmpRows?.[0]?.full_name || att.user_id;
+    const attCompId = att.company_id || await resolveCompanyIdForUser(pgPool, att.user_id, req.companyId);
+    await recordSystemAudit(req, {
+      category: 'APPROVAL_ATTENDANCE_ADJUST',
+      description: `Adjusted attendance #${id} (${attDate}) for ${attEmpName} (${att.user_id})${remarks ? ` — Remarks: ${remarks}` : ''}`,
+      oldValues: { clock_in: att.clock_in, clock_out: att.clock_out, attendance_type: att.attendance_type },
+      newValues: {
+        attendance_id: id,
+        employee_id: att.user_id,
+        employee_name: attEmpName,
+        clock_in: clock_in || att.clock_in,
+        clock_out: clock_out || att.clock_out,
+        attendance_type: attendance_type || att.attendance_type,
+        remarks: remarks || null,
+      },
+      companyId: attCompId,
+    });
+
     res.json({ success: true, message: "Attendance record updated and employee notified" });
   } catch (err) {
     console.error("Adjust Attendance Error:", err);
@@ -10917,6 +11032,13 @@ app.put("/api/employees/:userId/personal-info", async (req, res) => {
 
     setParams.push(userId);
 
+    const [prevEmpRows] = await pool.query(
+      `SELECT full_name, ic_number, phone, gender, dob, join_date, branch, department, status, attendance_exempt
+       FROM profiles WHERE LOWER(user_id) = LOWER(?) LIMIT 1`,
+      [userId]
+    ).catch(() => [[]]);
+    const prevEmp = prevEmpRows?.[0] || null;
+
     await pool.query(
       `UPDATE profiles
        SET ${setClauses.join(", ")}
@@ -11007,10 +11129,37 @@ app.put("/api/employees/:userId/personal-info", async (req, res) => {
       });
     }
 
+    const updatedEmp = updatedRows?.[0] || null;
+    const updEmpName = updatedEmp?.full_name || full_name || userId;
+    const updCompId = await resolveCompanyIdForUser(pgPool, updatedEmp?.user_id || userId, req.companyId);
+    const updatedFields = {};
+    if (full_name) updatedFields.full_name = full_name;
+    if (hasField("ic_number")) updatedFields.ic_number = ic_number || null;
+    if (hasField("phone")) updatedFields.phone = phone || null;
+    if (hasField("gender")) updatedFields.gender = gender || null;
+    if (hasField("dob")) updatedFields.dob = dob;
+    if (hasField("join_date")) updatedFields.join_date = join_date;
+    if (branch) updatedFields.branch = branch;
+    if (hasField("department")) updatedFields.department = department || null;
+    if (status) updatedFields.status = status;
+    if (hasField("attendance_exempt")) updatedFields.attendance_exempt = Boolean(body.attendance_exempt);
+    if (annualLeaveDays !== null) updatedFields.annual_leave_days = annualLeaveDays;
+    if (medicalLeaveDays !== null) updatedFields.medical_leave_days = medicalLeaveDays;
+    if (replacementLeaveDays !== null) updatedFields.replacement_leave_days = replacementLeaveDays;
+    if (unpaidLeaveDays !== null) updatedFields.unpaid_leave_days = unpaidLeaveDays;
+
+    await recordSystemAudit(req, {
+      category: 'PERSONNEL_UPDATE',
+      description: `Updated personal profile for ${updEmpName} (${updatedEmp?.user_id || userId})`,
+      oldValues: prevEmp,
+      newValues: { user_id: updatedEmp?.user_id || userId, ...updatedFields },
+      companyId: updCompId,
+    });
+
     res.json({
       success: true,
       message: "Personal information updated successfully",
-      employee: updatedRows?.[0] || null,
+      employee: updatedEmp,
     });
   } catch (err) {
     console.error("Update personal info error:", err);
@@ -11811,6 +11960,12 @@ app.post("/api/employees/status", async (req, res) => {
   }
 
   try {
+    const [beforeStatusRows] = await pool.query(
+      "SELECT full_name, status FROM profiles WHERE user_id = ? LIMIT 1",
+      [user_id]
+    ).catch(() => [[]]);
+    const previousStatus = beforeStatusRows?.[0]?.status || 'Unknown';
+
     await pool.query(
       "UPDATE profiles SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?",
       [status, user_id]
@@ -11888,6 +12043,15 @@ app.post("/api/employees/status", async (req, res) => {
       [user_id, 'HR', status === 'Inactive' ? 'inactivated staff' : 'changed staff status', targetName, `Status changed to ${status}`, 'system']
     );
 
+    const statusCompId = await resolveCompanyIdForUser(pgPool, user_id, req.companyId);
+    await recordSystemAudit(req, {
+      category: 'PERSONNEL_STATUS_CHANGE',
+      description: `Changed staff status for ${targetName} (${user_id}) from ${previousStatus} to ${status}`,
+      oldValues: { status: previousStatus },
+      newValues: { user_id, full_name: targetName, status },
+      companyId: statusCompId,
+    });
+
     res.json({ success: true, message: `Employee status updated to ${status} successfully.` });
     broadcastPresenceUpdate({ type: 'employee-status-change', userId: user_id, status });
   } catch (err) {
@@ -11929,6 +12093,8 @@ app.patch("/api/employees/:userId/role", async (req, res) => {
     }
 
     const canonicalRoleName = roleRow.name;
+    const [prevRoleRows] = await pool.query("SELECT role FROM profiles WHERE user_id = ? LIMIT 1", [userId]).catch(() => [[]]);
+    const previousRole = prevRoleRows?.[0]?.role || null;
 
     await pool.query(
       `UPDATE profiles SET role_id = ?, role = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?`,
@@ -11975,6 +12141,15 @@ app.patch("/api/employees/:userId/role", async (req, res) => {
       `INSERT INTO activity_logs (user_id, actor, action, target, context, type) VALUES ($1, $2, $3, $4, $5, $6)`,
       [userId, operatorName, 'role change', empName, `Assigned role '${roleRow.name}'`, 'system']
     );
+
+    const roleCompId = await resolveCompanyIdForUser(pgPool, userId, req.companyId);
+    await recordSystemAudit(req, {
+      category: 'PERSONNEL_ROLE_CHANGE',
+      description: `Updated role for ${empName} (${userId}) from ${previousRole || 'Unassigned'} to ${roleRow.name}`,
+      oldValues: previousRole ? { role: previousRole } : null,
+      newValues: { user_id: userId, full_name: empName, role: roleRow.name, role_id: roleRow.id },
+      companyId: roleCompId,
+    });
 
     broadcastPresenceUpdate({
       type: "config-change",
@@ -12059,6 +12234,24 @@ app.post("/api/departments/hod-transfer", async (req, res) => {
     );
 
     await connection.commit();
+
+    const [hodNames] = await pool.query(
+      "SELECT user_id, full_name FROM profiles WHERE user_id IN (?, ?)",
+      [newHodUserId, previousHodId || '__NONE__']
+    ).catch(() => [[]]);
+    const newHodName = hodNames?.find((r) => r.user_id === newHodUserId)?.full_name || newHodUserId;
+    const prevHodName = previousHodId
+      ? (hodNames?.find((r) => r.user_id === previousHodId)?.full_name || previousHodId)
+      : 'None';
+    const hodCompId = await resolveCompanyIdForUser(pgPool, newHodUserId, req.companyId);
+    await recordSystemAudit(req, {
+      category: 'PERSONNEL_HOD_TRANSFER',
+      description: `Transferred Head of Department for ${departmentName} (${branch || 'HQ'}) from ${prevHodName} to ${newHodName} (${newHodUserId})`,
+      oldValues: previousHodId ? { hod_user_id: previousHodId, hod_name: prevHodName } : null,
+      newValues: { department: departmentName, branch: branch || 'HQ', hod_user_id: newHodUserId, hod_name: newHodName },
+      companyId: hodCompId,
+    });
+
     res.json({ success: true, message: "HOD transferred successfully" });
   } catch (err) {
     await connection.rollback();
@@ -13877,6 +14070,25 @@ app.post("/api/attendance/:attendanceId/review", async (req, res) => {
         }).catch(() => {});
       }
     }
+
+    const [revEmpRows] = await pool.query("SELECT full_name FROM profiles WHERE user_id = ? LIMIT 1", [att.user_id]).catch(() => [[]]);
+    const revEmpName = revEmpRows?.[0]?.full_name || att.user_id;
+    const revCompId = att.company_id || await resolveCompanyIdForUser(pgPool, att.user_id, req.companyId);
+    await recordSystemAudit(req, {
+      category: decision === 'approve' ? 'APPROVAL_ATTENDANCE_APPROVED' : 'APPROVAL_ATTENDANCE_REJECTED',
+      description: `${decision === 'approve' ? 'Approved' : 'Rejected'} attendance verification #${attendanceId} for ${revEmpName} (${att.user_id})${remarks ? ` — Remarks: ${remarks}` : ''}`,
+      oldValues: { verification_status: att.verification_status },
+      newValues: {
+        attendance_id: attendanceId,
+        employee_id: att.user_id,
+        employee_name: revEmpName,
+        verification_status: newStatus,
+        remarks: remarks || null,
+      },
+      companyId: revCompId,
+      operator: { id: reviewerId, name: reviewerName, role: reviewerRole || undefined },
+    });
+
     res.json({ success: true, record: updated });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
@@ -13977,6 +14189,25 @@ app.post("/api/attendance/:attendanceId/override", async (req, res) => {
         }).catch(() => {});
       }
     }
+
+    const [ovrEmpRows] = await pool.query("SELECT full_name FROM profiles WHERE user_id = ? LIMIT 1", [att.user_id]).catch(() => [[]]);
+    const ovrEmpName = ovrEmpRows?.[0]?.full_name || att.user_id;
+    const ovrCompId = att.company_id || await resolveCompanyIdForUser(pgPool, att.user_id, req.companyId);
+    await recordSystemAudit(req, {
+      category: 'APPROVAL_ATTENDANCE_OVERRIDE',
+      description: `Overrode expired attendance #${attendanceId} for ${ovrEmpName} (${att.user_id}) to Present (Override) — Reason: ${overrideReason}`,
+      oldValues: { verification_status: att.verification_status },
+      newValues: {
+        attendance_id: attendanceId,
+        employee_id: att.user_id,
+        employee_name: ovrEmpName,
+        verification_status: 'Overridden',
+        override_reason: overrideReason,
+      },
+      companyId: ovrCompId,
+      operator: { id: overrideBy, name: overrideByName, role: overrideRole || undefined },
+    });
+
     res.json({ success: true, record: updated });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
@@ -19289,6 +19520,16 @@ app.post("/api/hr/maternity-leave", async (req, res) => {
       broadcastPresenceUpdate({ type: "refresh" });
     }
 
+    const [matEmpRows] = await pool.query("SELECT full_name FROM profiles WHERE user_id = ? LIMIT 1", [user_id]).catch(() => [[]]);
+    const matEmpName = matEmpRows?.[0]?.full_name || user_id;
+    const matCompId = await resolveCompanyIdForUser(pgPool, user_id, req.companyId);
+    await recordSystemAudit(req, {
+      category: 'PERSONNEL_ENTITLEMENT_ADJUST',
+      description: `Allocated Maternity Leave (${days} days, ${start_date} to ${end_date}) for ${matEmpName} (${user_id})`,
+      newValues: { user_id, full_name: matEmpName, leave_id: leaveId, leave_type: 'Maternity Leave', days, start_date, end_date, edd: edd || null },
+      companyId: matCompId,
+    });
+
     return res.status(201).json({
       success: true,
       leave_id: leaveId,
@@ -21171,6 +21412,30 @@ app.post('/api/outstation', async (req, res) => {
     } catch (e) {
       console.error('Error broadcasting outstation create:', e);
     }
+    const staffNames = inserted.map((r) => `${r.full_name || r.user_id} (${r.user_id})`).join(', ');
+    const outCompId = inserted[0]?.user_id
+      ? await resolveCompanyIdForUser(pgPool, inserted[0].user_id, req.companyId)
+      : (req.companyId || 1);
+    await recordSystemAudit(req, {
+      category: 'APPROVAL_OUTSTATION_ASSIGN',
+      description: `Assigned outstation to ${destination} (${start_date} to ${end_date}) for ${staffNames}${purpose ? ` — Purpose: ${purpose}` : ''}`,
+      newValues: {
+        destination,
+        start_date,
+        end_date,
+        total_days: total_days || null,
+        purpose: purpose || null,
+        staff_count: inserted.length,
+        employees: inserted.map((r) => ({ user_id: r.user_id, full_name: r.full_name })),
+      },
+      companyId: outCompId,
+      operator: {
+        id: assigned_by || undefined,
+        name: assigned_by_name || undefined,
+        role: assigned_by_role || undefined,
+      },
+    });
+
     res.json({ success: true, assignments: inserted, message: `${inserted.length} outstation assignment(s) created` });
   } catch (err) {
     console.error('POST /api/outstation error:', err);
@@ -21243,6 +21508,25 @@ app.put('/api/outstation/:id', async (req, res) => {
     try {
       broadcastPresenceUpdate({ type: 'outstation', action: 'updated', id: rows[0].id || rows[0].assignment_id });
     } catch (e) { console.error('Error broadcasting outstation update:', e); }
+
+    const updOutRow = rows[0];
+    const updOutCompId = await resolveCompanyIdForUser(pgPool, updOutRow.user_id, req.companyId);
+    await recordSystemAudit(req, {
+      category: 'APPROVAL_OUTSTATION_UPDATE',
+      description: `Updated outstation #${id} (${updOutRow.destination}, ${String(updOutRow.start_date || '').slice(0, 10)} to ${String(updOutRow.end_date || '').slice(0, 10)}) for ${updOutRow.full_name || updOutRow.user_id} (${updOutRow.user_id})`,
+      oldValues: { status: checkRows[0].status },
+      newValues: {
+        id,
+        employee_id: updOutRow.user_id,
+        employee_name: updOutRow.full_name,
+        destination: updOutRow.destination,
+        start_date: updOutRow.start_date,
+        end_date: updOutRow.end_date,
+        status: updOutRow.status,
+      },
+      companyId: updOutCompId,
+    });
+
     res.json({ success: true, assignment: rows[0] });
   } catch (err) {
     console.error('PUT /api/outstation/:id error:', err);
@@ -21288,6 +21572,21 @@ app.put('/api/outstation/:id/cancel', async (req, res) => {
     }
 
     try { broadcastPresenceUpdate({ type: 'outstation', action: 'cancelled', id: rows[0].id || rows[0].assignment_id }); } catch (e) { console.error('Error broadcasting outstation cancel:', e); }
+
+    const cancelOutCompId = await resolveCompanyIdForUser(pgPool, cancelledAssignment.user_id, req.companyId);
+    await recordSystemAudit(req, {
+      category: 'APPROVAL_OUTSTATION_CANCEL',
+      description: `Cancelled outstation #${id} (${cancelledAssignment.destination}) for ${cancelledAssignment.full_name || cancelledAssignment.user_id} (${cancelledAssignment.user_id})`,
+      newValues: {
+        id,
+        employee_id: cancelledAssignment.user_id,
+        employee_name: cancelledAssignment.full_name,
+        destination: cancelledAssignment.destination,
+        status: 'Cancelled',
+      },
+      companyId: cancelOutCompId,
+    });
+
     res.json({ success: true, assignment: rows[0] });
   } catch (err) {
     console.error('PUT /api/outstation/:id/cancel error:', err);
