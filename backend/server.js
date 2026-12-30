@@ -20114,6 +20114,13 @@ app.get("/api/reports/generator", async (req, res) => {
       
       res.json({ success: true, data: rows });
     } else if (type === 'personnel') {
+      if (resolvedScope !== 'Parent Group Data') {
+        return res.status(403).json({
+          success: false,
+          error: 'Personnel Information report is restricted to Parent Group Data scope.',
+        });
+      }
+
       let persFilters = [];
       let persParams = [];
 
@@ -20196,12 +20203,12 @@ app.get("/api/reports/generator", async (req, res) => {
         ? `COALESCE(
             (SELECT r2.name FROM company_user_roles cur2 JOIN roles r2 ON r2.id = cur2.role_id WHERE cur2.user_id = p.user_id AND cur2.company_id = ? AND cur2.status = 'active' ORDER BY cur2.is_default DESC LIMIT 1),
             r.name,
-            (SELECT ur.role FROM user_roles ur WHERE ur.user_id = p.user_id LIMIT 1),
+            (SELECT ur.role FROM user_role ur WHERE ur.user_id = p.user_id ORDER BY ur.id DESC LIMIT 1),
             'Employee'
           )`
         : `COALESCE(
             r.name,
-            (SELECT ur.role FROM user_roles ur WHERE ur.user_id = p.user_id LIMIT 1),
+            (SELECT ur.role FROM user_role ur WHERE ur.user_id = p.user_id ORDER BY ur.id DESC LIMIT 1),
             'Employee'
           )`;
       if (singleCompanyId) selectParams.push(singleCompanyId);

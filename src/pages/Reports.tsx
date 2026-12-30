@@ -173,6 +173,12 @@ export default function Reports() {
     }
   }, [filteredBranches, generatorBranch]);
 
+  useEffect(() => {
+    if (!isParentGroup && generatorType === "personnel") {
+      setGeneratorType("trends");
+    }
+  }, [isParentGroup, generatorType]);
+
   // Sync scope-based default branch and department
   useEffect(() => {
     if (isOwnDataOnly) {
@@ -755,26 +761,28 @@ export default function Reports() {
                       <span className="text-[10px] font-medium leading-normal text-foreground dark:text-slate-300">Corporate holidays and organization-wide leave schedule</span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setGeneratorType("personnel")}
-                      className={`p-4 rounded-xl border-2 text-left flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:col-span-2 ${
-                        generatorType === "personnel"
-                          ? "border-[#942392] dark:border-fuchsia-500 bg-[#942392]/5 dark:bg-[#942392]/20 text-foreground"
-                          : "border-border/40 dark:border-slate-800 bg-white/40 dark:bg-card/20 text-foreground hover:bg-muted/40 hover:text-foreground"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                          generatorType === "personnel" ? "bg-[#942392]/15 dark:bg-[#942392]/30 text-[#942392] dark:text-fuchsia-300" : "bg-muted dark:bg-slate-800 text-foreground"
-                        }`}>
-                          <Users className="w-5 h-5" />
+                    {isParentGroup && (
+                      <button
+                        type="button"
+                        onClick={() => setGeneratorType("personnel")}
+                        className={`p-4 rounded-xl border-2 text-left flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:col-span-2 ${
+                          generatorType === "personnel"
+                            ? "border-[#942392] dark:border-fuchsia-500 bg-[#942392]/5 dark:bg-[#942392]/20 text-foreground"
+                            : "border-border/40 dark:border-slate-800 bg-white/40 dark:bg-card/20 text-foreground hover:bg-muted/40 hover:text-foreground"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                            generatorType === "personnel" ? "bg-[#942392]/15 dark:bg-[#942392]/30 text-[#942392] dark:text-fuchsia-300" : "bg-muted dark:bg-slate-800 text-foreground"
+                          }`}>
+                            <Users className="w-5 h-5" />
+                          </div>
+                          <span className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">Personnel Information</span>
                         </div>
-                        <span className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">Personnel Information</span>
-                      </div>
-                      <hr className="border-border/50 dark:border-slate-800 my-2.5 w-full" />
-                      <span className="text-[10px] font-medium leading-normal text-foreground dark:text-slate-300">Full staff directory, contact details, MyKad, roles, and joining dates</span>
-                    </button>
+                        <hr className="border-border/50 dark:border-slate-800 my-2.5 w-full" />
+                        <span className="text-[10px] font-medium leading-normal text-foreground dark:text-slate-300">Full staff directory, contact details, MyKad, roles, and joining dates</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
