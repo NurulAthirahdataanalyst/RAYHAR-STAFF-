@@ -170,6 +170,8 @@ describe('Tab1_SystemConfig UI filtering and empty state', () => {
 
     const buttons = Array.from(container.querySelectorAll('button'));
     expect(buttons.some((b) => /Staff & Transfers/i.test(b.textContent || ''))).toBe(false);
+    expect(buttons.some((b) => /IAM Roles/i.test(b.textContent || ''))).toBe(false);
+    expect(buttons.some((b) => /^Roles$/i.test((b.textContent || '').trim()))).toBe(true);
 
     const personnelBtn = buttons.find((b) => /^Personnel$/i.test((b.textContent || '').trim()));
     const approvalsBtn = buttons.find((b) => /^Approvals$/i.test((b.textContent || '').trim()));

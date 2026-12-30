@@ -17,7 +17,7 @@ export const SYSTEM_ACTIVITY_FILTERS = [
   { id: 'branch', label: 'Branches' },
   { id: 'personnel', label: 'Personnel' },
   { id: 'approvals', label: 'Approvals' },
-  { id: 'role', label: 'IAM Roles' },
+  { id: 'role', label: 'Roles' },
 ] as const;
 
 export type SystemActivityFilterId = (typeof SYSTEM_ACTIVITY_FILTERS)[number]['id'];
