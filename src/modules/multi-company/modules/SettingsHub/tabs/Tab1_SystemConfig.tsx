@@ -78,7 +78,7 @@ export function getCategoryBadgeClass(category: string): string {
 export const Tab1_SystemConfig: React.FC = () => {
   const { companies, activeCompany } = useCompany();
   const [selectedCompanyFilter, setSelectedCompanyFilter] = useState<string>('all');
-  const [selectedMonth, setSelectedMonth] = useState<string>('');
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => `${new Date().getFullYear()}-all`);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
@@ -184,25 +184,12 @@ export const Tab1_SystemConfig: React.FC = () => {
           </Select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5">
-            <MonthPicker
-              monthYear={selectedMonth}
-              onSelectMonthYear={setSelectedMonth}
-              className="h-9 min-w-[155px] rounded-xl bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 shadow-xs"
-            />
-            {selectedMonth && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setSelectedMonth('')}
-                className="text-[11px] font-bold text-[#942392] hover:bg-[#942392]/10 h-9 px-2.5 rounded-xl cursor-pointer"
-              >
-                All Months
-              </Button>
-            )}
-          </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <MonthPicker
+            monthYear={selectedMonth}
+            onSelectMonthYear={setSelectedMonth}
+            className="h-9 min-w-[145px] rounded-xl bg-background dark:bg-neutral-900 border-border dark:border-neutral-800 shadow-xs"
+          />
           <Button
             type="button"
             variant="outline"
@@ -211,7 +198,7 @@ export const Tab1_SystemConfig: React.FC = () => {
               void fetchLogs();
               toast.success('Activity records refreshed');
             }}
-            className="text-xs font-bold border-border hover:bg-muted h-9 px-4 rounded-xl cursor-pointer"
+            className="text-xs font-bold border-border hover:bg-muted h-9 px-4 rounded-xl cursor-pointer whitespace-nowrap"
           >
             Refresh Logs
           </Button>

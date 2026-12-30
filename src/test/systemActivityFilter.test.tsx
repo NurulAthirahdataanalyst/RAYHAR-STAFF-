@@ -164,7 +164,7 @@ describe('Tab1_SystemConfig UI filtering and empty state', () => {
       await Promise.resolve();
     });
 
-    expect(mockGetAuditLogs).toHaveBeenCalledWith('all', 500, undefined);
+    expect(mockGetAuditLogs).toHaveBeenCalledWith('all', 500, `${new Date().getFullYear()}-all`);
     expect(container.textContent).toContain('Created new staff Ahmad Ali');
     expect(container.textContent).toContain('Approved Annual Leave');
 
@@ -206,7 +206,7 @@ describe('Tab1_SystemConfig UI filtering and empty state', () => {
     expect(container.textContent).not.toContain('RayRent');
   });
 
-  it('filters by selected month and full year via the custom MonthPicker and resets with All Months', async () => {
+  it('defaults to current year in MonthPicker with no extra All Months button and switches between month and year', async () => {
     mockGetAuditLogs.mockResolvedValue(sampleLogs);
     const currentYear = new Date().getFullYear();
 
@@ -217,9 +217,16 @@ describe('Tab1_SystemConfig UI filtering and empty state', () => {
       await Promise.resolve();
     });
 
-    // Trigger button should show "All Months" by default
+    // No extra "All Months" button
+    expect(
+      Array.from(container.querySelectorAll('button')).some((b) =>
+        /All Months/i.test((b.textContent || '').trim())
+      )
+    ).toBe(false);
+
+    // Trigger button should show current year by default (e.g. "2026")
     const pickerTrigger = Array.from(container.querySelectorAll('button')).find((b) =>
-      /^All Months$/i.test((b.textContent || '').trim())
+      (b.textContent || '').trim() === String(currentYear)
     );
     expect(pickerTrigger).toBeTruthy();
 
@@ -255,19 +262,5 @@ describe('Tab1_SystemConfig UI filtering and empty state', () => {
     });
 
     expect(mockGetAuditLogs).toHaveBeenLastCalledWith('all', 500, `${currentYear}-all`);
-
-    // Click All Months reset button beside MonthPicker
-    const allMonthsBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      /^All Months$/i.test((b.textContent || '').trim())
-    );
-    expect(allMonthsBtn).toBeTruthy();
-    await act(async () => {
-      allMonthsBtn!.click();
-    });
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    expect(mockGetAuditLogs).toHaveBeenLastCalledWith('all', 500, undefined);
   });
 });
