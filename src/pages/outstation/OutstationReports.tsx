@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useRole } from "@/contexts/RoleContext";
+import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
+import { printOutstationAssignmentDetail } from "@/utils/outstationPrintTemplate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -104,6 +106,7 @@ function toProperCase(str: string): string {
 
 export default function OutstationReports() {
   const { role, userBranch, userDepartment, userId, userName, scopeType, loading: roleLoading } = useRole();
+  const { activeCompany } = useCompany();
 
   const effectiveScope = useMemo(() => {
     const norm = (role || "").toLowerCase().trim();
@@ -880,10 +883,25 @@ export default function OutstationReports() {
               {/* Footer (Fixed) */}
               <div className="px-6 pb-5 flex justify-end gap-2">
                 <Button variant="outline" onClick={() => {
-                      const originalTitle = document.title;
-                      document.title = 'Outstation_Form';
-                      window.print();
-                      setTimeout(() => { document.title = originalTitle; }, 500);
+                      if (!viewFormEvent) return;
+                      const first = viewFormEvent.assignments[0];
+                      printOutstationAssignmentDetail({
+                        companyName: activeCompany?.name,
+                        eventName: viewFormEvent.eventName,
+                        destination: viewFormEvent.destination,
+                        status: viewFormEvent.status,
+                        startDate: viewFormEvent.startDate,
+                        endDate: viewFormEvent.endDate,
+                        totalDays: viewFormEvent.totalDays,
+                        purpose: first?.purpose,
+                        assignedByName: first?.assigned_by_name,
+                        staff: viewFormEvent.assignments.map((a) => ({
+                          full_name: a.full_name,
+                          department: a.department,
+                          branch: a.branch,
+                          status: a.status,
+                        })),
+                      });
                     }} className="rounded-xl font-black text-[11px] border-purple-200 text-purple-700 hover:bg-purple-50">
                     Export to PDF
                 </Button>

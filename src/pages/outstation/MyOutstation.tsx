@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useRole } from "@/contexts/RoleContext";
+import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
+import { printOutstationAssignmentDetail } from "@/utils/outstationPrintTemplate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -70,6 +72,7 @@ const formatShortDate = (dString: string) => {
 
 export default function MyOutstation() {
   const { userId, loading: roleLoading } = useRole();
+  const { activeCompany } = useCompany();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -483,10 +486,34 @@ export default function MyOutstation() {
               {/* Footer (Fixed) */}
               <div className="px-6 pb-5 flex justify-end">
                 <Button variant="outline" onClick={() => {
-                      const originalTitle = document.title;
-                      document.title = 'Outstation_Form';
-                      window.print();
-                      setTimeout(() => { document.title = originalTitle; }, 500);
+                      if (!viewFormAssignment) return;
+                      printOutstationAssignmentDetail({
+                        companyName: activeCompany?.name,
+                        eventName:
+                          viewFormAssignment.project ||
+                          viewFormAssignment.meeting_title ||
+                          viewFormAssignment.purpose ||
+                          (viewFormAssignment.destination ? `Trip to ${viewFormAssignment.destination}` : "Outstation Trip"),
+                        destination: viewFormAssignment.destination || "—",
+                        status: viewFormAssignment.status || "Active",
+                        startDate: viewFormAssignment.start_date,
+                        endDate: viewFormAssignment.end_date,
+                        totalDays:
+                          viewFormAssignment.total_days ||
+                          diffDays(viewFormAssignment.start_date, viewFormAssignment.end_date),
+                        purpose: viewFormAssignment.purpose,
+                        clientCompany: viewFormAssignment.client_company,
+                        assignedByName: viewFormAssignment.assigned_by_name,
+                        staff: [
+                          {
+                            full_name: viewFormAssignment.full_name || "—",
+                            department: viewFormAssignment.department,
+                            branch: viewFormAssignment.branch,
+                            user_id: viewFormAssignment.user_id,
+                            status: viewFormAssignment.status,
+                          },
+                        ],
+                      });
                     }} className="rounded-xl font-black text-[11px] border-purple-200 text-purple-700 hover:bg-purple-50">
                     Export to PDF
                 </Button>

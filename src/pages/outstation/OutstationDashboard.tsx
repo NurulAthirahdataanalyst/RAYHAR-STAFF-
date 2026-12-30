@@ -1,4 +1,5 @@
-import { writePrintDocument } from '@/utils/security';
+import { printOutstationAssignmentDetail } from '@/utils/outstationPrintTemplate';
+import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
@@ -80,6 +81,7 @@ try {
 
 export default function OutstationDashboard() {
   const { role, userBranch, userDepartment, loading: roleLoading } = useRole();
+  const { activeCompany } = useCompany();
   const navigate = useNavigate();
   
   // Cache-first initialization to prevent any repeated skeleton shimmer
@@ -816,66 +818,25 @@ export default function OutstationDashboard() {
                                     {/* Footer (Fixed) */}
                                     <div className="px-6 pb-5 flex justify-end">
                                       <Button variant="outline" onClick={() => {
-                                        const printWindow = window.open("", "_blank");
-                                        if (!printWindow) return;
-                                        const html = `
-                                          <html>
-                                            <head>
-                                              <title>Outstation Assignment - ${ g.project || g.purpose || "Trip" }</title>
-                                              <style>
-                                                body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
-                                                h1 { color: #942392; font-size: 24px; margin-bottom: 5px; }
-                                                h2 { font-size: 16px; margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
-                                                .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
-                                                .info-box { background: #f9f9f9; padding: 15px; border-radius: 8px; border: 1px solid #eee; }
-                                                .label { font-size: 10px; color: #666; font-weight: bold; text-transform: uppercase; margin-bottom: 5px; }
-                                                .value { font-size: 14px; font-weight: bold; }
-                                                table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-                                                th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; font-size: 12px; }
-                                                th { font-weight: bold; color: #666; text-transform: uppercase; font-size: 10px; }
-                                              </style>
-                                            </head>
-                                            <body>
-                                              <h1>${ g.project || g.purpose || "Outstation Trip" }</h1>
-                                              <p style="color: #666; margin-top: 0;">Outstation Assignment Details</p>
-                                              
-                                              <h2>Trip Information</h2>
-                                              <div class="info-grid">
-                                                <div class="info-box" style="grid-column: span 2;">
-                                                  <div class="label">Destination</div>
-                                                  <div class="value">${ g.destination }</div>
-                                                </div>
-                                                <div class="info-box">
-                                                  <div class="label">Status</div>
-                                                  <div class="value">${ g.employees[0]?.status || 'Active' }</div>
-                                                </div>
-                                                <div class="info-box">
-                                                  <div class="label">Total Days</div>
-                                                  <div class="value">${ g.employees[0]?.total_days || 0 } Days (${ formatShortDate(g.start_date) } - ${ formatShortDate(g.end_date) })</div>
-                                                </div>
-                                              </div>
-
-                                              <h2>Employees Assigned (${ g.employees.length })</h2>
-                                              <table>
-                                                <tr>
-                                                  <th>Name</th>
-                                                  <th>Employee ID</th>
-                                                </tr>
-                                                ${ g.employees.map((a: any) => `
-                                                  <tr>
-                                                    <td style="font-weight: bold;">${a.full_name}</td>
-                                                    <td>${a.user_id}</td>
-                                                  </tr>
-                                                `).join('') }
-                                              </table>
-                                              
-                                              <div style="margin-top: 40px; font-size: 10px; color: #999; text-align: center;">
-                                                Generated from Rayhar Employee Portal
-                                              </div>
-                                            </body>
-                                          </html>
-                                        `;
-                                        writePrintDocument(printWindow, html, { autoPrint: true, closeAfterPrint: true, delay: 250 });
+                                        printOutstationAssignmentDetail({
+                                          companyName: activeCompany?.name,
+                                          eventName: g.project || g.purpose || (g.destination ? `Trip to ${g.destination}` : "Outstation Trip"),
+                                          destination: g.destination || "—",
+                                          status: g.employees[0]?.status || "Active",
+                                          startDate: g.start_date,
+                                          endDate: g.end_date,
+                                          totalDays: g.employees[0]?.total_days || 0,
+                                          purpose: g.purpose || g.employees[0]?.purpose,
+                                          clientCompany: g.employees[0]?.client_company,
+                                          assignedByName: g.employees[0]?.assigned_by_name,
+                                          staff: g.employees.map((a: any) => ({
+                                            full_name: a.full_name,
+                                            department: a.department,
+                                            branch: a.branch,
+                                            user_id: a.user_id,
+                                            status: a.status,
+                                          })),
+                                        });
                                       }} className="rounded-xl font-black text-[11px] border-purple-200 text-purple-700 hover:bg-purple-50">
                                         Export to PDF
                                       </Button>
@@ -1102,66 +1063,25 @@ export default function OutstationDashboard() {
                                     {/* Footer (Fixed) */}
                                     <div className="px-6 pb-5 flex justify-end">
                                       <Button variant="outline" onClick={() => {
-                                        const printWindow = window.open("", "_blank");
-                                        if (!printWindow) return;
-                                        const html = `
-                                          <html>
-                                            <head>
-                                              <title>Outstation Assignment - ${ g.project || g.purpose || "Trip" }</title>
-                                              <style>
-                                                body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
-                                                h1 { color: #942392; font-size: 24px; margin-bottom: 5px; }
-                                                h2 { font-size: 16px; margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
-                                                .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
-                                                .info-box { background: #f9f9f9; padding: 15px; border-radius: 8px; border: 1px solid #eee; }
-                                                .label { font-size: 10px; color: #666; font-weight: bold; text-transform: uppercase; margin-bottom: 5px; }
-                                                .value { font-size: 14px; font-weight: bold; }
-                                                table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-                                                th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; font-size: 12px; }
-                                                th { font-weight: bold; color: #666; text-transform: uppercase; font-size: 10px; }
-                                              </style>
-                                            </head>
-                                            <body>
-                                              <h1>${ g.project || g.purpose || "Outstation Trip" }</h1>
-                                              <p style="color: #666; margin-top: 0;">Outstation Assignment Details</p>
-                                              
-                                              <h2>Trip Information</h2>
-                                              <div class="info-grid">
-                                                <div class="info-box" style="grid-column: span 2;">
-                                                  <div class="label">Destination</div>
-                                                  <div class="value">${ g.destination }</div>
-                                                </div>
-                                                <div class="info-box">
-                                                  <div class="label">Status</div>
-                                                  <div class="value">${ g.employees[0]?.status || 'Active' }</div>
-                                                </div>
-                                                <div class="info-box">
-                                                  <div class="label">Total Days</div>
-                                                  <div class="value">${ g.employees[0]?.total_days || 0 } Days (${ formatShortDate(g.start_date) } - ${ formatShortDate(g.end_date) })</div>
-                                                </div>
-                                              </div>
-
-                                              <h2>Employees Assigned (${ g.employees.length })</h2>
-                                              <table>
-                                                <tr>
-                                                  <th>Name</th>
-                                                  <th>Employee ID</th>
-                                                </tr>
-                                                ${ g.employees.map((a: any) => `
-                                                  <tr>
-                                                    <td style="font-weight: bold;">${a.full_name}</td>
-                                                    <td>${a.user_id}</td>
-                                                  </tr>
-                                                `).join('') }
-                                              </table>
-                                              
-                                              <div style="margin-top: 40px; font-size: 10px; color: #999; text-align: center;">
-                                                Generated from Rayhar Employee Portal
-                                              </div>
-                                            </body>
-                                          </html>
-                                        `;
-                                        writePrintDocument(printWindow, html, { autoPrint: true, closeAfterPrint: true, delay: 250 });
+                                        printOutstationAssignmentDetail({
+                                          companyName: activeCompany?.name,
+                                          eventName: g.project || g.purpose || (g.destination ? `Trip to ${g.destination}` : "Outstation Trip"),
+                                          destination: g.destination || "—",
+                                          status: g.employees[0]?.status || "Active",
+                                          startDate: g.start_date,
+                                          endDate: g.end_date,
+                                          totalDays: g.employees[0]?.total_days || 0,
+                                          purpose: g.purpose || g.employees[0]?.purpose,
+                                          clientCompany: g.employees[0]?.client_company,
+                                          assignedByName: g.employees[0]?.assigned_by_name,
+                                          staff: g.employees.map((a: any) => ({
+                                            full_name: a.full_name,
+                                            department: a.department,
+                                            branch: a.branch,
+                                            user_id: a.user_id,
+                                            status: a.status,
+                                          })),
+                                        });
                                       }} className="rounded-xl font-black text-[11px] border-purple-200 text-purple-700 hover:bg-purple-50">
                                         Export to PDF
                                       </Button>

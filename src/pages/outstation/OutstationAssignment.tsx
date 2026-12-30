@@ -1,4 +1,5 @@
-import { writePrintDocument, sanitizeInternalPath } from '@/utils/security';
+import { sanitizeInternalPath } from '@/utils/security';
+import { printOutstationAssignmentDetail } from '@/utils/outstationPrintTemplate';
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useRole } from "@/contexts/RoleContext";
@@ -1934,72 +1935,25 @@ export default function OutstationAssignment() {
                   variant="outline"
                   onClick={() => {
                     if (!viewFormEvent) return;
-                    const printWindow = window.open("", "_blank");
-                    if (!printWindow) return;
-                    const staffRowsHtml = viewFormEvent.assignments.map(a => `
-                      <tr>
-                        <td style="font-weight: bold;">${a.full_name}</td>
-                        <td>${a.department || '-'}</td>
-                        <td>${a.branch || '-'}</td>
-                        <td>${a.status}</td>
-                      </tr>
-                    `).join("");
-
-                    const html = `
-                      <html>
-                        <head>
-                          <title>Outstation Assignment - ${viewFormEvent.eventName}</title>
-                          <style>
-                            body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
-                            h1 { color: #942392; font-size: 24px; margin-bottom: 5px; }
-                            h2 { font-size: 16px; margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
-                            .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
-                            .info-box { background: #f9f9f9; padding: 15px; border-radius: 8px; border: 1px solid #eee; }
-                            .label { font-size: 10px; color: #666; font-weight: bold; text-transform: uppercase; margin-bottom: 5px; }
-                            .value { font-size: 14px; font-weight: bold; }
-                            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-                            th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; font-size: 12px; }
-                            th { font-weight: bold; color: #666; text-transform: uppercase; font-size: 10px; }
-                          </style>
-                        </head>
-                        <body>
-                          <h1>${viewFormEvent.eventName}</h1>
-                          <p style="color: #666; margin-top: 0;">Outstation Assignment Details</p>
-                          
-                          <h2>Trip Information</h2>
-                          <div class="info-grid">
-                            <div class="info-box" style="grid-column: span 2;">
-                              <div class="label">Destination</div>
-                              <div class="value">${viewFormEvent.destination}</div>
-                            </div>
-                            <div class="info-box">
-                              <div class="label">Status</div>
-                              <div class="value">${viewFormEvent.status}</div>
-                            </div>
-                            <div class="info-box">
-                              <div class="label">Total Days</div>
-                              <div class="value">${viewFormEvent.totalDays} Days (${fmtDate(viewFormEvent.startDate)} - ${fmtDate(viewFormEvent.endDate)})</div>
-                            </div>
-                          </div>
-
-                          <h2>Employees Assigned (${viewFormEvent.assignments.filter(a => a.status !== "Cancelled").length} Staff)</h2>
-                          <table>
-                            <tr>
-                              <th>Name</th>
-                              <th>Department</th>
-                              <th>Branch</th>
-                              <th>Status</th>
-                            </tr>
-                            ${staffRowsHtml}
-                          </table>
-                          
-                          <div style="margin-top: 40px; font-size: 10px; color: #999; text-align: center;">
-                            Generated from Rayhar Employee Portal
-                          </div>
-                        </body>
-                      </html>
-                    `;
-                    writePrintDocument(printWindow, html, { autoPrint: true, closeAfterPrint: true, delay: 250 });
+                    printOutstationAssignmentDetail({
+                      companyName: activeCompany?.name,
+                      eventName: viewFormEvent.eventName,
+                      destination: viewFormEvent.destination,
+                      status: viewFormEvent.status,
+                      startDate: viewFormEvent.startDate,
+                      endDate: viewFormEvent.endDate,
+                      totalDays: viewFormEvent.totalDays,
+                      purpose: viewFormEvent.purpose,
+                      clientCompany: viewFormEvent.client_company,
+                      assignedByName: viewFormEvent.assigned_by_name,
+                      staff: viewFormEvent.assignments.map((a) => ({
+                        full_name: a.full_name,
+                        department: a.department,
+                        branch: a.branch,
+                        user_id: a.user_id,
+                        status: a.status,
+                      })),
+                    });
                   }}
                   className="rounded-xl font-black text-[11px] border-purple-200 text-purple-700 hover:bg-purple-50"
                 >
