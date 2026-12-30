@@ -70,6 +70,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
 import { API_BASE_URL } from "@/config/api";
 import { ExportDropdown } from "@/components/shared/ExportDropdown";
+import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
+import { buildEmployeeExportFileName } from "@/utils/reportExportNames";
 
 const BRANCH_NAMES: Record<string, string> = {
   HQ: "Rayhar HQ",
@@ -195,6 +197,7 @@ export function StaffProfileDialog({
 }) {
   const { role, userBranch, userDepartment, userId: currentUserId } = useRole();
   const { user: currentAuthUser } = useAuth();
+  const { activeCompany } = useCompany();
   const storedUserId = typeof window !== 'undefined' ? (localStorage.getItem("user_id") || localStorage.getItem("userId")) : null;
   const storedUserEmail = typeof window !== 'undefined' ? (localStorage.getItem("user_email") || localStorage.getItem("email")) : null;
 
@@ -1225,7 +1228,6 @@ export function StaffProfileDialog({
   });
 
   const handleExportCSV = () => {
-    const today = new Date().toISOString().split('T')[0];
     const csvContent = [
       ["Name", "Email", "Position", "Permanent Branch", "Working Branch", "Status"],
       ...(Array.isArray(filtered) ? filtered : []).map((emp) => {
@@ -1248,7 +1250,7 @@ export function StaffProfileDialog({
     const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
     link.setAttribute("href", url);
-    link.setAttribute("download", `Employee_Directory_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute("download", buildEmployeeExportFileName(activeCompany?.company_name));
     link.style.visibility = 'hidden';
     link.click();
   };

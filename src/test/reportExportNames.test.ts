@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildEmployeeExportFileName,
   buildWorkforceReportNames,
   buildWorkforceReportToast,
   formatCompanyReportPrefix,
@@ -130,5 +131,33 @@ describe("buildWorkforceReportNames", () => {
       title: "Export Completed",
       description: "Company Leave Calendar report successfully generated.",
     });
+  });
+});
+
+describe("buildEmployeeExportFileName", () => {
+  const fixedDate = new Date(2026, 11, 30, 0, 30, 0); // 2026-12-30 00:30 local time
+
+  it("keeps full company name in Title Case with underscores and local date", () => {
+    expect(buildEmployeeExportFileName("WORLD CURRENCY SDN BHD", fixedDate)).toBe(
+      "Employee_World_Currency_Sdn_Bhd_2026-12-30.csv"
+    );
+    expect(buildEmployeeExportFileName("Ray Rent", fixedDate)).toBe(
+      "Employee_Ray_Rent_2026-12-30.csv"
+    );
+    expect(buildEmployeeExportFileName("Rayhar Travels", fixedDate)).toBe(
+      "Employee_Rayhar_Travels_2026-12-30.csv"
+    );
+  });
+
+  it("sanitizes punctuation and falls back to Rayhar_Travels when empty", () => {
+    expect(buildEmployeeExportFileName("World Currency Sdn. Bhd.", fixedDate)).toBe(
+      "Employee_World_Currency_Sdn_Bhd_2026-12-30.csv"
+    );
+    expect(buildEmployeeExportFileName("", fixedDate)).toBe(
+      "Employee_Rayhar_Travels_2026-12-30.csv"
+    );
+    expect(buildEmployeeExportFileName(null, fixedDate)).toBe(
+      "Employee_Rayhar_Travels_2026-12-30.csv"
+    );
   });
 });

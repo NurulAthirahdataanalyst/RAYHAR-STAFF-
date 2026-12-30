@@ -54,13 +54,13 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSepa
 import { useToast } from "@/hooks/use-toast";
 import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, calculateWorkExperience, parseLocalDate, isFutureJoinDate } from "@/utils/mykadUtils";
 import { calculatePolicyLeaveAllocation, CompanyLeavePolicyData } from "@/utils/leavePolicyCalculator";
-import { multiCompanyApi } from "@/modules/multi-company/services/multiCompanyApi";
 import { Calendar } from "@/components/ui/calendar";
 import { CalendarDays } from "lucide-react";
 import { parseCutiGantiRows, getCleanReason } from "@/lib/leaveStorage";
 import { API_BASE_URL } from "../config/api";
 import { ExportDropdown } from "@/components/shared/ExportDropdown";
 import { StaffProfileDialog } from "@/components/shared/StaffProfileDialog";
+import { buildEmployeeExportFileName } from "@/utils/reportExportNames";
 
 const BRANCH_NAMES: Record<string, string> = {
   HQ: "Rayhar HQ",
@@ -905,7 +905,7 @@ export default function Employees() {
     const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
     link.setAttribute("href", url);
-    link.setAttribute("download", `Employee_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute("download", buildEmployeeExportFileName(activeCompany?.company_name));
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

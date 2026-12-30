@@ -52,6 +52,7 @@ import { useCompany } from '../../../contexts/CompanyContext';
 import { API_BASE_URL } from '@/config/api';
 import { toProperCase } from '@/utils/branchUtils';
 import { formatMyKad, parseMyKad, formatMalaysianPhone, formatDisplayDate, isFutureJoinDate } from '@/utils/mykadUtils';
+import { buildEmployeeExportFileName } from '@/utils/reportExportNames';
 
 interface PersonnelMember {
   user_id: string;
@@ -493,7 +494,7 @@ export const TabPersonnelEntity: React.FC = () => {
     const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
     link.setAttribute("href", url);
-    link.setAttribute("download", `Personnel_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute("download", buildEmployeeExportFileName(currentCompanyName));
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

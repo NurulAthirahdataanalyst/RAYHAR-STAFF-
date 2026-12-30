@@ -181,3 +181,41 @@ export function buildWorkforceReportNames(
     pdfTitle: baseFileName.replace(/_/g, " "),
   };
 }
+
+/**
+ * Formats a Date into local YYYY-MM-DD (avoiding UTC off-by-one shifts).
+ */
+export function formatLocalIsoDate(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Builds an employee CSV export filename based on the full company name
+ * (preserving suffixes such as "Sdn Bhd" and "Travels", Title Case, underscores for spaces)
+ * and the browser's local date.
+ * Examples:
+ * - "WORLD CURRENCY SDN BHD" -> "Employee_World_Currency_Sdn_Bhd_2026-12-30.csv"
+ * - "Ray Rent" -> "Employee_Ray_Rent_2026-12-30.csv"
+ * - "Rayhar Travels" -> "Employee_Rayhar_Travels_2026-12-30.csv"
+ */
+export function buildEmployeeExportFileName(
+  companyName?: string | null,
+  date: Date = new Date()
+): string {
+  const cleaned = String(companyName || "")
+    .replace(/[^a-zA-Z0-9\s_-]+/g, " ")
+    .replace(/[_-]+/g, " ")
+    .trim();
+
+  const formattedCompany = cleaned
+    ? cleaned
+        .split(/\s+/)
+        .map(toTitleWord)
+        .join("_")
+    : "Rayhar_Travels";
+
+  return `Employee_${formattedCompany}_${formatLocalIsoDate(date)}.csv`;
+}
