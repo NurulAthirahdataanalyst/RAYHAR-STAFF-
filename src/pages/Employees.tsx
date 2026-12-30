@@ -5,6 +5,7 @@ import { multiCompanyApi } from '@/modules/multi-company/services/multiCompanyAp
 import { useNavigate } from "react-router-dom";
 import { MonthPicker } from '@/components/shared/MonthPicker';
 import { TableScrollTopButton } from '@/components/shared/TableScrollTopButton';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import PageActions from '@/components/layout/PageActions';
 import { useRole } from "@/contexts/RoleContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -176,6 +177,8 @@ export default function Employees() {
   const [analytics, setAnalytics] = useState<any>(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [deleteConfirmEmp, setDeleteConfirmEmp] = useState<any>(null);
+  const [isDeletingEmp, setIsDeletingEmp] = useState(false);
+  const [deleteEmpError, setDeleteEmpError] = useState<string | null>(null);
   const [statusConfirmEmp, setStatusConfirmEmp] = useState<any>(null);
   const [analyticsDate, setAnalyticsDate] = useState<string>(new Date().toISOString().substring(0, 7));
 
@@ -1057,6 +1060,8 @@ export default function Employees() {
   
   const handleDeleteEmployee = async () => {
     if (!deleteConfirmEmp) return;
+    setIsDeletingEmp(true);
+    setDeleteEmpError(null);
     try {
       const response = await fetch(`${API_BASE_URL}/api/employees/status`, {
         method: "POST",
@@ -1068,7 +1073,10 @@ export default function Employees() {
         })
       });
 
-      if (!response.ok) throw new Error("Failed to delete employee");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.success === false) {
+        throw new Error(data.error || "Failed to delete employee. Please try again.");
+      }
 
       toast({
         title: "Success",
@@ -1077,13 +1085,17 @@ export default function Employees() {
 
       await fetchEmployees();
       setDeleteConfirmEmp(null);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting employee:", error);
+      const message = error?.message || "Failed to delete employee. Please try again.";
+      setDeleteEmpError(message);
       toast({
         title: "Error",
-        description: "Failed to delete employee. Please try again.",
+        description: message,
         variant: "destructive",
       });
+    } finally {
+      setIsDeletingEmp(false);
     }
   };
 
@@ -2403,73 +2415,24 @@ export default function Employees() {
       </Dialog>
 
       {/* Delete Confirmation Modal */}
-      <Dialog open={!!deleteConfirmEmp} onOpenChange={(open) => !open && setDeleteConfirmEmp(null)}>
-        <DialogContent className="sm:max-w-[420px] p-6 sm:p-7 border border-slate-100 dark:border-slate-800 bg-white dark:bg-card shadow-2xl rounded-xl [&>button]:hidden">
-          <div className="flex flex-col items-center text-center">
-            <div className="w-14 h-14 rounded-xl bg-[#FDECEB] dark:bg-red-950/40 flex items-center justify-center mb-4">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#E70D0D"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-7 h-7"
-                aria-hidden="true"
-              >
-                <path d="M4 7h16" />
-                <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" />
-                <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" />
-                <path d="M10 12l4 4m0 -4l-4 4" />
-              </svg>
-            </div>
-
-            <DialogHeader className="space-y-2 text-center sm:text-center">
-              <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white text-center">
-                Confirm Delete Employee?
-              </DialogTitle>
-              <DialogDescription asChild>
-                <div className="space-y-2 text-center">
-                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Are you sure you want to permanently delete{" "}
-                    <strong className="font-semibold text-slate-900 dark:text-white">
-                      {deleteConfirmEmp?.name}
-                    </strong>{" "}
-                    from{" "}
-                    <strong className="font-semibold text-slate-900 dark:text-white">
-                      {deleteConfirmEmp?.branch}
-                    </strong>
-                    ?
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    This action is permanent and cannot be undone or recovered. All employee records associated with this account will be deleted.
-                  </p>
-                </div>
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="grid grid-cols-2 gap-3 mt-6 w-full">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDeleteConfirmEmp(null)}
-                className="bg-[#F8F9FA] hover:bg-slate-200/70 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 w-full font-semibold text-sm px-5 h-10 rounded-lg shadow-none"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={handleDeleteEmployee}
-                className="bg-[#E70D0D] hover:bg-[#c80b0b] text-white w-full font-semibold text-sm px-5 h-10 rounded-lg shadow-sm"
-              >
-                Yes, Delete
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmDialog
+        open={!!deleteConfirmEmp}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteConfirmEmp(null);
+            setDeleteEmpError(null);
+          }
+        }}
+        title="Delete Employee?"
+        description="Are you sure you want to permanently delete this employee account?"
+        itemLabel={deleteConfirmEmp?.name || ""}
+        itemSubLabel={deleteConfirmEmp?.branch ? `Branch: ${deleteConfirmEmp.branch}` : undefined}
+        warningMessage="This action is permanent and cannot be undone or recovered. All attendance and employee records associated with this account will be deleted."
+        confirmButtonLabel="Delete Employee"
+        isDeleting={isDeletingEmp}
+        error={deleteEmpError}
+        onConfirm={handleDeleteEmployee}
+      />
 
       {/* Add User Modal - 4-Column Desktop Layout */}
       <Dialog open={isAddModalOpen} onOpenChange={handleAddModalOpenChange}>

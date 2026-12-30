@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { TablePagination } from "@/components/common/TablePagination";
+import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -989,6 +990,7 @@ export default function Branches() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [branchToDelete, setBranchToDelete] = useState<any>(null);
   const [deletingBranch, setDeletingBranch] = useState(false);
+  const [deleteBranchError, setDeleteBranchError] = useState<string | null>(null);
 
   const openDeleteModalForBranch = (b: any, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -997,6 +999,7 @@ export default function Branches() {
       return;
     }
     setBranchToDelete(b);
+    setDeleteBranchError(null);
     setDeleteModalOpen(true);
   };
 
@@ -1004,6 +1007,7 @@ export default function Branches() {
     if (!branchToDelete) return;
     try {
       setDeletingBranch(true);
+      setDeleteBranchError(null);
       const res = await fetch(
         `${API_BASE_URL}/api/branches/${encodeURIComponent(branchToDelete.code)}`,
         { method: "DELETE" },
@@ -1015,9 +1019,12 @@ export default function Branches() {
         setBranchToDelete(null);
         fetchBranchesList();
       } else {
-        toast.error(data.error || "Failed to delete branch");
+        const msg = data.error || "Failed to delete branch";
+        setDeleteBranchError(msg);
+        toast.error(msg);
       }
     } catch (err) {
+      setDeleteBranchError("Server error while deleting branch. Please try again.");
       toast.error("Server error");
     } finally {
       setDeletingBranch(false);
@@ -2928,42 +2935,30 @@ export default function Branches() {
       </Dialog>
 
       {/* Delete Branch Permanently Modal */}
-      <Dialog open={deleteModalOpen} onOpenChange={(open) => !open && setDeleteModalOpen(false)}>
-        <DialogContent className="sm:max-w-[425px] overflow-hidden p-0 gap-0 border-0 border-none shadow-2xl rounded-2xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
-          <DialogHeader className="bg-[#ff0000] p-5 border-b border-red-700/30 text-left">
-            <DialogTitle className="text-xl font-bold text-white">
-              Delete Branch Permanently
-            </DialogTitle>
-          </DialogHeader>
-          <div className="p-5 space-y-4 bg-card">
-            <p className="text-sm text-foreground">
-              Are you sure you want to delete branch <strong>{branchToDelete?.code} - {branchToDelete ? (toProperCase(branchToDelete.name || branchToDelete.branch || '')) : ''}</strong>?
-            </p>
-            <div className="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-lg p-3">
-              <p className="text-xs text-[#ff0000] font-medium leading-relaxed">
-                ⚠️ This action is permanent and cannot be undone or recovered. All employee records associated with this account will be deleted.
-              </p>
-            </div>
-          </div>
-          <DialogFooter className="p-5 pt-0 flex items-center justify-end gap-2 bg-card">
-            <Button 
-              variant="outline" 
-              onClick={() => { setDeleteModalOpen(false); setBranchToDelete(null); }}
-              disabled={deletingBranch}
-            >
-              Cancel
-            </Button>
-            <Button 
-              variant="destructive" 
-              onClick={handleConfirmDeleteBranch}
-              disabled={deletingBranch}
-              className="bg-[#ff0000] hover:bg-[#cc0000] text-white"
-            >
-              {deletingBranch ? "Deleting..." : "Delete Permanently"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmDialog
+        open={deleteModalOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteModalOpen(false);
+            setBranchToDelete(null);
+            setDeleteBranchError(null);
+          }
+        }}
+        title="Delete Branch?"
+        description="Are you sure you want to permanently delete this branch location?"
+        itemLabel={
+          branchToDelete
+            ? `${branchToDelete.code} — ${toProperCase(branchToDelete.name || branchToDelete.branch || "")}`
+            : ""
+        }
+        itemSubLabel="Geofence & branch configuration"
+        warningMessage="This action is permanent and cannot be undone or recovered. Ensure no active employees remain assigned to this branch."
+        confirmText={branchToDelete?.code}
+        confirmButtonLabel="Delete Branch"
+        isDeleting={deletingBranch}
+        error={deleteBranchError}
+        onConfirm={handleConfirmDeleteBranch}
+      />
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { AnimatedCheckbox } from "@/components/ui/animated-checkbox";
 import { toast } from "sonner";
 
 import PageActions from "@/components/layout/PageActions";
+import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 import { 
   Plus, 
   MapPin, 
@@ -245,6 +246,10 @@ export default function Calendar() {
   const [eventLocation, setEventLocation] = useState("");
   const [eventDescription, setEventDescription] = useState("");
   const [eventType, setEventType] = useState("reminder");
+  const [pendingDeleteEvent, setPendingDeleteEvent] = useState<{ id: number; title?: string } | null>(null);
+  const [pendingDeleteCompanyLeave, setPendingDeleteCompanyLeave] = useState<{ id: number; title?: string } | null>(null);
+  const [deletingCalendarItem, setDeletingCalendarItem] = useState(false);
+  const [deleteCalendarError, setDeleteCalendarError] = useState<string | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -582,10 +587,12 @@ export default function Calendar() {
     }
   };
 
-  const handleDeleteNote = async (id: number) => {
+  const handleDeleteNote = async (id: number): Promise<boolean> => {
+    setDeletingCalendarItem(true);
+    setDeleteCalendarError(null);
     try {
       const currentUserId = user?.user_id || user?.id;
-      if (!currentUserId) return;
+      if (!currentUserId) return false;
       const res = await fetch(`${API_BASE_URL}/api/personal-notes/${id}?userId=${currentUserId}`, {
         method: "DELETE"
       });
@@ -593,15 +600,25 @@ export default function Calendar() {
       if (data.success) {
         setNotes(notes.filter(n => n.id !== id));
         toast.success("Event deleted");
+        return true;
       } else {
-        toast.error(data.error || "Failed to delete event");
+        const msg = data.error || "Failed to delete event";
+        setDeleteCalendarError(msg);
+        toast.error(msg);
+        return false;
       }
     } catch (error) {
+      setDeleteCalendarError("Failed to delete event. Please try again.");
       toast.error("Failed to delete event");
+      return false;
+    } finally {
+      setDeletingCalendarItem(false);
     }
   };
 
-  const handleDeleteCompanyLeave = async (id: number) => {
+  const handleDeleteCompanyLeave = async (id: number): Promise<boolean> => {
+    setDeletingCalendarItem(true);
+    setDeleteCalendarError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/api/company-leaves/${id}`, {
         method: "DELETE"
@@ -610,11 +627,19 @@ export default function Calendar() {
       if (data.success) {
         toast.success("Company leave deleted successfully");
         fetchCalendarData();
+        return true;
       } else {
-        toast.error(data.error || "Failed to delete company leave");
+        const msg = data.error || "Failed to delete company leave";
+        setDeleteCalendarError(msg);
+        toast.error(msg);
+        return false;
       }
     } catch (error) {
+      setDeleteCalendarError("Failed to delete company leave. Please try again.");
       toast.error("Failed to delete company leave");
+      return false;
+    } finally {
+      setDeletingCalendarItem(false);
     }
   };
 
@@ -2077,10 +2102,11 @@ export default function Calendar() {
                     size="sm"
                     variant="outline" 
                     onClick={() => {
-                      if (confirm('Are you sure you want to delete this event?')) {
-                        handleDeleteNote(selectedEvent.id);
-                        setSelectedEvent(null);
-                      }
+                      setDeleteCalendarError(null);
+                      setPendingDeleteEvent({
+                        id: selectedEvent.id,
+                        title: selectedEvent.title || selectedEvent.event_name || "Calendar Event",
+                      });
                     }} 
                     className="h-8 text-xs font-semibold px-3.5 rounded-lg border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
                   >
@@ -2239,10 +2265,11 @@ export default function Calendar() {
               {role === 'hr_admin' && (
                 <Button 
                   onClick={() => {
-                    if (confirm('Are you sure you want to delete this company leave?')) {
-                      handleDeleteCompanyLeave(selectedCompanyLeave.id);
-                      setSelectedCompanyLeave(null);
-                    }
+                    setDeleteCalendarError(null);
+                    setPendingDeleteCompanyLeave({
+                      id: selectedCompanyLeave.id,
+                      title: selectedCompanyLeave.leave_name || "Company Leave",
+                    });
                   }} 
                   className="w-1/3 bg-red-500 hover:bg-red-600 text-white font-semibold"
                 >
@@ -2652,6 +2679,56 @@ export default function Calendar() {
           document.body
         );
       })()}
+
+      <DeleteConfirmDialog
+        open={!!pendingDeleteEvent}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDeleteEvent(null);
+            setDeleteCalendarError(null);
+          }
+        }}
+        title="Delete Event?"
+        description="Are you sure you want to permanently delete this calendar event?"
+        itemLabel={pendingDeleteEvent?.title || ""}
+        warningMessage="This action is permanent and cannot be undone."
+        confirmButtonLabel="Delete Event"
+        isDeleting={deletingCalendarItem}
+        error={deleteCalendarError}
+        onConfirm={async () => {
+          if (!pendingDeleteEvent) return;
+          const ok = await handleDeleteNote(pendingDeleteEvent.id);
+          if (ok) {
+            setPendingDeleteEvent(null);
+            setSelectedEvent(null);
+          }
+        }}
+      />
+
+      <DeleteConfirmDialog
+        open={!!pendingDeleteCompanyLeave}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDeleteCompanyLeave(null);
+            setDeleteCalendarError(null);
+          }
+        }}
+        title="Delete Company Leave?"
+        description="Are you sure you want to permanently delete this company leave?"
+        itemLabel={pendingDeleteCompanyLeave?.title || ""}
+        warningMessage="This action is permanent and cannot be undone."
+        confirmButtonLabel="Delete Leave"
+        isDeleting={deletingCalendarItem}
+        error={deleteCalendarError}
+        onConfirm={async () => {
+          if (!pendingDeleteCompanyLeave) return;
+          const ok = await handleDeleteCompanyLeave(pendingDeleteCompanyLeave.id);
+          if (ok) {
+            setPendingDeleteCompanyLeave(null);
+            setSelectedCompanyLeave(null);
+          }
+        }}
+      />
 
     </div>
   );

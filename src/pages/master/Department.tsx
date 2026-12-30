@@ -12,6 +12,7 @@ import { API_BASE_URL } from "@/config/api";
 import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
 import { toast } from "sonner";
 import PageActions from "@/components/layout/PageActions";
+import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 
 export default function Department() {
   const { role, userBranch } = useRole();
@@ -21,6 +22,9 @@ export default function Department() {
   const [departments, setDepartments] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [deptToDelete, setDeptToDelete] = useState<string | null>(null);
+  const [deletingDept, setDeletingDept] = useState(false);
+  const [deleteDeptError, setDeleteDeptError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -44,21 +48,33 @@ export default function Department() {
     }
   };
 
-  const handleDeleteDepartment = async (e: React.MouseEvent, deptName: string) => {
+  const handleDeleteDepartment = (e: React.MouseEvent, deptName: string) => {
     e.stopPropagation();
-    if (!window.confirm(`Are you sure you want to delete the ${deptName} department?`)) return;
-    
+    setDeleteDeptError(null);
+    setDeptToDelete(deptName);
+  };
+
+  const confirmDeleteDepartment = async () => {
+    if (!deptToDelete) return;
+    setDeletingDept(true);
+    setDeleteDeptError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/departments/${encodeURIComponent(deptName)}`, { method: "DELETE" });
+      const res = await fetch(`${API_BASE_URL}/api/departments/${encodeURIComponent(deptToDelete)}`, { method: "DELETE" });
       const data = await res.json();
       if (data.success) {
         toast.success("Department deleted successfully");
+        setDeptToDelete(null);
         fetchDepartments();
       } else {
-        toast.error(data.error || "Failed to delete department");
+        const msg = data.error || "Failed to delete department";
+        setDeleteDeptError(msg);
+        toast.error(msg);
       }
     } catch (err) {
+      setDeleteDeptError("Server error while deleting department.");
       toast.error("Server error");
+    } finally {
+      setDeletingDept(false);
     }
   };
 
@@ -325,6 +341,24 @@ export default function Department() {
           </Card>
         </>
       )}
+
+      <DeleteConfirmDialog
+        open={!!deptToDelete}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeptToDelete(null);
+            setDeleteDeptError(null);
+          }
+        }}
+        title="Delete Department?"
+        description="Are you sure you want to permanently delete this department?"
+        itemLabel={deptToDelete || ""}
+        warningMessage="This action is permanent and cannot be undone. Departments can only be deleted when no active employees are assigned to them."
+        confirmButtonLabel="Delete Department"
+        isDeleting={deletingDept}
+        error={deleteDeptError}
+        onConfirm={confirmDeleteDepartment}
+      />
     </div>
   );
 }

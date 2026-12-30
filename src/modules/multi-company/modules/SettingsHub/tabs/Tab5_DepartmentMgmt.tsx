@@ -15,6 +15,7 @@ import { multiCompanyApi } from '../../../services/multiCompanyApi';
 import { CompanyDepartment } from '../../../types/multiCompany.types';
 import PageActions from '@/components/layout/PageActions';
 import { DepartmentDetailView } from '@/components/departments/DepartmentDetailView';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 
 export const Tab5_DepartmentMgmt: React.FC = () => {
   const { companies, activeCompany } = useCompany();
@@ -38,6 +39,7 @@ export const Tab5_DepartmentMgmt: React.FC = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [departmentToDelete, setDepartmentToDelete] = useState<CompanyDepartment | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (activeCompany) setSelectedCompanyId(activeCompany.id);
@@ -170,6 +172,7 @@ export const Tab5_DepartmentMgmt: React.FC = () => {
       return;
     }
     setDepartmentToDelete(dept);
+    setDeleteError(null);
     setDeleteModalOpen(true);
   };
 
@@ -177,6 +180,7 @@ export const Tab5_DepartmentMgmt: React.FC = () => {
     if (!departmentToDelete) return;
     try {
       setDeleting(true);
+      setDeleteError(null);
       const deletedName = departmentToDelete.name;
       await multiCompanyApi.deleteCompanyDepartment(selectedCompanyId, departmentToDelete.id);
       toast.success(`Department "${deletedName}" deleted successfully`);
@@ -187,7 +191,9 @@ export const Tab5_DepartmentMgmt: React.FC = () => {
       }
       await fetchDepts(selectedCompanyId);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete department');
+      const msg = err.message || 'Failed to delete department';
+      setDeleteError(msg);
+      toast.error(msg);
     } finally {
       setDeleting(false);
     }
@@ -499,49 +505,28 @@ export const Tab5_DepartmentMgmt: React.FC = () => {
       </Dialog>
 
       {/* Delete Department Confirmation Modal */}
-      <Dialog open={deleteModalOpen} onOpenChange={(open) => { if (!open && !deleting) { setDeleteModalOpen(false); setDepartmentToDelete(null); } }}>
-        <DialogContent className="sm:max-w-[425px] overflow-hidden p-0 gap-0 border-0 border-none shadow-2xl rounded-2xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
-          <DialogHeader className="bg-[#ff0000] p-5 border-b border-red-700/30 text-left">
-            <DialogTitle className="text-xl font-black text-white">
-              Delete Department
-            </DialogTitle>
-          </DialogHeader>
-          <div className="p-5 space-y-4 bg-card">
-            <p className="text-sm text-foreground">
-              Are you sure you want to delete department{' '}
-              <strong>
-                {departmentToDelete?.code ? `${departmentToDelete.code} - ` : ''}
-                {departmentToDelete?.name}
-              </strong>
-              ?
-            </p>
-            <div className="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-lg p-3">
-              <p className="text-xs text-[#ff0000] font-medium leading-relaxed">
-                This action is permanent and cannot be undone. Departments can only be deleted when no active employees are assigned to them.
-              </p>
-            </div>
-          </div>
-          <DialogFooter className="p-5 pt-0 flex items-center justify-end gap-2 bg-card">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => { setDeleteModalOpen(false); setDepartmentToDelete(null); }}
-              disabled={deleting}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={handleConfirmDeleteDepartment}
-              disabled={deleting}
-              className="bg-[#ff0000] hover:bg-[#cc0000] text-white cursor-pointer"
-            >
-              {deleting ? 'Deleting...' : 'Delete'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmDialog
+        open={deleteModalOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteModalOpen(false);
+            setDepartmentToDelete(null);
+            setDeleteError(null);
+          }
+        }}
+        title="Delete Department?"
+        description="Are you sure you want to permanently delete this department?"
+        itemLabel={
+          departmentToDelete
+            ? `${departmentToDelete.code ? `${departmentToDelete.code} — ` : ''}${departmentToDelete.name}`
+            : ''
+        }
+        warningMessage="This action is permanent and cannot be undone. Departments can only be deleted when no active employees are assigned to them."
+        confirmButtonLabel="Delete Department"
+        isDeleting={deleting}
+        error={deleteError}
+        onConfirm={handleConfirmDeleteDepartment}
+      />
     </div>
   );
 };

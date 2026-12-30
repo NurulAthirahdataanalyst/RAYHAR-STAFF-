@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import React, { useState, useEffect, useMemo } from "react";
 import { ExportDropdown } from "@/components/shared/ExportDropdown";
+import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 import { exportToCSV } from "@/utils/export";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -182,6 +183,7 @@ export default function Role() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [roleToDelete, setRoleToDelete] = useState<RoleItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteRoleError, setDeleteRoleError] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -576,6 +578,7 @@ export default function Role() {
       return;
     }
     setRoleToDelete(roleItem);
+    setDeleteRoleError(null);
     setIsDeleteModalOpen(true);
   };
 
@@ -583,6 +586,7 @@ export default function Role() {
   const handleConfirmDelete = async () => {
     if (!roleToDelete) return;
     setIsDeleting(true);
+    setDeleteRoleError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/api/roles/${roleToDelete.id}`, {
         method: "DELETE"
@@ -594,10 +598,13 @@ export default function Role() {
         setRoleToDelete(null);
         fetchData();
       } else {
-        toast.error(data.error || "Failed to delete role");
+        const msg = data.error || "Failed to delete role";
+        setDeleteRoleError(msg);
+        toast.error(msg);
       }
     } catch (err) {
       console.error("Error deleting role:", err);
+      setDeleteRoleError("Server error deleting role. Please try again.");
       toast.error("Server error deleting role");
     } finally {
       setIsDeleting(false);
@@ -1520,38 +1527,24 @@ export default function Role() {
       {/* ========================================================================= */}
       {/* DELETE CONFIRMATION MODAL */}
       {/* ========================================================================= */}
-      <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-3">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-lg font-bold">
-              Delete Role "{roleToDelete?.name}"?
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              Are you sure you want to permanently delete this custom role? This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="mt-4 gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={() => setIsDeleteModalOpen(false)}
-              className="rounded-xl h-10 text-xs font-bold"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleConfirmDelete}
-              disabled={isDeleting}
-              className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-10 text-xs font-bold"
-            >
-              {isDeleting ? "Deleting..." : "Confirm Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmDialog
+        open={isDeleteModalOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setIsDeleteModalOpen(false);
+            setRoleToDelete(null);
+            setDeleteRoleError(null);
+          }
+        }}
+        title="Delete Role?"
+        description="Are you sure you want to permanently delete this custom role?"
+        itemLabel={roleToDelete?.name || ""}
+        warningMessage="This action is permanent and cannot be undone."
+        confirmButtonLabel="Delete Role"
+        isDeleting={isDeleting}
+        error={deleteRoleError}
+        onConfirm={handleConfirmDelete}
+      />
 
       {/* ========================================================================= */}
       {/* ASSIGNED USERS MODAL */}

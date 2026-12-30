@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { getHistoryLogs, clearAllEntitlementHistory, EntitlementHistoryLog } from "@/lib/entitlementHistory";
 import { MonthPicker } from "@/components/shared/MonthPicker";
+import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 import { EntitlementDetailModal } from "./EntitlementDetailModal";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatSignedLeaveDays } from "@/utils/leaveFormat";
@@ -57,6 +58,7 @@ export default function EntitlementActivityCard({ onViewHistory }: Props) {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedLog, setSelectedLog] = useState<EntitlementHistoryLog | null>(null);
+  const [clearHistoryOpen, setClearHistoryOpen] = useState(false);
 
   const reload = () => setLogs(getHistoryLogs());
 
@@ -188,11 +190,7 @@ export default function EntitlementActivityCard({ onViewHistory }: Props) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  if (window.confirm("Are you sure you want to clear all entitlement activity history?")) {
-                    clearAllEntitlementHistory();
-                  }
-                }}
+                onClick={() => setClearHistoryOpen(true)}
                 className="h-9 rounded-xl text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-bold text-xs gap-1.5"
                 title="Clear all activity history records"
               >
@@ -351,6 +349,20 @@ export default function EntitlementActivityCard({ onViewHistory }: Props) {
       {selectedLog && (
         <EntitlementDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />
       )}
+
+      <DeleteConfirmDialog
+        open={clearHistoryOpen}
+        onOpenChange={setClearHistoryOpen}
+        title="Clear Activity History?"
+        description="Are you sure you want to permanently clear all entitlement activity history records?"
+        itemLabel="All Entitlement Activity Logs"
+        warningMessage="This action is permanent and cannot be undone."
+        confirmButtonLabel="Clear History"
+        onConfirm={() => {
+          clearAllEntitlementHistory();
+          setClearHistoryOpen(false);
+        }}
+      />
     </>
   );
 }

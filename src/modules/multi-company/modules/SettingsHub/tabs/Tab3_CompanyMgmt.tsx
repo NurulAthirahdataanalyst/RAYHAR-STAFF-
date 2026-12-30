@@ -16,6 +16,7 @@ import { Company } from '../../../types/multiCompany.types';
 import { CompanyLogoUploader } from '../../../components/CompanyLogoUploader';
 import { resolveCompanyLogoUrl } from '../../../utils/companyLogo';
 import PageActions from '@/components/layout/PageActions';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 
 interface Tab3CompanyMgmtProps {
   onNavigateToTab?: (tabKey: string, companyId?: number) => void;
@@ -39,6 +40,7 @@ export const Tab3_CompanyMgmt: React.FC<Tab3CompanyMgmtProps> = ({ onNavigateToT
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [companyToDelete, setCompanyToDelete] = useState<Company | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Form states
   const [companyName, setCompanyName] = useState('');
@@ -76,6 +78,7 @@ export const Tab3_CompanyMgmt: React.FC<Tab3CompanyMgmtProps> = ({ onNavigateToT
     if (!companyToDelete) return;
     try {
       setDeleting(true);
+      setDeleteError(null);
       await multiCompanyApi.deleteCompany(companyToDelete.id);
       toast.success(`Permanently deleted ${companyToDelete.company_name}`);
       if (activeCompany?.id === companyToDelete.id) {
@@ -85,7 +88,9 @@ export const Tab3_CompanyMgmt: React.FC<Tab3CompanyMgmtProps> = ({ onNavigateToT
       setCompanyToDelete(null);
       await refreshCompanies();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete company');
+      const msg = err.message || 'Failed to delete company';
+      setDeleteError(msg);
+      toast.error(msg);
     } finally {
       setDeleting(false);
     }
@@ -489,47 +494,26 @@ export const Tab3_CompanyMgmt: React.FC<Tab3CompanyMgmtProps> = ({ onNavigateToT
       )}
 
       {/* Delete Subcompany Dialog */}
-      <Dialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen}>
-        <DialogContent className="max-w-md overflow-hidden rounded-3xl p-6 bg-card border border-border/80 dark:border-neutral-800 shadow-2xl">
-          <DialogHeader className="text-left space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/50 flex items-center justify-center text-rose-600 border border-rose-200 dark:border-rose-900/50 shadow-inner">
-              <Trash2 className="w-6 h-6 text-rose-600 dark:text-rose-400" />
-            </div>
-            <div>
-              <DialogTitle className="text-base font-black uppercase tracking-tight text-foreground dark:text-white">
-                Delete Subcompany?
-              </DialogTitle>
-              <p className="text-xs font-bold text-foreground/90 dark:text-neutral-200 mt-2">
-                Are you sure you want to permanently delete {companyToDelete?.company_name?.toUpperCase()}?
-              </p>
-            </div>
-            <DialogDescription className="text-xs text-rose-600 dark:text-rose-400 font-semibold bg-rose-50 dark:bg-rose-950/40 p-3 rounded-xl border border-rose-200 dark:border-rose-900/40 leading-relaxed">
-              ⚠️ This action is permanent and cannot be undone or recovered. All employee  and all acesss associated with this company will be deleted.
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="mt-6 flex flex-row items-center justify-end gap-2.5">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDeleteModalOpen(false)}
-              disabled={deleting}
-              className="rounded-xl px-4 text-xs font-black uppercase tracking-wider border-border/80 hover:bg-muted"
-            >
-              CANCEL
-            </Button>
-            <Button
-              type="button"
-              onClick={handleConfirmDelete}
-              disabled={deleting}
-              className="rounded-xl px-5 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider shadow-md flex items-center gap-1.5"
-            >
-              {deleting && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />}
-              DELETE PERMANENTLY
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmDialog
+        open={deleteModalOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteModalOpen(false);
+            setCompanyToDelete(null);
+            setDeleteError(null);
+          }
+        }}
+        title="Delete Subcompany?"
+        description="Are you sure you want to permanently delete this subcompany?"
+        itemLabel={companyToDelete?.company_name?.toUpperCase() || ''}
+        itemSubLabel={companyToDelete?.email || 'Subsidiary company & all linked data'}
+        warningMessage="This action is permanent and cannot be undone or recovered. All employees, branches, and access records associated with this company will be deleted."
+        confirmText={companyToDelete?.company_name}
+        confirmButtonLabel="Delete Company"
+        isDeleting={deleting}
+        error={deleteError}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 };

@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Search } from "lucide-react";
 import { DatePickerInput } from "@/components/shared/DatePickerInput";
 import { TablePagination } from "@/components/common/TablePagination";
+import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 import { API_BASE_URL } from "@/config/api";
 
 interface CompanyLeave {
@@ -52,6 +53,9 @@ const CompanyLeaveCalendar = () => {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
+  const [deletingLeave, setDeletingLeave] = useState(false);
+  const [deleteLeaveError, setDeleteLeaveError] = useState<string | null>(null);
   const [branchSearch, setBranchSearch] = useState('');
   const [deptSearch, setDeptSearch] = useState('');
   
@@ -176,19 +180,32 @@ const CompanyLeaveCalendar = () => {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this company leave?")) return;
+  const handleDelete = (id: number) => {
+    setDeleteLeaveError(null);
+    setDeleteTargetId(id);
+  };
+
+  const confirmDeleteLeave = async () => {
+    if (deleteTargetId === null) return;
+    setDeletingLeave(true);
+    setDeleteLeaveError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/company-leaves/${id}`, { method: "DELETE" });
+      const res = await fetch(`${API_BASE_URL}/api/company-leaves/${deleteTargetId}`, { method: "DELETE" });
       const data = await res.json();
       if (data.success) {
         toast({ title: "Success", description: "Deleted successfully." });
+        setDeleteTargetId(null);
         fetchLeaves();
       } else {
-        toast({ title: "Error", description: data.error, variant: "destructive" });
+        const msg = data.error || "Failed to delete company leave.";
+        setDeleteLeaveError(msg);
+        toast({ title: "Error", description: msg, variant: "destructive" });
       }
     } catch (err) {
+      setDeleteLeaveError("Failed to delete company leave. Please try again.");
       toast({ title: "Error", description: "Failed to delete.", variant: "destructive" });
+    } finally {
+      setDeletingLeave(false);
     }
   };
 
@@ -563,6 +580,24 @@ const CompanyLeaveCalendar = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <DeleteConfirmDialog
+        open={deleteTargetId !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteTargetId(null);
+            setDeleteLeaveError(null);
+          }
+        }}
+        title="Delete Company Leave?"
+        description="Are you sure you want to permanently delete this company leave?"
+        itemLabel={leaves.find((l) => l.id === deleteTargetId)?.leave_name || ""}
+        warningMessage="This action is permanent and cannot be undone."
+        confirmButtonLabel="Delete Leave"
+        isDeleting={deletingLeave}
+        error={deleteLeaveError}
+        onConfirm={confirmDeleteLeave}
+      />
     </div>
   );
 };

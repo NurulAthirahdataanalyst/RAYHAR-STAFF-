@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { useRole } from "@/contexts/RoleContext";
 import PageActions from "@/components/layout/PageActions";
 import { DatePickerInput } from "@/components/shared/DatePickerInput";
+import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 
 interface TemporaryAssignment {
   id: number;
@@ -82,6 +83,8 @@ const TemporaryAssignments = () => {
   const [editId, setEditId] = useState<number | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletingAssignment, setDeletingAssignment] = useState<TemporaryAssignment | null>(null);
+  const [isDeletingAssignment, setIsDeletingAssignment] = useState(false);
+  const [deleteAssignmentError, setDeleteAssignmentError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAssignments();
@@ -208,11 +211,14 @@ const TemporaryAssignments = () => {
   const handleDeleteClick = (e: React.MouseEvent, assignment: TemporaryAssignment) => {
     e.stopPropagation();
     setDeletingAssignment(assignment);
+    setDeleteAssignmentError(null);
     setShowDeleteModal(true);
   };
 
   const confirmDelete = async () => {
     if (!deletingAssignment) return;
+    setIsDeletingAssignment(true);
+    setDeleteAssignmentError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/api/work-assignments/${deletingAssignment.id}`, {
         method: "DELETE"
@@ -220,15 +226,19 @@ const TemporaryAssignments = () => {
       const data = await res.json();
       if (data.success) {
         toast.success(`Temporary assignment for ${deletingAssignment.name} has been deleted successfully.`);
+        setShowDeleteModal(false);
+        setDeletingAssignment(null);
         fetchAssignments();
       } else {
-        toast.error("Failed to delete assignment.");
+        const msg = data.error || "Failed to delete assignment.";
+        setDeleteAssignmentError(msg);
+        toast.error(msg);
       }
     } catch (e) {
+      setDeleteAssignmentError("Network error while deleting assignment.");
       toast.error("Network error.");
     } finally {
-      setShowDeleteModal(false);
-      setDeletingAssignment(null);
+      setIsDeletingAssignment(false);
     }
   };
 
@@ -805,22 +815,25 @@ const TemporaryAssignments = () => {
       </Dialog>
 
       {/* Delete Confirmation Modal */}
-      <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
-        <DialogContent className="max-w-md border-0 border-none shadow-2xl rounded-2xl overflow-hidden">
-          <DialogHeader>
-            <DialogTitle>Delete Temporary Assignment</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete the temporary assignment for <span className="font-bold text-slate-800 dark:text-slate-100">{deletingAssignment?.name}</span> to <span className="font-bold text-slate-800 dark:text-slate-100">{deletingAssignment?.temp_branch}</span>?
-              <br/><br/>
-              This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-3 pt-4">
-            <Button variant="outline" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={confirmDelete}>Delete Assignment</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmDialog
+        open={showDeleteModal}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowDeleteModal(false);
+            setDeletingAssignment(null);
+            setDeleteAssignmentError(null);
+          }
+        }}
+        title="Delete Temporary Assignment?"
+        description="Are you sure you want to permanently delete this temporary assignment?"
+        itemLabel={deletingAssignment?.name || ""}
+        itemSubLabel={deletingAssignment?.temp_branch ? `Temporary Branch: ${deletingAssignment.temp_branch}` : undefined}
+        warningMessage="This action is permanent and cannot be undone."
+        confirmButtonLabel="Delete Assignment"
+        isDeleting={isDeletingAssignment}
+        error={deleteAssignmentError}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 };

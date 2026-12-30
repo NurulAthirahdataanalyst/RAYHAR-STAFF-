@@ -41,6 +41,7 @@ import { CompanyRole, RoleTemplate, RoleType, ScopeType, CompanyModuleSetting, M
 import { saveRoleCopySource, resolveRoleCopySource } from '../../../utils/roleCopySource';
 import { API_BASE_URL } from '@/config/api';
 import PageActions from '@/components/layout/PageActions';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 
 const MODULE_ICONS: Record<string, React.ElementType> = {
   dashboard: LayoutDashboard,
@@ -124,6 +125,11 @@ export const Tab9_IAM: React.FC = () => {
   const [roleUsers, setRoleUsers] = useState<any[]>([]);
   const [selectedRoleForUsers, setSelectedRoleForUsers] = useState<CompanyRole | null>(null);
   const [loadingUsers, setLoadingUsers] = useState(false);
+
+  // Delete Role confirmation modal state
+  const [roleToDelete, setRoleToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [deletingRole, setDeletingRole] = useState(false);
+  const [deleteRoleError, setDeleteRoleError] = useState<string | null>(null);
 
   // Open Users Modal (Active staff only)
   const handleViewRoleUsers = async (roleItem: CompanyRole) => {
@@ -553,14 +559,26 @@ export const Tab9_IAM: React.FC = () => {
     }
   };
 
-  const handleDeleteRole = async (roleId: string, roleName: string) => {
-    if (!window.confirm(`Are you sure you want to delete role "${roleName}"?`)) return;
+  const handleDeleteRole = (roleId: string, roleName: string) => {
+    setDeleteRoleError(null);
+    setRoleToDelete({ id: roleId, name: roleName });
+  };
+
+  const confirmDeleteRole = async () => {
+    if (!roleToDelete) return;
+    setDeletingRole(true);
+    setDeleteRoleError(null);
     try {
-      await multiCompanyApi.deleteRole(roleId);
-      toast.success(`Role "${roleName}" deleted`);
+      await multiCompanyApi.deleteRole(roleToDelete.id);
+      toast.success(`Role "${roleToDelete.name}" deleted`);
+      setRoleToDelete(null);
       await fetchRolesAndModules(selectedCompanyId);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete role');
+      const msg = err.message || 'Failed to delete role';
+      setDeleteRoleError(msg);
+      toast.error(msg);
+    } finally {
+      setDeletingRole(false);
     }
   };
 
@@ -1298,6 +1316,24 @@ export const Tab9_IAM: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <DeleteConfirmDialog
+        open={!!roleToDelete}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRoleToDelete(null);
+            setDeleteRoleError(null);
+          }
+        }}
+        title="Delete Role?"
+        description="Are you sure you want to permanently delete this company role?"
+        itemLabel={roleToDelete?.name || ''}
+        warningMessage="This action is permanent and cannot be undone."
+        confirmButtonLabel="Delete Role"
+        isDeleting={deletingRole}
+        error={deleteRoleError}
+        onConfirm={confirmDeleteRole}
+      />
     </div>
   );
 };

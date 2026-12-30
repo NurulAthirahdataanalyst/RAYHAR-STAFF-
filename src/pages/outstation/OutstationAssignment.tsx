@@ -16,6 +16,7 @@ import { MonthPicker } from "@/components/shared/MonthPicker";
 import { YearPopover } from "@/components/shared/YearPopover";
 import { CustomDatePicker, CustomTimePicker } from "@/components/common/TablePagination";
 import { TableScrollTopButton } from "@/components/shared/TableScrollTopButton";
+import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
@@ -184,6 +185,10 @@ export default function OutstationAssignment() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [cancelTargetId, setCancelTargetId] = useState<number | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   // Filters
   const [viewType, setViewType] = useState<"month" | "year">("month");
@@ -682,25 +687,39 @@ export default function OutstationAssignment() {
     }
   };
 
-  const handleCancelAssignment = async (id: number) => {
-    if (!confirm("Cancel this outstation assignment?")) return;
+  const handleCancelAssignment = (id: number) => {
+    setCancelError(null);
+    setCancelTargetId(id);
+  };
+
+  const confirmCancelAssignment = async () => {
+    if (!cancelTargetId) return;
+    setCancelling(true);
+    setCancelError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/outstation/${id}/cancel`, { method: "PUT" });
+      const res = await fetch(`${API_BASE_URL}/api/outstation/${cancelTargetId}/cancel`, { method: "PUT" });
       const data = await res.json();
       if (data.success) {
         toast.success("Assignment cancelled");
+        setCancelTargetId(null);
         void fetchData();
       } else {
-        toast.error(data.error || "Failed to cancel");
+        const msg = data.error || "Failed to cancel";
+        setCancelError(msg);
+        toast.error(msg);
       }
     } catch {
+      setCancelError("Network error while cancelling assignment.");
       toast.error("Network error");
+    } finally {
+      setCancelling(false);
     }
   };
 
   const confirmDeleteAssignment = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/api/outstation/${deleteTarget}?userId=${encodeURIComponent(userId || "")}&role=${encodeURIComponent(role || "")}`, {
         method: "DELETE"
@@ -712,9 +731,12 @@ export default function OutstationAssignment() {
         setDeleteTarget(null);
         void fetchData();
       } else {
-        toast.error(data.message || data.error || "Failed to delete");
+        const msg = data.message || data.error || "Failed to delete";
+        setDeleteError(msg);
+        toast.error(msg);
       }
     } catch {
+      setDeleteError("Network error while deleting assignment.");
       toast.error("Network error");
     } finally {
       setDeleting(false);
@@ -1782,34 +1804,42 @@ export default function OutstationAssignment() {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold uppercase tracking-wide">
-              Delete Outstation Assignment
-            </DialogTitle>
-            <DialogDescription className="text-[12px] text-foreground mt-2">
-              Are you sure you want to delete this outstation assignment?
-              This action will permanently remove the assignment and cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-slate-800 mt-4">
-            <Button variant="outline" size="sm" onClick={() => setDeleteDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={confirmDeleteAssignment}
-              disabled={deleting}
-              className="gap-1.5"
-            >
-              {deleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Delete Assignment
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteDialogOpen(false);
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }
+        }}
+        title="Delete Outstation Assignment?"
+        description="Are you sure you want to permanently delete this outstation assignment?"
+        warningMessage="This action is permanent and cannot be undone."
+        confirmButtonLabel="Delete Assignment"
+        isDeleting={deleting}
+        error={deleteError}
+        onConfirm={confirmDeleteAssignment}
+      />
+
+      {/* Cancel Assignment Confirmation Dialog */}
+      <DeleteConfirmDialog
+        open={cancelTargetId !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCancelTargetId(null);
+            setCancelError(null);
+          }
+        }}
+        title="Cancel Outstation Assignment?"
+        description="Are you sure you want to cancel this outstation assignment?"
+        warningMessage="The assignment status will be marked as cancelled."
+        confirmButtonLabel="Cancel Assignment"
+        cancelButtonLabel="Keep Active"
+        isDeleting={cancelling}
+        error={cancelError}
+        onConfirm={confirmCancelAssignment}
+      />
 
       {/* VIEW FORM DIALOG (Read-only view showing event details and all staff assigned) */}
       <Dialog open={!!viewFormEvent} onOpenChange={() => setViewFormEvent(null)}>

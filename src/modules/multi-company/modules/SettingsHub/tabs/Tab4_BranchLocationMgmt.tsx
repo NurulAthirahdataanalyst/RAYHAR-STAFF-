@@ -41,6 +41,7 @@ import { useCompany } from '../../../contexts/CompanyContext';
 import { multiCompanyApi } from '../../../services/multiCompanyApi';
 import { CompanyBranch, WorkSchedule } from '../../../types/multiCompany.types';
 import PageActions from '@/components/layout/PageActions';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import {
   toProperCase,
   formatBranchDisplayName,
@@ -220,6 +221,7 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [branchToDelete, setBranchToDelete] = useState<CompanyBranch | null>(null);
   const [deletingBranch, setDeletingBranch] = useState(false);
+  const [deleteBranchError, setDeleteBranchError] = useState<string | null>(null);
 
   const handleOpenDeleteModal = (b: CompanyBranch) => {
     const isMainCompanyHQ = (Number(b?.company_id) || 1) === 1 && (b?.code || '').toUpperCase() === 'HQ';
@@ -228,6 +230,7 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
       return;
     }
     setBranchToDelete(b);
+    setDeleteBranchError(null);
     setDeleteModalOpen(true);
   };
 
@@ -235,6 +238,7 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
     if (!branchToDelete) return;
     try {
       setDeletingBranch(true);
+      setDeleteBranchError(null);
       const deletedCode = branchToDelete.code;
       await multiCompanyApi.deleteBranch(branchToDelete.id ?? deletedCode, branchToDelete.company_id);
       toast.success(`Branch ${deletedCode} deleted successfully`);
@@ -245,7 +249,9 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
       }
       await fetchBranches(selectedCompanyId);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete branch');
+      const msg = err.message || 'Failed to delete branch';
+      setDeleteBranchError(msg);
+      toast.error(msg);
     } finally {
       setDeletingBranch(false);
     }
@@ -1619,42 +1625,30 @@ export const Tab4_BranchLocationMgmt: React.FC = () => {
       )}
 
       {/* Delete Branch Permanently Modal */}
-      <Dialog open={deleteModalOpen} onOpenChange={(open) => !open && setDeleteModalOpen(false)}>
-        <DialogContent className="sm:max-w-[425px] overflow-hidden p-0 gap-0 border-0 border-none shadow-2xl rounded-2xl [&>button]:text-white [&>button]:hover:text-white/80 bg-card">
-          <DialogHeader className="bg-[#ff0000] p-5 border-b border-red-700/30 text-left">
-            <DialogTitle className="text-xl font-black text-white">
-              Delete Branch Permanently
-            </DialogTitle>
-          </DialogHeader>
-          <div className="p-5 space-y-4 bg-card">
-            <p className="text-sm text-foreground">
-              Are you sure you want to delete branch <strong>{branchToDelete?.code} - {branchToDelete ? (formatBranchDisplayName(branchToDelete) || toProperCase(branchToDelete.name || branchToDelete.branch || '')) : ''}</strong>?
-            </p>
-            <div className="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-lg p-3">
-              <p className="text-xs text-[#ff0000] font-medium leading-relaxed">
-                ⚠️ This action is permanent and cannot be undone or recovered. All employee records associated with this account will be deleted.
-              </p>
-            </div>
-          </div>
-          <DialogFooter className="p-5 pt-0 flex items-center justify-end gap-2 bg-card">
-            <Button 
-              variant="outline" 
-              onClick={() => { setDeleteModalOpen(false); setBranchToDelete(null); }}
-              disabled={deletingBranch}
-            >
-              Cancel
-            </Button>
-            <Button 
-              variant="destructive" 
-              onClick={handleConfirmDeleteBranch}
-              disabled={deletingBranch}
-              className="bg-[#ff0000] hover:bg-[#cc0000] text-white"
-            >
-              {deletingBranch ? "Deleting..." : "Delete Permanently"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmDialog
+        open={deleteModalOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteModalOpen(false);
+            setBranchToDelete(null);
+            setDeleteBranchError(null);
+          }
+        }}
+        title="Delete Branch?"
+        description="Are you sure you want to permanently delete this branch location?"
+        itemLabel={
+          branchToDelete
+            ? `${branchToDelete.code} — ${formatBranchDisplayName(branchToDelete) || toProperCase(branchToDelete.name || branchToDelete.branch || '')}`
+            : ''
+        }
+        itemSubLabel="Geofence & branch configuration"
+        warningMessage="This action is permanent and cannot be undone or recovered. Ensure no active employees remain assigned to this branch."
+        confirmText={branchToDelete?.code}
+        confirmButtonLabel="Delete Branch"
+        isDeleting={deletingBranch}
+        error={deleteBranchError}
+        onConfirm={handleConfirmDeleteBranch}
+      />
     </div>
   );
 };

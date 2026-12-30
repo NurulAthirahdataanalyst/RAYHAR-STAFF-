@@ -33,6 +33,7 @@ import { toast } from "sonner";
 import { useNotifications, type NotificationItem } from "@/contexts/NotificationContext";
 import { useCompany } from "@/modules/multi-company/contexts/CompanyContext";
 import PageActions from "@/components/layout/PageActions";
+import { DeleteConfirmDialog } from "@/components/shared/DeleteConfirmDialog";
 
 import { 
   Dialog, 
@@ -954,64 +955,20 @@ export default function Notifications() {
       </div>
 
       {/* Delete Notification Dialog */}
-      <Dialog 
-        open={!!notificationToDelete} 
+      <DeleteConfirmDialog
+        open={!!notificationToDelete}
         onOpenChange={(open) => {
           if (!open) {
             setNotificationToDelete(null);
           }
         }}
-      >
-        <DialogContent className="max-w-md w-[95vw] sm:w-full rounded-2xl p-0 overflow-hidden bg-card border border-border shadow-xl [&>button]:text-rose-600 [&>button]:hover:text-rose-700">
-          {/* Header: soft red background with icon beside title and separator line */}
-          <div className="bg-rose-50 dark:bg-rose-950/40 px-6 py-4 border-b border-rose-200/80 dark:border-rose-900/40">
-            <DialogHeader className="p-0 space-y-0 text-left">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 shadow-2xs">
-                  <Trash2 className="w-5 h-5" />
-                </div>
-                <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
-                  Delete Notification?
-                </DialogTitle>
-              </div>
-            </DialogHeader>
-          </div>
-
-          {/* Body */}
-          <div className="p-6 space-y-3">
-            <DialogDescription className="text-sm text-muted-foreground space-y-2.5 block text-left">
-              <span className="block">Are you sure you want to delete this notification?</span>
-              <span className="block p-3.5 rounded-xl bg-muted/60 dark:bg-muted/30 border border-border/80 font-semibold text-slate-900 dark:text-white text-sm break-words shadow-2xs">
-                &ldquo;{notificationToDelete ? getNotificationDialogLabel(notificationToDelete) : ""}&rdquo;
-              </span>
-              <span className="block text-xs text-rose-600 dark:text-rose-400 font-semibold">
-                You will have 4 seconds to undo this action.
-              </span>
-            </DialogDescription>
-          </div>
-
-          {/* Footer with identical separator line above */}
-          <DialogFooter className="flex flex-row justify-end gap-2.5 px-6 py-4 border-t border-border/60 bg-muted/10">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setNotificationToDelete(null)}
-              className="text-xs font-semibold px-4 h-9 cursor-pointer"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={confirmDelete}
-              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-4 h-9 cursor-pointer flex items-center gap-1.5 shadow-xs"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete Notification</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title="Delete Notification?"
+        description="Are you sure you want to remove this notification?"
+        itemLabel={notificationToDelete ? getNotificationDialogLabel(notificationToDelete) : ""}
+        infoMessage="You will have 4 seconds to undo this action from the toast notification."
+        confirmButtonLabel="Delete Notification"
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
