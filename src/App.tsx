@@ -10,6 +10,7 @@ import { RoleProvider } from "@/contexts/RoleContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import AppLayout from "@/components/layout/AppLayout";
+import { PermissionRoute } from "@/components/auth/PermissionRoute";
 import { CompanyProvider } from "@/modules/multi-company/contexts/CompanyContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { supabase } from "@/integrations/supabase/client";
@@ -95,68 +96,359 @@ function ProtectedRoutes() {
           <AppLayout>
           <Routes>
           <Route path="/" element={<Dashboard />} />
-          <Route path="/attendance" element={<Attendance />} />
-          <Route path="/calendar/company-leave" element={<CompanyLeaveCalendar />} />
+          <Route
+            path="/attendance"
+            element={
+              <PermissionRoute permission="attendance.my" moduleKey="attendance" allowStandardEmployee>
+                <Attendance />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/calendar/company-leave"
+            element={
+              <PermissionRoute permission="calendar.company_leave" moduleKey="calendar" allowStandardEmployee>
+                <CompanyLeaveCalendar />
+              </PermissionRoute>
+            }
+          />
 
           {/* LEAVE SYSTEM FLOW */}
-          <Route path="/leave" element={<LeaveOverview />} />
-          <Route path="/leave/apply" element={<LeaveManagement />} />
-          <Route path="/leave/admin" element={<LeaveAdmin />} />
-          <Route path="/leave/calendar" element={<LeaveCalendar />} />
-          <Route path="/leave/entitlement" element={<LeaveEntitlementManagement />} />
-          <Route path="/leave/forms" element={<LeaveFormView />} />
+          <Route
+            path="/leave"
+            element={
+              <PermissionRoute permission={["leave.apply", "leave.my_requests"]} moduleKey="leave_management" allowStandardEmployee>
+                <LeaveOverview />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/leave/apply"
+            element={
+              <PermissionRoute permission="leave.apply" moduleKey="leave_management" allowStandardEmployee>
+                <LeaveManagement />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/leave/admin"
+            element={
+              <PermissionRoute permission="leave.approval" moduleKey="leave_admin">
+                <LeaveAdmin />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/leave/calendar"
+            element={
+              <PermissionRoute permission="leave.calendar" moduleKey="leave_admin">
+                <LeaveCalendar />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/leave/entitlement"
+            element={
+              <PermissionRoute permission="leave.entitlement" moduleKey="leave_admin">
+                <LeaveEntitlementManagement />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/leave/forms"
+            element={
+              <PermissionRoute permission="leave.my_requests" moduleKey="leave_management" allowStandardEmployee>
+                <LeaveFormView />
+              </PermissionRoute>
+            }
+          />
 
-          <Route path="/employees" element={<Employees />} />
+          <Route
+            path="/employees"
+            element={
+              <PermissionRoute permission="employee.directory" moduleKey="employee_management">
+                <Employees />
+              </PermissionRoute>
+            }
+          />
           <Route path="/branches" element={<Navigate to="/organization/branches" replace />} />
-          <Route path="/branches/temporary-assignments" element={<TemporaryAssignments />} />
-          <Route path="/reports" element={<Reports />} />
-          <Route path="/gps-location-tracker" element={<GPSLocationTracker />} />
-          <Route path="/gps-location-tracker/history" element={<LocationHistory />} />
+          <Route
+            path="/branches/temporary-assignments"
+            element={
+              <PermissionRoute permission="employee.temporary_assignment" moduleKey="employee_management">
+                <TemporaryAssignments />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/reports"
+            element={
+              <PermissionRoute
+                permission={["report.attendance", "report.leave", "report.outstation", "report.department"]}
+                moduleKey="reports"
+                allowStandardEmployee
+              >
+                <Reports />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/gps-location-tracker"
+            element={
+              <PermissionRoute permission={["gps.live_tracker", "gps.tracker"]} moduleKey="gps">
+                <GPSLocationTracker />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/gps-location-tracker/history"
+            element={
+              <PermissionRoute permission={["gps.location_history", "gps.tracker"]} moduleKey="gps" allowStandardEmployee>
+                <LocationHistory />
+              </PermissionRoute>
+            }
+          />
 
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route
+            path="/settings"
+            element={
+              <PermissionRoute permission="settings.manage" moduleKey="settings">
+                <SettingsPage />
+              </PermissionRoute>
+            }
+          />
           <Route path="/organization" element={<OrganizationEntities />} />
-          <Route path="/organization/entities" element={<OrganizationEntities />} />
+          <Route
+            path="/organization/entities"
+            element={
+              <PermissionRoute permission="organization.entities" moduleKey="organization_entities" requireParentGroupAdmin>
+                <OrganizationEntities />
+              </PermissionRoute>
+            }
+          />
           <Route path="/organization/personnel" element={<Navigate to="/employees" replace />} />
-          <Route path="/organization/roles" element={<OrganizationEntities />} />
-          <Route path="/organization/modules" element={<OrganizationEntities />} />
-          <Route path="/organization/transfer" element={<OrganizationEntities />} />
-          <Route path="/organization/history" element={<OrganizationEntities />} />
-          <Route path="/organization/branches" element={<OrganizationEntities />} />
-          <Route path="/organization/departments" element={<OrganizationEntities />} />
+          <Route
+            path="/organization/roles"
+            element={
+              <PermissionRoute permission={["organization.roles", "employee.role"]} moduleKey="organization_entities">
+                <OrganizationEntities />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/organization/modules"
+            element={
+              <PermissionRoute permission="organization.modules" moduleKey="organization_entities" requireParentGroupAdmin>
+                <OrganizationEntities />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/organization/transfer"
+            element={
+              <PermissionRoute permission="organization.transfer" moduleKey="organization_entities" requireParentGroupAdmin>
+                <OrganizationEntities />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/organization/history"
+            element={
+              <PermissionRoute permission="organization.transfer" moduleKey="organization_entities" requireParentGroupAdmin>
+                <OrganizationEntities />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/organization/branches"
+            element={
+              <PermissionRoute permission={["organization.branches", "employee.branch"]} moduleKey="organization_entities">
+                <OrganizationEntities />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/organization/departments"
+            element={
+              <PermissionRoute permission={["organization.departments", "employee.department"]} moduleKey="organization_entities">
+                <OrganizationEntities />
+              </PermissionRoute>
+            }
+          />
           <Route path="/notifications" element={<Notifications />} />
-          <Route path="/analytics" element={<EmployeeAnalytics />} />
+          <Route
+            path="/analytics"
+            element={
+              <PermissionRoute permission="analytics.employee" moduleKey="analytics" allowStandardEmployee>
+                <EmployeeAnalytics />
+              </PermissionRoute>
+            }
+          />
           <Route path="/hr-analytics" element={<Navigate to="/hr-analytics/attendance" replace />} />
-          <Route path="/hr-analytics/attendance" element={<AttendanceDashboard />} />
-          <Route path="/hr-analytics/leave" element={<LeaveAnalytics />} />
+          <Route
+            path="/hr-analytics/attendance"
+            element={
+              <PermissionRoute permission="analytics.attendance" moduleKey="analytics">
+                <AttendanceDashboard />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/hr-analytics/leave"
+            element={
+              <PermissionRoute permission="analytics.leave" moduleKey="analytics">
+                <LeaveAnalytics />
+              </PermissionRoute>
+            }
+          />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/calendar" element={<CalendarPage />} />
+          <Route
+            path="/calendar"
+            element={
+              <PermissionRoute permission="calendar.work" moduleKey="calendar" allowStandardEmployee>
+                <CalendarPage />
+              </PermissionRoute>
+            }
+          />
 
           {/* Team-specific routes for Branch Leader / HOD */}
-          <Route path="/team-attendance" element={<TeamAttendance />} />
-          <Route path="/leave/team" element={<TeamLeaveRequests />} />
-          <Route path="/hr-analytics/workforce" element={<WorkforceInsights />} />
-          <Route path="/hr-analytics/calendar" element={<WorkforceCalendar />} />
-          <Route path="/reports/attendance" element={<AttendanceReports />} />
-          <Route path="/reports/leave" element={<LeaveReports />} />
-          <Route path="/reports/department" element={<DepartmentReports />} />
+          <Route
+            path="/team-attendance"
+            element={
+              <PermissionRoute permission="attendance.team" moduleKey="attendance">
+                <TeamAttendance />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/leave/team"
+            element={
+              <PermissionRoute permission="leave.team_requests" moduleKey="leave_management">
+                <TeamLeaveRequests />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/hr-analytics/workforce"
+            element={
+              <PermissionRoute permission="analytics.workforce" moduleKey="analytics">
+                <WorkforceInsights />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/hr-analytics/calendar"
+            element={
+              <PermissionRoute permission="analytics.workforce_calendar" moduleKey="analytics">
+                <WorkforceCalendar />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/reports/attendance"
+            element={
+              <PermissionRoute permission="report.attendance" moduleKey="reports">
+                <AttendanceReports />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/reports/leave"
+            element={
+              <PermissionRoute permission="report.leave" moduleKey="reports">
+                <LeaveReports />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/reports/department"
+            element={
+              <PermissionRoute permission="report.department" moduleKey="reports">
+                <DepartmentReports />
+              </PermissionRoute>
+            }
+          />
 
           {/* Legacy Master Section Redirects */}
           <Route path="/master" element={<Navigate to="/employees" replace />} />
           <Route path="/master/department" element={<Navigate to="/organization/departments" replace />} />
-          <Route path="/master/department/:deptName" element={<DepartmentDetails />} />
+          <Route
+            path="/master/department/:deptName"
+            element={
+              <PermissionRoute permission={["organization.departments", "employee.department"]} moduleKey="organization_entities">
+                <DepartmentDetails />
+              </PermissionRoute>
+            }
+          />
           <Route path="/master/leave-entitlement" element={<Navigate to="/leave/entitlement" replace />} />
           <Route path="/master/designation" element={<MasterPlaceholder title="Designation" />} />
           <Route path="/master/role" element={<Navigate to="/organization/roles" replace />} />
 
           {/* Outstation Management */}
-          <Route path="/outstation" element={<OutstationDashboard />} />
-          <Route path="/outstation/assignment" element={<OutstationAssignment />} />
-          <Route path="/outstation/my" element={<MyOutstation />} />
-          <Route path="/outstation/my-calendar" element={<OutstationCalendar onlyMine={true} />} />
-          <Route path="/outstation/my_calendar" element={<OutstationCalendar onlyMine={true} />} />
-          <Route path="/outstation/calendar" element={<OutstationCalendar />} />
-          <Route path="/outstation/analytics" element={<OutstationAnalytics />} />
-          <Route path="/outstation/reports" element={<OutstationReports />} />
+          <Route
+            path="/outstation"
+            element={
+              <PermissionRoute permission="outstation.dashboard" moduleKey="outstation">
+                <OutstationDashboard />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/outstation/assignment"
+            element={
+              <PermissionRoute permission="outstation.assignment" moduleKey="outstation">
+                <OutstationAssignment />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/outstation/my"
+            element={
+              <PermissionRoute permission="outstation.my" moduleKey="outstation" allowStandardEmployee>
+                <MyOutstation />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/outstation/my-calendar"
+            element={
+              <PermissionRoute permission="outstation.my_calendar" moduleKey="outstation" allowStandardEmployee>
+                <OutstationCalendar onlyMine={true} />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/outstation/my_calendar"
+            element={
+              <PermissionRoute permission="outstation.my_calendar" moduleKey="outstation" allowStandardEmployee>
+                <OutstationCalendar onlyMine={true} />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/outstation/calendar"
+            element={
+              <PermissionRoute permission="outstation.calendar" moduleKey="outstation">
+                <OutstationCalendar />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/outstation/analytics"
+            element={
+              <PermissionRoute permission="outstation.analytics" moduleKey="outstation">
+                <OutstationAnalytics />
+              </PermissionRoute>
+            }
+          />
+          <Route
+            path="/outstation/reports"
+            element={
+              <PermissionRoute permission="report.outstation" moduleKey="outstation">
+                <OutstationReports />
+              </PermissionRoute>
+            }
+          />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

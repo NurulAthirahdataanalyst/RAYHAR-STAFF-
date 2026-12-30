@@ -10,8 +10,22 @@ import { CompanyTransferWizard } from '@/modules/multi-company/employee-assignme
 import { EmployeeCompanyHistory } from '@/modules/multi-company/employee-assignment/EmployeeCompanyHistory';
 import { CompanyModuleManagement } from './CompanyModuleManagement';
 import PageActions from '@/components/layout/PageActions';
+import { PermissionRoute } from '@/components/auth/PermissionRoute';
 
 export type OrganizationSection = 'entities' | 'personnel' | 'roles' | 'modules' | 'transfer' | 'history' | 'branches' | 'departments';
+
+const SECTION_GUARD_CONFIG: Record<
+  Exclude<OrganizationSection, 'personnel'>,
+  { permission: string | string[]; requireParentGroupAdmin?: boolean }
+> = {
+  entities: { permission: 'organization.entities', requireParentGroupAdmin: true },
+  modules: { permission: 'organization.modules', requireParentGroupAdmin: true },
+  transfer: { permission: 'organization.transfer', requireParentGroupAdmin: true },
+  history: { permission: 'organization.transfer', requireParentGroupAdmin: true },
+  roles: { permission: ['organization.roles', 'employee.role'] },
+  branches: { permission: ['organization.branches', 'employee.branch'] },
+  departments: { permission: ['organization.departments', 'employee.department'] },
+};
 
 export default function OrganizationEntities() {
   const location = useLocation();
@@ -43,9 +57,15 @@ export default function OrganizationEntities() {
   }
 
   const isTransferHub = currentSection === 'transfer' || currentSection === 'history';
+  const guardConfig = SECTION_GUARD_CONFIG[currentSection];
 
   return (
-    <div className="space-y-6 pb-12">
+    <PermissionRoute
+      permission={guardConfig.permission}
+      moduleKey="organization_entities"
+      requireParentGroupAdmin={guardConfig.requireParentGroupAdmin}
+    >
+      <div className="space-y-6 pb-12">
       {/* Main Section Content Area */}
       <div className="min-h-[500px]">
         {currentSection === 'entities' && (
@@ -117,5 +137,6 @@ export default function OrganizationEntities() {
         )}
       </div>
     </div>
+    </PermissionRoute>
   );
 }
