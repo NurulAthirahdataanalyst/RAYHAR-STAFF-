@@ -3243,24 +3243,48 @@ function createMultiCompanyRouter(pgPool) {
       const parsedLimit = parseInt(String(req.query.limit ?? '500'), 10);
       const limit = Number.isSafeInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 1000) : 500;
 
-      const logs = hasCompanyFilter
-        ? await pgPool.query(
-            `SELECT al.*, COALESCE(c.company_name, 'Holding Group') AS company_name
-             FROM audit_logs al
-             LEFT JOIN companies c ON al.company_id = c.id
-             WHERE al.company_id = $1
-             ORDER BY al.created_at DESC
-             LIMIT $2`,
-            [companyId, limit]
-          )
-        : await pgPool.query(
-            `SELECT al.*, COALESCE(c.company_name, 'Holding Group') AS company_name
-             FROM audit_logs al
-             LEFT JOIN companies c ON al.company_id = c.id
-             ORDER BY al.created_at DESC
-             LIMIT $1`,
-            [limit]
-          );
+      const rawMonth = req.query.month ? String(req.query.month).trim() : '';
+      const hasMonthFilter = /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonth);
+
+      const whereClauses = [];
+      const params = [];
+
+      if (hasCompanyFilter) {
+        params.push(companyId);
+        whereClauses.push(`al.company_id = $${params.length}`);
+      }
+
+      if (hasMonthFilter) {
+        const [yrStr, moStr] = rawMonth.split('-');
+        const yr = parseInt(yrStr, 10);
+        const mo = parseInt(moStr, 10);
+        const startDate = `${yrStr}-${moStr}-01 00:00:00`;
+        const nextYr = mo === 12 ? yr + 1 : yr;
+        const nextMo = mo === 12 ? 1 : mo + 1;
+        const nextMonthDate = `${String(nextYr).padStart(4, '0')}-${String(nextMo).padStart(2, '0')}-01 00:00:00`;
+
+        params.push(startDate);
+        const startParam = `$${params.length}`;
+        params.push(nextMonthDate);
+        const endParam = `$${params.length}`;
+        whereClauses.push(
+          `al.created_at >= (${startParam}::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur') AND al.created_at < (${endParam}::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur')`
+        );
+      }
+
+      params.push(limit);
+      const limitParam = `$${params.length}`;
+      const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+      const logs = await pgPool.query(
+        `SELECT al.*, COALESCE(c.company_name, 'Holding Group') AS company_name
+         FROM audit_logs al
+         LEFT JOIN companies c ON al.company_id = c.id
+         ${whereSql}
+         ORDER BY al.created_at DESC
+         LIMIT ${limitParam}`,
+        params
+      );
       res.json({ success: true, audit_logs: logs.rows });
     } catch (err) {
       res.status(500).json({ success: false, error: err.message });

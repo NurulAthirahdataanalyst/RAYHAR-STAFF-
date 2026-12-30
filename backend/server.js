@@ -2782,12 +2782,19 @@ function getNormalizedDeptSql(columnExpr = "p.department") {
 
 // Mount Multi-Company and IAM Routes
 const { createMultiCompanyRouter } = require('./routes/multiCompanyRoutes');
-const { logAudit: writeAuditLog, resolveCompanyIdForUser } = require('./services/auditLogService');
+const { logAudit: writeAuditLog, resolveCompanyIdForUser, backfillHistoricalAuditLogs } = require('./services/auditLogService');
 app.use('/api', createMultiCompanyRouter(pgPool));
 
 async function recordSystemAudit(req, opts) {
   return writeAuditLog(pgPool, req, opts);
 }
+
+// Run one-time idempotent historical audit backfill shortly after startup (non-blocking)
+setTimeout(() => {
+  backfillHistoricalAuditLogs(pgPool).catch((err) => {
+    console.warn('Historical audit backfill warning:', err.message);
+  });
+}, 3000);
 
 // Helper: replace ? placeholders with $1, $2, ... for PostgreSQL and expand array params for IN (?)
 // Then bind any company-scope tokens as real parameters (see bindCompanyIdParams).
@@ -11148,11 +11155,55 @@ app.put("/api/employees/:userId/personal-info", async (req, res) => {
     if (replacementLeaveDays !== null) updatedFields.replacement_leave_days = replacementLeaveDays;
     if (unpaidLeaveDays !== null) updatedFields.unpaid_leave_days = unpaidLeaveDays;
 
+    const fieldLabels = {
+      full_name: 'Name',
+      ic_number: 'IC Number',
+      phone: 'Phone',
+      gender: 'Gender',
+      dob: 'Date of Birth',
+      join_date: 'Join Date',
+      branch: 'Branch',
+      department: 'Department',
+      status: 'Status',
+      attendance_exempt: 'Attendance Exempt',
+      annual_leave_days: 'Annual Leave',
+      medical_leave_days: 'Medical Leave',
+      replacement_leave_days: 'Replacement Leave',
+      unpaid_leave_days: 'Unpaid Leave',
+    };
+    const normalizeCmp = (v) => {
+      if (v === null || v === undefined || v === '') return '';
+      if (v instanceof Date) return v.toISOString().slice(0, 10);
+      return String(v).trim();
+    };
+    const changedSummaryParts = [];
+    const diffOld = {};
+    const diffNew = { user_id: updatedEmp?.user_id || userId };
+    for (const [key, newVal] of Object.entries(updatedFields)) {
+      const label = fieldLabels[key] || key;
+      const hasPrevKey = prevEmp && Object.prototype.hasOwnProperty.call(prevEmp, key);
+      const oldVal = hasPrevKey ? prevEmp[key] : undefined;
+      if (!hasPrevKey || normalizeCmp(oldVal) !== normalizeCmp(newVal)) {
+        if (hasPrevKey) {
+          diffOld[key] = oldVal;
+          const oldStr = normalizeCmp(oldVal) || 'None';
+          const newStr = normalizeCmp(newVal) || 'None';
+          changedSummaryParts.push(`${label} (${oldStr} → ${newStr})`);
+        } else {
+          changedSummaryParts.push(label);
+        }
+        diffNew[key] = newVal;
+      }
+    }
+    const changedSummary = changedSummaryParts.length > 0
+      ? `: ${changedSummaryParts.join(', ')}`
+      : '';
+
     await recordSystemAudit(req, {
       category: 'PERSONNEL_UPDATE',
-      description: `Updated personal profile for ${updEmpName} (${updatedEmp?.user_id || userId})`,
-      oldValues: prevEmp,
-      newValues: { user_id: updatedEmp?.user_id || userId, ...updatedFields },
+      description: `Updated personal profile for ${updEmpName} (${updatedEmp?.user_id || userId})${changedSummary}`,
+      oldValues: Object.keys(diffOld).length > 0 ? diffOld : prevEmp,
+      newValues: diffNew,
       companyId: updCompId,
     });
 
@@ -12044,9 +12095,12 @@ app.post("/api/employees/status", async (req, res) => {
     );
 
     const statusCompId = await resolveCompanyIdForUser(pgPool, user_id, req.companyId);
+    const isDeleteAction = String(status).toLowerCase() === 'deleted';
     await recordSystemAudit(req, {
-      category: 'PERSONNEL_STATUS_CHANGE',
-      description: `Changed staff status for ${targetName} (${user_id}) from ${previousStatus} to ${status}`,
+      category: isDeleteAction ? 'PERSONNEL_DELETE' : 'PERSONNEL_STATUS_CHANGE',
+      description: isDeleteAction
+        ? `Deleted staff ${targetName} (${user_id}) (previous status: ${previousStatus})`
+        : `Changed staff status for ${targetName} (${user_id}) from ${previousStatus} to ${status}`,
       oldValues: { status: previousStatus },
       newValues: { user_id, full_name: targetName, status },
       companyId: statusCompId,

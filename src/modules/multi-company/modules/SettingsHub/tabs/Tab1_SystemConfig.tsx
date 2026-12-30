@@ -54,6 +54,9 @@ export function getCategoryBadgeClass(category: string): string {
     return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
   }
   if (cat.startsWith('PERSONNEL_') || cat.startsWith('EMPLOYEE_') || cat === 'WORKSPACE_ASSIGNMENT') {
+    if (cat.includes('DELETE')) {
+      return 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400';
+    }
     return 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300';
   }
   if (cat.includes('COMPANY')) {
@@ -74,6 +77,7 @@ export function getCategoryBadgeClass(category: string): string {
 export const Tab1_SystemConfig: React.FC = () => {
   const { companies, activeCompany } = useCompany();
   const [selectedCompanyFilter, setSelectedCompanyFilter] = useState<string>('all');
+  const [selectedMonth, setSelectedMonth] = useState<string>('');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
@@ -86,7 +90,7 @@ export const Tab1_SystemConfig: React.FC = () => {
     try {
       setLoading(true);
       const cId = selectedCompanyFilter === 'all' ? 'all' : parseInt(selectedCompanyFilter, 10);
-      const data = await multiCompanyApi.getAuditLogs(cId, 500);
+      const data = await multiCompanyApi.getAuditLogs(cId, 500, selectedMonth || undefined);
       setLogs(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load system audit logs:', err);
@@ -98,7 +102,7 @@ export const Tab1_SystemConfig: React.FC = () => {
 
   useEffect(() => {
     void fetchLogs();
-  }, [selectedCompanyFilter]);
+  }, [selectedCompanyFilter, selectedMonth]);
 
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
@@ -126,7 +130,7 @@ export const Tab1_SystemConfig: React.FC = () => {
   // Reset page when search or filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedCompanyFilter, selectedCategoryFilter, searchQuery]);
+  }, [selectedCompanyFilter, selectedMonth, selectedCategoryFilter, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLogs.length / entriesPerPage));
   const indexOfLastItem = currentPage * entriesPerPage;
@@ -179,7 +183,27 @@ export const Tab1_SystemConfig: React.FC = () => {
           </Select>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <input
+              type="month"
+              aria-label="Filter activity by month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="h-9 px-3 text-xs font-bold rounded-xl border border-border dark:border-neutral-800 bg-background dark:bg-neutral-900 text-black dark:text-white shadow-xs focus:outline-none focus:ring-2 focus:ring-[#942392]/30 cursor-pointer"
+            />
+            {selectedMonth && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedMonth('')}
+                className="text-[11px] font-bold text-[#942392] hover:bg-[#942392]/10 h-9 px-2.5 rounded-xl cursor-pointer"
+              >
+                All Months
+              </Button>
+            )}
+          </div>
           <Button
             type="button"
             variant="outline"

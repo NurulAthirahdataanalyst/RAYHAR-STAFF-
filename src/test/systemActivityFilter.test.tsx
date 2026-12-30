@@ -33,6 +33,7 @@ describe('System Activity category matching and badge styling', () => {
     const personnelCategories = [
       'PERSONNEL_CREATE',
       'PERSONNEL_UPDATE',
+      'PERSONNEL_DELETE',
       'PERSONNEL_STATUS_CHANGE',
       'PERSONNEL_ROLE_CHANGE',
       'PERSONNEL_HOD_TRANSFER',
@@ -85,6 +86,7 @@ describe('System Activity category matching and badge styling', () => {
     expect(getCategoryBadgeClass('APPROVAL_LEAVE_REJECTED')).toContain('rose');
     expect(getCategoryBadgeClass('APPROVAL_OUTSTATION_CANCEL')).toContain('rose');
     expect(getCategoryBadgeClass('PERSONNEL_CREATE')).toContain('sky');
+    expect(getCategoryBadgeClass('PERSONNEL_DELETE')).toContain('rose');
     expect(getCategoryBadgeClass('EMPLOYEE_TRANSFER')).toContain('sky');
   });
 });
@@ -162,7 +164,7 @@ describe('Tab1_SystemConfig UI filtering and empty state', () => {
       await Promise.resolve();
     });
 
-    expect(mockGetAuditLogs).toHaveBeenCalledWith('all', 500);
+    expect(mockGetAuditLogs).toHaveBeenCalledWith('all', 500, undefined);
     expect(container.textContent).toContain('Created new staff Ahmad Ali');
     expect(container.textContent).toContain('Approved Annual Leave');
 
@@ -200,5 +202,50 @@ describe('Tab1_SystemConfig UI filtering and empty state', () => {
 
     expect(container.textContent).toContain('No matching activity records found for this scope.');
     expect(container.textContent).not.toContain('RayRent');
+  });
+
+  it('filters by selected month via the Month Picker and resets with All Months', async () => {
+    mockGetAuditLogs.mockResolvedValue(sampleLogs);
+
+    await act(async () => {
+      root.render(<Tab1_SystemConfig />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const monthInput = container.querySelector('input[type="month"]') as HTMLInputElement | null;
+    expect(monthInput).toBeTruthy();
+    expect(monthInput!.value).toBe('');
+
+    // Simulate selecting December 2026
+    const nativeValueSetter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype,
+      'value'
+    )!.set!;
+    await act(async () => {
+      nativeValueSetter.call(monthInput, '2026-12');
+      monthInput!.dispatchEvent(new Event('input', { bubbles: true }));
+      monthInput!.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(mockGetAuditLogs).toHaveBeenLastCalledWith('all', 500, '2026-12');
+
+    // Click All Months reset button
+    const allMonthsBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      /All Months/i.test(b.textContent || '')
+    );
+    expect(allMonthsBtn).toBeTruthy();
+    await act(async () => {
+      allMonthsBtn!.click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(mockGetAuditLogs).toHaveBeenLastCalledWith('all', 500, undefined);
   });
 });

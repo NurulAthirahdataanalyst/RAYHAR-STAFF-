@@ -412,7 +412,7 @@ export const multiCompanyApi = {
   },
 
   // Audit Logs
-  async getAuditLogs(companyId?: number | 'all', limit = 500): Promise<AuditLogItem[]> {
+  async getAuditLogs(companyId?: number | 'all', limit = 500, month?: string): Promise<AuditLogItem[]> {
     const query = new URLSearchParams();
     if (companyId && companyId !== 'all') {
       query.set('company_id', companyId.toString());
@@ -420,6 +420,9 @@ export const multiCompanyApi = {
       query.set('company_id', 'all');
     }
     query.set('limit', limit.toString());
+    if (month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      query.set('month', month);
+    }
     const res = await fetch(`${API_BASE_URL}/api/audit-logs?${query.toString()}`);
     const data = await res.json();
     return data.success ? data.audit_logs : [];
